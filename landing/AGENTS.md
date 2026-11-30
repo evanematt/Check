@@ -196,3 +196,5 @@ Story share: «Поділитись в Instagram Stories» renders a 1080×1920 
 Mini-games are tabs (`.rb-game-tabs`, panes `#gpane1/2`, logic in `main.js`). «Де купити наживо» (`#where`) lists places to buy in person — two Сенс bookshops (addresses are placeholders) and two placeholder cafés. Clicking the 3D book (without dragging) opens/closes it.
 
 Story image: `storyBlob()` in `games.js` draws the supplied Instagram template at 1080×1920 (navy, double blue frame, lime «Благодійна розмальовка» slips, logo, the coloured page, «Поділись своїм результатом та донатом!», «500 грн», charity.roboneers.com pill, star doodles). The button opens the system share sheet with the image (Instagram → Stories) where the browser supports file sharing; otherwise the modal shows the image to save, with an «Відкрити Instagram» link. A web page cannot open the Stories composer directly (Instagram's stories deep link only works from native apps).
+
+Cards sit above everything in the hero (`.book-card` z-index 8 > `.hero-copy` 4) and are nearly opaque; while any card is open `main.js` adds `.hero.card-open`, which fades the hero headline to 12%.

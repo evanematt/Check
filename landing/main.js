@@ -288,3 +288,13 @@ window.HoverCard = (card) => {
     try { localStorage.setItem('pencil', d.dataset.pencil); } catch (e) {}
   }));
 })();
+
+// While any card (book, robot, patch) is open, mark the hero so its headline fades back behind the card.
+(() => {
+  const hero = document.querySelector('.hero');
+  const cards = [...document.querySelectorAll('.book-card')];
+  if (!hero || !cards.length) return;
+  const sync = () => hero.classList.toggle('card-open', cards.some((c) => c.classList.contains('is-open')));
+  const mo = new MutationObserver(sync);
+  cards.forEach((c) => mo.observe(c, { attributes: true, attributeFilter: ['class'] }));
+})();

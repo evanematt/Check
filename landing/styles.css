@@ -432,13 +432,14 @@ canvas.snow-dots { display: block; height: auto; image-rendering: pixelated; }
 .book-card {
   --cta: #4640ed;
   position: absolute;
-  z-index: 3;
+  z-index: 8;   /* above the hero headline (z 4), below the fixed header */
   left: 0;
   top: 0;
   width: min(440px, calc(100vw - 32px));
   padding: 25px 27px 20px;
   /* frosted like the design, with a night tint so text stays readable over the white snow */
-  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), rgba(10, 16, 52, 0.55);
+  background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)), rgba(10, 16, 52, 0.94);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   color: #fff;
@@ -970,6 +971,10 @@ html { cursor: url("assets/cursor-pencil-yellow.png") 1 54, auto; }
 .pencil-dot[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 2px; }
 .pencil-dot:focus-visible { outline: 2px solid var(--sens-lime); outline-offset: 2px; }
 @media (max-width: 720px) { .pencil-pick { gap: 4px; } .pencil-dot { width: 14px; height: 14px; } }
+
+/* while any card is open, the hero headline steps back so the card reads cleanly */
+.hero-copy { transition: opacity 0.25s ease; }
+.hero.card-open .hero-copy { opacity: 0.12; }
 
 @media (prefers-reduced-motion: reduce) {
   .scene { filter: none; }
