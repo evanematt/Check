@@ -1,14 +1,7 @@
-// Pointer position in the same space as getBoundingClientRect(). Hosts that scale the page
-// (e.g. CSS zoom on the frame) can make e.clientX disagree with element rects; offsetX is measured
-// by the browser inside the target itself, so mapping it through the target's rect is always consistent.
-window.pointerXY = window.pointerXY || ((e) => {
-  const t = e.target;
-  if (t && t.getBoundingClientRect && t.offsetWidth && t.offsetHeight && typeof e.offsetX === 'number') {
-    const r = t.getBoundingClientRect();
-    return [r.left + e.offsetX * (r.width / t.offsetWidth), r.top + e.offsetY * (r.height / t.offsetHeight)];
-  }
-  return [e.clientX, e.clientY];
-});
+// Pointer position in the same space as getBoundingClientRect(): clientX/Y. (Don't use offsetX —
+// under CSS zoom it is measured in a different scale than offsetWidth.) Kept as a helper so every
+// script reads the pointer the same way.
+window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
 
 // Snow as a coloured halftone: round dots on a regular grid whose size follows the brightness —
 // highlights become big overlapping circles, shadows shrink to pin-pricks (like the referenced
@@ -34,11 +27,13 @@ window.pointerXY = window.pointerXY || ((e) => {
     layers.push(L);
     const build = () => layout(L);
     if (img.complete && img.naturalWidth) build(); else img.addEventListener('load', build, { once: true });
-    new ResizeObserver(build).observe(img);
+    // the canvas measures itself (its own CSS layout size), so the drawing always matches what is displayed
+    new ResizeObserver(build).observe(canvas);
   }
 
   function layout(L) {
-    const r = L.img.getBoundingClientRect();
+    // layout size in CSS px (not getBoundingClientRect: hosts that scale the page make that disagree)
+    const r = { width: L.canvas.clientWidth, height: L.canvas.clientHeight };
     if (!r.width || !r.height || !L.img.naturalWidth) return;
     L.cell = innerWidth < 700 ? 5 : 7;
     L.dpr = Math.min(devicePixelRatio || 1, 2);
@@ -114,12 +109,17 @@ window.pointerXY = window.pointerXY || ((e) => {
     for (const L of layers) {
       if (!L.base) continue;
       const r = L.canvas.getBoundingClientRect();
-      const mx = mouse.x - r.left, my = mouse.y - r.top, cell = L.cell;
+      // cursor (screen space) → this canvas's own CSS px, whatever scaling sits in between
+      const mx = (mouse.x - r.left) * (L.w / r.width), my = (mouse.y - r.top) * (L.h / r.height), cell = L.cell;
       let c0 = Infinity, r0 = Infinity, c1 = -1, r1 = -1;
       const mark = (x, y) => { if (x < c0) c0 = x; if (x > c1) c1 = x; if (y < r0) r0 = y; if (y > r1) r1 = y; };
       const near = new Set();
       const push = PUSH * mouse.energy;
-      if (mouse.on && push > 0.3 && mx > -RADIUS && my > -RADIUS && mx < L.w + RADIUS && my < L.h + RADIUS) {
+      // a layer only reacts when the cursor is on its snow (not just near its edge), so a drift
+      // below the cursor doesn't open a hole that looks offset from the pointer
+      const cx = Math.floor(mx / cell), cy = Math.floor(my / cell);
+      const onSnow = cx >= 0 && cy >= 0 && cx < L.cols && cy < L.rows && !!L.base[cy * L.cols + cx];
+      if (mouse.on && push > 0.3 && onSnow) {
         const ca = Math.max(0, Math.floor((mx - RADIUS) / cell)), cb = Math.min(L.cols - 1, Math.floor((mx + RADIUS) / cell));
         const ra = Math.max(0, Math.floor((my - RADIUS) / cell)), rb = Math.min(L.rows - 1, Math.floor((my + RADIUS) / cell));
         for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
@@ -175,7 +175,8 @@ window.pointerXY = window.pointerXY || ((e) => {
       if (f.life <= 0) { spray.splice(k, 1); continue; }
       sctx.globalAlpha = Math.min(1, f.life / 25);
       sctx.fillStyle = f.c;
-      sctx.beginPath(); sctx.arc(f.x - cr.left, f.y - cr.top, f.r, 0, Math.PI * 2); sctx.fill();
+      const kx = sprayCanvas.clientWidth / cr.width, ky = sprayCanvas.clientHeight / cr.height;
+      sctx.beginPath(); sctx.arc((f.x - cr.left) * kx, (f.y - cr.top) * ky, f.r, 0, Math.PI * 2); sctx.fill();
     }
     sctx.globalAlpha = 1;
   }
@@ -187,7 +188,7 @@ window.pointerXY = window.pointerXY || ((e) => {
     for (const L of layers) {
       if (!L.base) continue;
       const r = L.canvas.getBoundingClientRect(), cell = L.cell;
-      const lx = x - r.left, ly = y - r.top;
+      const lx = (x - r.left) * (L.w / r.width), ly = (y - r.top) * (L.h / r.height);
       if (lx < -R || ly < -R || lx > L.w + R || ly > L.h + R) continue;
       const ca = Math.max(0, Math.floor((lx - R) / cell)), cb = Math.min(L.cols - 1, Math.floor((lx + R) / cell));
       const ra = Math.max(0, Math.floor((ly - R * 0.6) / cell)), rb = Math.min(L.rows - 1, Math.floor((ly + R * 0.6) / cell));
