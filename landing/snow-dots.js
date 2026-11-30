@@ -10,8 +10,8 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
 // are pushed aside and spring back.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RADIUS = 210;     // px around the cursor: the magnifying-glass lens
-  const ZOOM = 0.9;       // how much bigger the dots get at the lens centre (+90%)
+  const RADIUS = 130;     // px around the cursor that the dots react to
+  const ZOOM = 0;         // no magnification (kept so the draw code stays simple)
   const PUSH = 12;        // max displacement while the cursor moves, px
 
   const layers = [];
@@ -117,11 +117,11 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
       let c0 = Infinity, r0 = Infinity, c1 = -1, r1 = -1;
       const mark = (x, y) => { if (x < c0) c0 = x; if (x > c1) c1 = x; if (y < r0) r0 = y; if (y > r1) r1 = y; };
       const near = new Set();
-      // magnifying glass: inside the lens dots are pushed outward along a smooth bulge and grow,
-      // like looking at the snow through a loupe. Moving the cursor adds a little extra push.
+      const push = PUSH * mouse.energy;
+      // a layer only reacts when the cursor is on its snow, so a drift below the cursor doesn't open an offset hole
       const cx = Math.floor(mx / cell), cy = Math.floor(my / cell);
       const onSnow = cx >= 0 && cy >= 0 && cx < L.cols && cy < L.rows && !!L.base[cy * L.cols + cx];
-      if (mouse.on && onSnow) {
+      if (mouse.on && push > 0.3 && onSnow) {
         const ca = Math.max(0, Math.floor((mx - RADIUS) / cell)), cb = Math.min(L.cols - 1, Math.floor((mx + RADIUS) / cell));
         const ra = Math.max(0, Math.floor((my - RADIUS) / cell)), rb = Math.min(L.rows - 1, Math.floor((my + RADIUS) / cell));
         for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
@@ -129,12 +129,10 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
           if (!L.base[i]) continue;
           const dx = x * cell + cell / 2 - mx, dy = y * cell + cell / 2 - my, dist = Math.hypot(dx, dy);
           if (dist >= RADIUS) continue;
-          const u = dist / RADIUS, w = (1 - u * u) * (1 - u * u);          // smooth bell, 1 at centre → 0 at rim
-          const bulge = u * (1 - u) * 0.55 + PUSH * mouse.energy / RADIUS * (1 - u);
+          const k = Math.pow(1 - dist / RADIUS, 2) * push / (dist || 1);
           let o = L.off.get(i);
           if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, s: 0, ts: 0 }; L.off.set(i, o); }
-          o.tx = dist ? dx / dist * bulge * RADIUS * 0.45 : 0; o.ty = dist ? dy / dist * bulge * RADIUS * 0.45 : 0;
-          o.ts = ZOOM * w;
+          o.tx = dx * k; o.ty = dy * k;
           near.add(i);
         }
       }
