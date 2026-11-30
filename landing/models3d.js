@@ -109,7 +109,7 @@ function viewer(el) {
 
   el.addEventListener('pointerdown', (e) => {
     if (e.target === toggle) return;
-    dragging = true; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId);
+    dragging = true; lastX = downX = e.clientX; lastY = downY = e.clientY; el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove', (e) => {
     if (!dragging) return;
@@ -117,7 +117,13 @@ function viewer(el) {
     pitch = Math.max(-0.6, Math.min(0.5, pitch + (e.clientY - lastY) * 0.006));
     lastX = e.clientX; lastY = e.clientY; idle = 0;
   });
-  const up = () => { dragging = false; };
+  // a click (not a drag) on the book opens / closes it
+  let downX = 0, downY = 0;
+  const up = (e) => {
+    const wasDrag = Math.hypot(e.clientX - downX, e.clientY - downY) > 6;
+    if (dragging && !wasDrag && isBook && e.type === 'pointerup') toggle?.click();
+    dragging = false;
+  };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 
   let visible = false, raf = 0, last = performance.now();

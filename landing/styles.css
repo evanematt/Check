@@ -918,8 +918,8 @@ body { background: var(--rb-black); }
 main > .rb-section, main > .rb-banner, .rb-footer { position: relative; z-index: 1; }
 .rb-dark, .rb-footer { background: transparent; }
 
-/* the pencil cursor (from the supplied drawing; tip at the top-left) */
-html { cursor: url("assets/cursor-pencil.svg") 3 3, auto; }
+/* the pixel pencil cursor (supplied art; tip at the bottom-left = hotspot 10 57 at 64 px) */
+html { cursor: url("assets/cursor-pencil-yellow.svg") 10 57, auto; }
 
 /* ───────── Comment round: donate button, banner patch, 3D card models, story share ───────── */
 .hero-btn--donate { background: var(--sens-red); color: #fff; }
@@ -947,6 +947,29 @@ html { cursor: url("assets/cursor-pencil.svg") 3 3, auto; }
 .story-title { margin: 0; font-family: var(--title); font-weight: 400; font-size: 30px; }
 .story-panel img { width: min(260px, 70vw); height: auto; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .story-note { margin: 0; font-size: 14px; line-height: 1.5; text-align: center; }
+
+/* ───────── Comment round 2 ───────── */
+.rb-game-tabs { margin-top: 8px; }
+.rb-gpane[hidden] { display: none; }
+.rb-gpane > .rb-card-tab { display: none; }
+.rb-gpane .mz-canvas { max-height: 70vh; }
+.rb-games-row { grid-template-columns: 1fr; }
+.rb-game.rb-gpane, .rb-game.cg.rb-gpane { margin-top: 20px; }
+
+.rb-where { margin-top: 96px; }
+.rb-places { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rb-places li { display: grid; gap: 6px; padding: 20px; background: var(--sens-cream); color: #111; border: 2px solid #111; border-radius: 14px; box-shadow: 4px 5px 0 #111; }
+.rb-places b { font-family: var(--title); font-weight: 400; font-size: 22px; }
+.rb-place-kind { font: 12px var(--rb-mono); color: var(--sens-green); text-transform: lowercase; }
+.rb-place-addr { font-size: 14px; color: #444; }
+@media (max-width: 900px) { .rb-places { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .rb-places { grid-template-columns: 1fr; } }
+
+.pencil-pick { display: flex; gap: 6px; align-items: center; padding: 0 4px; }
+.pencil-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: var(--c); cursor: pointer; padding: 0; }
+.pencil-dot[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 2px; }
+.pencil-dot:focus-visible { outline: 2px solid var(--sens-lime); outline-offset: 2px; }
+@media (max-width: 720px) { .pencil-pick { gap: 4px; } .pencil-dot { width: 14px; height: 14px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .scene { filter: none; }

@@ -30,7 +30,14 @@
         <li><a href="#about">Про проєкт</a></li>
         <li><a href="#book">Розмальовка</a></li>
         <li><a href="#help">Як допомогти</a></li>
+        <li><a href="#where">Де купити</a></li>
       </ul>
+      <div class="pencil-pick" role="group" aria-label="Колір олівця">
+        <button class="pencil-dot" data-pencil="yellow" style="--c:#FFC72E" aria-pressed="true" aria-label="Жовтий олівець"></button>
+        <button class="pencil-dot" data-pencil="blue" style="--c:#5E69FF" aria-pressed="false" aria-label="Синій олівець"></button>
+        <button class="pencil-dot" data-pencil="lime" style="--c:#c5f33a" aria-pressed="false" aria-label="Лаймовий олівець"></button>
+        <button class="pencil-dot" data-pencil="red" style="--c:#e8463a" aria-pressed="false" aria-label="Червоний олівець"></button>
+      </div>
       <a class="site-cta" href="#buy">Купити</a>
     </nav>
   </header>
@@ -263,7 +270,11 @@
             <span class="rb-count">дві міні-гри</span>
           </header>
 
-          <article class="rb-game cg">
+          <div class="rb-tabs rb-game-tabs" role="tablist" aria-label="Міні-ігри">
+            <button class="rb-tab is-active" role="tab" id="gtab1" aria-controls="gpane1" aria-selected="true"><span>1</span>Спробуй розмальовку</button>
+            <button class="rb-tab" role="tab" id="gtab2" aria-controls="gpane2" aria-selected="false" tabindex="-1"><span>2</span>Виїдь з лабіринту</button>
+          </div>
+          <article class="rb-game cg rb-gpane is-active" role="tabpanel" id="gpane1" aria-labelledby="gtab1">
             <h3 class="rb-card-tab">Спробуй розмальовку</h3>
             <div class="cg-body">
               <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-page.png" aria-label="Сторінка розмальовки: натисни на ділянку, щоб зафарбувати її олівцем"></canvas>
@@ -292,7 +303,7 @@
           </article>
 
           <div class="rb-games-row">
-            <article class="rb-game">
+            <article class="rb-game rb-gpane" role="tabpanel" id="gpane2" aria-labelledby="gtab2" hidden>
               <h3 class="rb-card-tab">Виїдь з лабіринту</h3>
               <div class="mz-body">
                 <p>Проведи НРК до виходу праворуч унизу: стрілки або WASD на клавіатурі, свайпи чи кнопки на телефоні.</p>
@@ -310,6 +321,20 @@
               </div>
             </article>
           </div>
+        </div>
+
+        <!-- where to buy in person -->
+        <div class="rb-where" id="where">
+          <header class="rb-head">
+            <h2 class="rb-title sens-sticker" id="whereTitle">Де купити наживо</h2>
+            <span class="rb-count">книгарні й кав'ярні</span>
+          </header>
+          <ul class="rb-places" aria-labelledby="whereTitle">
+            <li><span class="rb-place-kind">Книгарня</span><b>Сенс на Хрещатику</b><span class="rb-place-addr tbd-text">адреса — заглушка</span></li>
+            <li><span class="rb-place-kind">Книгарня</span><b>Сенс на Арсенальній</b><span class="rb-place-addr tbd-text">адреса — заглушка</span></li>
+            <li><span class="rb-place-kind">Кав'ярня</span><b class="tbd-text">Назва — заглушка</b><span class="rb-place-addr tbd-text">адреса — заглушка</span></li>
+            <li><span class="rb-place-kind">Кав'ярня</span><b class="tbd-text">Назва — заглушка</b><span class="rb-place-addr tbd-text">адреса — заглушка</span></li>
+          </ul>
         </div>
 
         <!-- two-column note panel, like the "Operates best / Train before you deploy" strip -->

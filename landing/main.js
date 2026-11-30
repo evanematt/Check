@@ -246,3 +246,50 @@ window.HoverCard = (card) => {
     });
   });
 })();
+
+// Game tabs (same behaviour as the story tabs)
+(() => {
+  const tabs = [...document.querySelectorAll('.rb-game-tabs .rb-tab')];
+  if (!tabs.length) return;
+  const select = (t) => {
+    for (const x of tabs) {
+      const on = x === t;
+      x.classList.toggle('is-active', on); x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
+      const pane = document.getElementById(x.getAttribute('aria-controls'));
+      pane.hidden = !on; pane.classList.toggle('is-active', on);
+    }
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus();
+    });
+  });
+})();
+
+// Pencil colour switcher: recolours the pixel-pencil cursor from one template (remembered per visitor)
+(() => {
+  const dots = [...document.querySelectorAll('.pencil-dot')];
+  if (!dots.length) return;
+  // [body, light band] — yellow and blue are the supplied pencils, lime and red follow the same pattern
+  const COLORS = { yellow: ['#FFC72E', '#E8FF8E'], blue: ['#5E69FF', '#8E96FF'], lime: ['#B8E62A', '#EEFFB8'], red: ['#E8463A', '#FFB3A8'] };
+  let tpl = null;
+  const apply = (name) => {
+    if (!COLORS[name]) name = 'yellow';
+    dots.forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.pencil === name)));
+    if (!tpl) return;
+    const [main, light] = COLORS[name];
+    const svg = tpl.replaceAll('{MAIN}', main).replaceAll('{LIGHT}', light).replace('width="512" height="512"', 'width="64" height="64"');
+    document.documentElement.style.cursor = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}") 10 57, auto`;
+  };
+  let saved = 'yellow';
+  try { saved = localStorage.getItem('pencil') || 'yellow'; } catch (e) {}
+  fetch('assets/cursor-pencil-template.svg').then((r) => r.text()).then((t) => { tpl = t; apply(saved); }).catch(() => {});
+  apply(saved);
+  dots.forEach((d) => d.addEventListener('click', () => {
+    apply(d.dataset.pencil);
+    try { localStorage.setItem('pencil', d.dataset.pencil); } catch (e) {}
+  }));
+})();
