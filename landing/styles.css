@@ -918,8 +918,8 @@ body { background: var(--rb-black); }
 main > .rb-section, main > .rb-banner, .rb-footer { position: relative; z-index: 1; }
 .rb-dark, .rb-footer { background: transparent; }
 
-/* the pixel pencil cursor (supplied art; tip at the bottom-left = hotspot 10 57 at 64 px) */
-html { cursor: url("assets/cursor-pencil-yellow.svg") 10 57, auto; }
+/* the pixel pencil cursor (supplied art, shortened; 56 px, tip at the bottom-left = hotspot 1 54) */
+html { cursor: url("assets/cursor-pencil-yellow.png") 1 54, auto; }
 
 /* ───────── Comment round: donate button, banner patch, 3D card models, story share ───────── */
 .hero-btn--donate { background: var(--sens-red); color: #fff; }

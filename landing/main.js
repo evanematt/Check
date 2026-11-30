@@ -269,25 +269,19 @@ window.HoverCard = (card) => {
   });
 })();
 
-// Pencil colour switcher: recolours the pixel-pencil cursor from one template (remembered per visitor)
+// Pencil switcher: yellow draws fireflies, blue draws snow (trail.js reads html[data-pencil]).
+// The cursors are the supplied pixel pencils, shortened, as 56 px PNGs.
 (() => {
   const dots = [...document.querySelectorAll('.pencil-dot')];
   if (!dots.length) return;
-  // [body, light band] — the two supplied pencils. Yellow draws fireflies, blue draws snow (trail.js reads data-pencil).
-  const COLORS = { yellow: ['#FFC72E', '#E8FF8E'], blue: ['#5E69FF', '#8E96FF'] };
-  let tpl = null;
   const apply = (name) => {
-    if (!COLORS[name]) name = 'yellow';
+    if (name !== 'blue') name = 'yellow';
     dots.forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.pencil === name)));
     document.documentElement.dataset.pencil = name;
-    if (!tpl) return;
-    const [main, light] = COLORS[name];
-    const svg = tpl.replaceAll('{MAIN}', main).replaceAll('{LIGHT}', light).replace('width="512" height="512"', 'width="64" height="64"');
-    document.documentElement.style.cursor = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}") 10 57, auto`;
+    document.documentElement.style.cursor = `url("assets/cursor-pencil-${name}.png") 1 54, auto`;
   };
   let saved = 'yellow';
   try { saved = localStorage.getItem('pencil') || 'yellow'; } catch (e) {}
-  fetch('assets/cursor-pencil-template.svg').then((r) => r.text()).then((t) => { tpl = t; apply(saved); }).catch(() => {});
   apply(saved);
   dots.forEach((d) => d.addEventListener('click', () => {
     apply(d.dataset.pencil);
