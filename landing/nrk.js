@@ -213,6 +213,10 @@
     if (v === up) return;
     up = v;
     hero.classList.toggle('nrk-up', v);
+    if (v && window.snowBurst) {   // snow swept aside where the robot leaves the drift
+      const b = document.querySelector('.nrk-body').getBoundingClientRect();
+      window.snowBurst(b.left + b.width * 0.5, b.top + b.height * 0.74, b.width * 0.9, 1);
+    }
     if (card) { if (v) card.show(robotRect); else card.hide(); }
   };
   addEventListener('pointermove', (e) => {

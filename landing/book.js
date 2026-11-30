@@ -229,6 +229,9 @@ function setOpen(v) {
     hop.target = HOP;
     hop.vel += reduceMotion ? 0 : 1.2;
     if (!reduceMotion) burst(1);
+    // and the drift in front of the book gets swept aside (snow-dots.js)
+    const q = window.__bookOutline;
+    if (q && window.snowBurst) window.snowBurst((q[0][0] + q[3][0]) / 2, Math.min(q[0][1], q[3][1]) - 6, Math.abs(q[3][0] - q[0][0]) * 1.1, 1);
   } else {
     card.classList.remove('is-open');
     hop.target = 0;

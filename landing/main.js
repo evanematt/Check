@@ -192,6 +192,7 @@ window.HoverCard = (card) => {
     if (card) card.show(rect);
     if (patch.classList.contains('is-up')) return;
     patch.classList.add('is-up');
+    if (window.snowBurst) { const r = patch.getBoundingClientRect(); window.snowBurst(r.left + r.width / 2, r.top + r.height * 0.62, r.width, 0.6); }
     patch.classList.remove('is-spinning');
     void patch.offsetWidth;            // restart the spin animation
     patch.classList.add('is-spinning');

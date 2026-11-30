@@ -5,11 +5,12 @@
 // are pushed aside and spring back.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RADIUS = 70;      // px around the cursor that the dots react to
-  const PUSH = 9;         // max displacement, px
+  const RADIUS = 130;     // px around the cursor that the dots react to
+  const PUSH = 12;        // max displacement while the cursor moves, px
 
   const layers = [];
-  const mouse = { x: -1e4, y: -1e4, on: false };
+  const mouse = { x: -1e4, y: -1e4, on: false, energy: 0 };   // energy: 1 while moving, fades when the cursor stops
+  const spray = [];   // free snow flakes kicked up by a hop
 
   function setup(img) {
     const canvas = document.createElement('canvas');
@@ -95,16 +96,18 @@
     ctx.restore();
   }
 
+  // physics: every displaced dot is a damped spring pulled toward its target (the cursor push, or 0)
   function step() {
+    mouse.energy *= 0.93;
     for (const L of layers) {
       if (!L.base) continue;
       const r = L.canvas.getBoundingClientRect();
       const mx = mouse.x - r.left, my = mouse.y - r.top, cell = L.cell;
       let c0 = Infinity, r0 = Infinity, c1 = -1, r1 = -1;
       const mark = (x, y) => { if (x < c0) c0 = x; if (x > c1) c1 = x; if (y < r0) r0 = y; if (y > r1) r1 = y; };
-      // targets for dots around the cursor
       const near = new Set();
-      if (mouse.on && mx > -RADIUS && my > -RADIUS && mx < L.w + RADIUS && my < L.h + RADIUS) {
+      const push = PUSH * mouse.energy;
+      if (mouse.on && push > 0.3 && mx > -RADIUS && my > -RADIUS && mx < L.w + RADIUS && my < L.h + RADIUS) {
         const ca = Math.max(0, Math.floor((mx - RADIUS) / cell)), cb = Math.min(L.cols - 1, Math.floor((mx + RADIUS) / cell));
         const ra = Math.max(0, Math.floor((my - RADIUS) / cell)), rb = Math.min(L.rows - 1, Math.floor((my + RADIUS) / cell));
         for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
@@ -112,31 +115,103 @@
           if (!L.base[i]) continue;
           const dx = x * cell + cell / 2 - mx, dy = y * cell + cell / 2 - my, dist = Math.hypot(dx, dy);
           if (dist >= RADIUS) continue;
-          const k = Math.pow(1 - dist / RADIUS, 2) * PUSH / (dist || 1);
+          const k = Math.pow(1 - dist / RADIUS, 2) * push / (dist || 1);
           let o = L.off.get(i);
-          if (!o) { o = { x: 0, y: 0, tx: 0, ty: 0 }; L.off.set(i, o); }
+          if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }; L.off.set(i, o); }
           o.tx = dx * k; o.ty = dy * k;
           near.add(i);
         }
       }
       for (const [i, o] of L.off) {
         if (!near.has(i)) { o.tx = 0; o.ty = 0; }
-        o.x += (o.tx - o.x) * 0.25; o.y += (o.ty - o.y) * 0.25;
+        o.vx = (o.vx + (o.tx - o.x) * 0.14) * 0.8;
+        o.vy = (o.vy + (o.ty - o.y) * 0.14) * 0.8;
+        o.x += o.vx; o.y += o.vy;
         const x = i % L.cols, y = (i / L.cols) | 0;
         mark(x, y);
-        if (!near.has(i) && Math.abs(o.x) < 0.1 && Math.abs(o.y) < 0.1) L.off.delete(i);
+        if (!near.has(i) && Math.abs(o.x) + Math.abs(o.y) + Math.abs(o.vx) + Math.abs(o.vy) < 0.15) L.off.delete(i);
       }
       if (c1 >= 0) {
-        const m = Math.ceil(PUSH / cell) + 1;
+        let maxOff = PUSH;
+        for (const o of L.off.values()) maxOff = Math.max(maxOff, Math.abs(o.x), Math.abs(o.y));
+        const m = Math.ceil(maxOff / cell) + 1;
         drawRegion(L, Math.max(0, c0 - m), Math.max(0, r0 - m), Math.min(L.cols - 1, c1 + m), Math.min(L.rows - 1, r1 + m), false);
       }
     }
+    drawSpray();
     requestAnimationFrame(step);
   }
 
+  /* ───────── hop burst: snow swept aside where an object flies out ───────── */
+  const sprayCanvas = document.querySelector('.snow-spray');
+  const sctx = sprayCanvas ? sprayCanvas.getContext('2d') : null;
+  let sprayDpr = 1;
+  function fitSpray() {
+    if (!sprayCanvas) return;
+    sprayDpr = Math.min(devicePixelRatio || 1, 2);
+    sprayCanvas.width = Math.round(sprayCanvas.clientWidth * sprayDpr);
+    sprayCanvas.height = Math.round(sprayCanvas.clientHeight * sprayDpr);
+  }
+  function drawSpray() {
+    if (!sctx) return;
+    sctx.setTransform(sprayDpr, 0, 0, sprayDpr, 0, 0);
+    sctx.clearRect(0, 0, sprayCanvas.clientWidth, sprayCanvas.clientHeight);
+    const cr = sprayCanvas.getBoundingClientRect();
+    for (let k = spray.length - 1; k >= 0; k--) {
+      const f = spray[k];
+      f.vy += 0.35; f.vx *= 0.985; f.x += f.vx; f.y += f.vy; f.life -= 1;
+      if (f.life <= 0) { spray.splice(k, 1); continue; }
+      sctx.globalAlpha = Math.min(1, f.life / 25);
+      sctx.fillStyle = f.c;
+      sctx.beginPath(); sctx.arc(f.x - cr.left, f.y - cr.top, f.r, 0, Math.PI * 2); sctx.fill();
+    }
+    sctx.globalAlpha = 1;
+  }
+
+  // x, y in client px; width = how wide the object is where it leaves the snow
+  window.snowBurst = (x, y, width = 160, strength = 1) => {
+    if (reduce) return;
+    const R = Math.max(90, width * 0.75);
+    for (const L of layers) {
+      if (!L.base) continue;
+      const r = L.canvas.getBoundingClientRect(), cell = L.cell;
+      const lx = x - r.left, ly = y - r.top;
+      if (lx < -R || ly < -R || lx > L.w + R || ly > L.h + R) continue;
+      const ca = Math.max(0, Math.floor((lx - R) / cell)), cb = Math.min(L.cols - 1, Math.floor((lx + R) / cell));
+      const ra = Math.max(0, Math.floor((ly - R * 0.6) / cell)), rb = Math.min(L.rows - 1, Math.floor((ly + R * 0.6) / cell));
+      for (let yy = ra; yy <= rb; yy++) for (let xx = ca; xx <= cb; xx++) {
+        const i = yy * L.cols + xx;
+        if (!L.base[i]) continue;
+        const dx = xx * cell + cell / 2 - lx, dy = (yy * cell + cell / 2 - ly) / 0.6, dist = Math.hypot(dx, dy);
+        if (dist >= R) continue;
+        const f = Math.pow(1 - dist / R, 1.5) * 14 * strength / (dist || 1);
+        let o = L.off.get(i);
+        if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }; L.off.set(i, o); }
+        o.vx += dx * f * (0.8 + Math.random() * 0.4);
+        o.vy += dy * 0.6 * f * (0.8 + Math.random() * 0.4) - 3 * strength * (1 - dist / R);
+      }
+    }
+    // a spray of flakes thrown up and outwards
+    const n = Math.round(46 * strength);
+    for (let k = 0; k < n; k++) {
+      const side = Math.random() < 0.5 ? -1 : 1, sx = x + side * Math.random() * width * 0.5;
+      spray.push({
+        x: sx, y: y + (Math.random() - 0.5) * 10,
+        vx: side * (1 + Math.random() * 4.5), vy: -(4 + Math.random() * 7) * strength,
+        r: 1.2 + Math.random() * 3, life: 40 + Math.random() * 35,
+        c: Math.random() < 0.7 ? '#eef2ff' : '#c9d4ff',
+      });
+    }
+  };
+
   document.querySelectorAll('img.dunes, img.drift-left, img.drift-right').forEach(setup);
+  if (sprayCanvas) { fitSpray(); new ResizeObserver(fitSpray).observe(sprayCanvas); }
   if (reduce) return;
-  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; }, { passive: true });
-  document.addEventListener('pointerleave', () => { mouse.on = false; });
+  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; mouse.energy = 1; }, { passive: true });
+  // leaving the window (or switching away) lets the snow settle instead of leaving a hole behind
+  const off = () => { mouse.on = false; };
+  document.documentElement.addEventListener('pointerleave', off);
+  addEventListener('mouseout', (e) => { if (!e.relatedTarget) off(); });
+  addEventListener('blur', off);
   requestAnimationFrame(step);
 })();
