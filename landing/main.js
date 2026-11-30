@@ -219,3 +219,29 @@ window.HoverCard = (card) => {
   addEventListener('keydown', (e) => { if (e.key === 'Escape') down(); });
   patch.addEventListener('animationend', (e) => { if (e.animationName === 'patch-spin') patch.classList.remove('is-spinning'); });
 })();
+
+// Tabs in the story block (arrow keys move between them, as in an ARIA tablist)
+(() => {
+  const tabs = [...document.querySelectorAll('.rb-tab')];
+  if (!tabs.length) return;
+  const select = (t) => {
+    for (const x of tabs) {
+      const on = x === t;
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-selected', String(on));
+      x.tabIndex = on ? 0 : -1;
+      const pane = document.getElementById(x.getAttribute('aria-controls'));
+      pane.hidden = !on;
+      pane.classList.toggle('is-active', on);
+    }
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const n = tabs[(i + d + tabs.length) % tabs.length];
+      select(n); n.focus();
+    });
+  });
+})();

@@ -157,7 +157,7 @@ Outside `.scene`, so not distorted:
 - Card buttons, header links and the header «Купити» all have `href="#"`.
 - The card title is an outlined SVG from the design (`assets/book-card-title.svg`). To change the wording, re-export it from the design file.
 - The logo is a raster PNG, recoloured white from the supplied file. A vector logo would be better.
-- Content blocks below the hero (static HTML/CSS, no JS): `#about`, `#book`, `#help`, `#buy`, team, FAQ (`<details>`), footer. The header is `position:fixed` and its links anchor to these blocks. Unknown facts are marked: `.tbd` (dashed underline on a value) and `.tbd-text` (italic placeholder sentence). Search for both before launch. Facts used in the copy come from the book's back cover (`assets/book-cover-back.webp`).
+- Below the hero (static HTML/CSS + small tab JS in `main.js`), in the Roboneers website's language (black / light-grey bands, square corners, one blue `--rb-blue`, Geist + Geist Mono labels) but softer and non-technical: story tabs with a framed viewer (`#about`), two product cards — book and patch — with a title tab, hairline rows and a blue order bar (`#book`/`#buy`), a two-column note (where money goes / who made it), a blue banner (`#help`), FAQ in the site's news-list style, footer. Styles are the `rb-` classes under "Below the hero" in `styles.css`. Placeholders: `.tbd` (dashed value) and `.tbd-text` (italic). Facts come from the book's back cover.
 
 ## 10. Conventions
 
