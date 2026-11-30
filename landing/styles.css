@@ -901,6 +901,19 @@ body { background: var(--rb-black); }
 .rb-tab.is-active span { color: #111; }
 .cg-swatch { border-radius: 50%; }
 
+/* ───────── Boiling titles: the outline redrawn slightly differently ~8 times a second ───────── */
+.hero-title, .rb-title, .sens-hand, .obj-card-title, .rb-banner-title, .rb-card-tab {
+  animation: boil 0.375s steps(1) infinite;
+}
+@keyframes boil {
+  0%      { filter: url(#boil0); }
+  33.33%  { filter: url(#boil1); }
+  66.66%  { filter: url(#boil2); }
+}
+
+/* ───────── Dotted snow trail behind the cursor (below the hero) ───────── */
+.dot-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9; pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .scene { filter: none; }
   *, *::before, *::after {

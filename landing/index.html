@@ -41,6 +41,10 @@
            Back to front: sky → far dunes → [garland spill · robot · left drift] → book (WebGL) → right drift -->
       <div class="scene">
         <svg class="defs" width="0" height="0" aria-hidden="true">
+          <!-- "boiling" hand-drawn wobble for titles: three slightly different warps cycled at ~8 fps -->
+          <filter id="boil0" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" /><feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G" /></filter>
+          <filter id="boil1" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" /><feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G" /></filter>
+          <filter id="boil2" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="13" /><feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G" /></filter>
           <!-- slow, subtle heat-haze over the whole scene (animated by nrk.js) -->
           <filter id="warp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
             <feTurbulence id="warpNoise" type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="7" result="noise" />
@@ -369,6 +373,9 @@
     </section>
   </main>
 
+  <!-- dotted snow trail behind the cursor below the hero (trail.js) -->
+  <canvas class="dot-trail" aria-hidden="true"></canvas>
+
   <footer class="rb-footer">
     <div class="rb-wrap">
       <div class="rb-footer-top">
@@ -402,6 +409,7 @@
 
   <script src="snow-dots.js" defer></script>
   <script src="main.js" defer></script>
+  <script src="trail.js" defer></script>
   <script src="nrk.js" defer></script>
   <script src="boil.js" defer></script>
   <script src="games.js" defer></script>
