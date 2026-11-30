@@ -53,7 +53,7 @@ There are no automated tests. "Done" means the screenshots look right at both si
 | `book.js` (ES module) | three.js: book, lights, halo, snow puff, colour grading, placement against the right drift, hover/tap/keyboard interaction, card positioning, animation loop |
 | `nrk.js` (classic script, deferred) | Lynx gaze, garland SVG construction, garland light maps (`paintLight`), `#warp` animation, robot hover/tap hop |
 | `main.js` (classic script, deferred) | Canvas sparkles, snowfall, and the patch's hover/tap hop + 360° spin |
-| `games.js` (classic script, deferred) | Three mini-games in `#book`: colouring (`#colorCanvas`: flood fill on the line art `assets/coloring-page.png`, filled with a procedural soft-pencil hatch in the chosen colour; the page is a placeholder traced from the cover — swap in the book's first spread, dark lines on white, and set the canvas `aspect-ratio`), reaction (`#reactTrack`: stop the bouncing patch in the dashed centre zone; speeds up on hits), maze (`#mazeCanvas`: 11×8 recursive-backtracker maze, the robot sprite drives with arrows/WASD, swipes or the on-screen pad; exit at bottom-right) |
+| `games.js` (classic script, deferred) | Three mini-games in `#book`: colouring (`#colorCanvas`: flood fill on the line art `assets/coloring-page.png`, filled with a marker zig-zag scribble in the chosen colour (Сенс Christmas-card style); the page is a placeholder traced from the cover — swap in the book's first spread, dark lines on white, and set the canvas `aspect-ratio`), reaction (`#reactTrack`: stop the bouncing patch in the dashed centre zone; speeds up on hits), maze (`#mazeCanvas`: 11×8 recursive-backtracker maze, the robot sprite drives with arrows/WASD, swipes or the on-screen pad; exit at bottom-right) |
 | `boil.js` (classic script, deferred) | Hand-drawn "boiling" pencil lines that follow the outline of the robot (a traced silhouette, `NRK`) and of the book (its projected cover outline, `window.__bookOutline` from `book.js`). Drawn with grainy soft-pencil dabs every frame so they follow the hops, re-jittered at 8 fps across 3 drawings. Two canvases, `.boil-nrk` and `.boil-book`, each sits just behind its drift so the lines sink into the snow with the object |
 | `tools/screenshot.mjs` | Verification screenshots (Playwright) |
 
@@ -170,3 +170,6 @@ Outside `.scene`, so not distorted:
 
 
 Note: there is no colour grading on the robot, lynx, book or patch any more. They show their original colours.
+
+
+Сенс layer: on top of the Roboneers bands, the `Сенс layer` block in `styles.css` adds the bookstore's identity: lime `--sens-lime`, green `--sens-green`, red `--sens-red`, cream `--sens-cream`; tilted white/lime/red sticker titles (`.sens-sticker`, Oswald caps); the hand-drawn marker headline (`.sens-hand`, Pangolin); scribbled SVG star doodles (`--doodle-*`); the green banner (`.sens-banner`); and the red-framed cream FAQ band. Sections clip horizontal overflow so doodles can't widen the page.

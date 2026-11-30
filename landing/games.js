@@ -1,28 +1,13 @@
-// Three mini-games in the «Розмальовка» section: colour a page with soft-pencil hatching,
+// Three mini-games in the «Розмальовка» section: colour a page with marker scribble (Сенс style),
 // stop the running patch in the middle, and drive a tiny НРК out of a maze.
 (() => {
-  /* ───────── 1. Colouring: flood-fill a region with grainy pencil hatching in the chosen colour ───────── */
+  /* ───────── 1. Colouring: flood-fill a region with a marker scribble in the chosen colour ───────── */
   (() => {
     const cv = document.getElementById('colorCanvas');
     if (!cv) return;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     const line = new Image();
-    let W = 0, H = 0, wall = null, paint = null, hatch = null, color = [43, 43, 255];
-
-    // pencil hatching: diagonal strokes of uneven pressure + graphite grain, as alpha 0..1
-    function makeHatch(w, h) {
-      const a = new Float32Array(w * h);
-      let s = 7;
-      const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-      const grain = new Float32Array(w * h).map(() => r());
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const d = (x + y) % 6;                          // stroke spacing
-        const stroke = d < 3 ? 1 - d / 3 : 0;           // soft-edged stroke
-        const press = 0.75 + 0.25 * Math.sin((x - y) * 0.05);
-        a[y * w + x] = Math.min(1, 0.32 + stroke * 0.6 * press) * (0.55 + 0.45 * grain[y * w + x]);
-      }
-      return a;
-    }
+    let W = 0, H = 0, wall = null, paint = null, color = [59, 72, 196];
 
     function render() {
       const img = ctx.createImageData(W, H), d = img.data;
@@ -36,18 +21,50 @@
       ctx.putImageData(img, 0, 0);
     }
 
+    // Marker scribble like the Сенс Christmas card: one dense zig-zag of coloured strokes per region,
+    // at a random angle, with white paper showing between the strokes. Re-filling a region replaces its colour.
+    const scratch = document.createElement('canvas');
     function fill(x0, y0) {
       if (wall[y0 * W + x0]) return;
-      const seen = new Uint8Array(W * H), stack = [y0 * W + x0];
+      const seen = new Uint8Array(W * H), stack = [y0 * W + x0], region = [];
       seen[stack[0]] = 1;
+      let minX = W, minY = H, maxX = 0, maxY = 0;
       while (stack.length) {
         const i = stack.pop(), x = i % W, y = (i / W) | 0;
-        const p = i * 4, a = hatch[i];
-        paint[p] = color[0]; paint[p + 1] = color[1]; paint[p + 2] = color[2]; paint[p + 3] = Math.round(a * 235);
+        region.push(i);
+        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
         if (x > 0 && !seen[i - 1] && !wall[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
         if (x < W - 1 && !seen[i + 1] && !wall[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
         if (y > 0 && !seen[i - W] && !wall[i - W]) { seen[i - W] = 1; stack.push(i - W); }
         if (y < H - 1 && !seen[i + W] && !wall[i + W]) { seen[i + W] = 1; stack.push(i + W); }
+      }
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      scratch.width = bw; scratch.height = bh;
+      const g = scratch.getContext('2d', { willReadFrequently: true });
+      const ang = (Math.random() * 120 - 60) * Math.PI / 180;     // stroke direction for this region
+      const ux = Math.cos(ang), uy = Math.sin(ang), vx = -uy, vy = ux;
+      const cx = bw / 2, cy = bh / 2, reach = Math.hypot(bw, bh) / 2 + 6;
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const pass = (step, width, alpha, jitter) => {
+        g.lineWidth = width; g.globalAlpha = alpha;
+        g.strokeStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+        g.beginPath();
+        let side = -1, first = true;
+        for (let t = -reach; t <= reach; t += step * (0.75 + Math.random() * 0.5)) {
+          side = -side;
+          const over = reach * (0.92 + Math.random() * 0.16);
+          const px = cx + vx * t + ux * over * side + (Math.random() - 0.5) * jitter;
+          const py = cy + vy * t + uy * over * side + (Math.random() - 0.5) * jitter;
+          if (first) { g.moveTo(px, py); first = false; } else g.lineTo(px, py);
+        }
+        g.stroke();
+      };
+      pass(4.2, 2.1, 0.95, 3);          // main scribble
+      pass(9, 1.4, 0.55, 6);            // a looser second pass, like going over it again
+      const sd = g.getImageData(0, 0, bw, bh).data;
+      for (const i of region) {
+        const x = i % W - minX, y = ((i / W) | 0) - minY, a = sd[(y * bw + x) * 4 + 3], p = i * 4;
+        paint[p] = color[0]; paint[p + 1] = color[1]; paint[p + 2] = color[2]; paint[p + 3] = a;
       }
       render();
     }
@@ -59,7 +76,6 @@
       wall = new Uint8Array(W * H);
       for (let i = 0; i < W * H; i++) wall[i] = src[i * 4] < 140 ? 1 : 0;
       paint = new Uint8ClampedArray(W * H * 4);
-      hatch = makeHatch(W, H);
       render();
     };
     line.src = cv.dataset.src;

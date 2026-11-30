@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#060a1f" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Oswald:wght@600;700&family=Pangolin&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/sky.webp" />
   <link rel="preload" as="fetch" href="assets/book.glb" crossorigin />
   <link rel="stylesheet" href="styles.css" />
@@ -148,7 +148,7 @@
     <section class="rb-section rb-dark" id="about" aria-labelledby="aboutTitle">
       <div class="rb-wrap">
         <header class="rb-head">
-          <h2 class="rb-title" id="aboutTitle">Історія, яка сталася насправді</h2>
+          <h2 class="rb-title sens-sticker" id="aboutTitle">Історія, яка сталася насправді</h2>
           <span class="rb-count">три розділи</span>
         </header>
         <div class="rb-tabs" role="tablist" aria-label="Історія розмальовки">
@@ -190,7 +190,7 @@
     <section class="rb-section rb-dark" id="book" aria-labelledby="shopTitle">
       <div class="rb-wrap" id="buy">
         <header class="rb-head">
-          <h2 class="rb-title" id="shopTitle">Що можна придбати</h2>
+          <h2 class="rb-title sens-sticker sens-lime" id="shopTitle">Що можна придбати</h2>
           <span class="rb-count">дві речі</span>
         </header>
         <div class="rb-cards">
@@ -224,7 +224,7 @@
         <!-- ───────── three mini-games ───────── -->
         <div class="rb-games" aria-labelledby="gamesTitle">
           <header class="rb-head">
-            <h2 class="rb-title" id="gamesTitle">Пограйся</h2>
+            <h2 class="rb-title sens-hand" id="gamesTitle">Пограйся!</h2>
             <span class="rb-count">три міні-гри</span>
           </header>
 
@@ -233,20 +233,20 @@
             <div class="cg-body">
               <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-page.png" aria-label="Сторінка розмальовки: натисни на ділянку, щоб зафарбувати її олівцем"></canvas>
               <div class="cg-side">
-                <p>Обери колір і натискай на ділянки малюнка — вони зафарбуються штрихуванням, як м'яким олівцем.</p>
+                <p>Обери колір і натискай на ділянки малюнка — вони зафарбуються штрихами, як маркером.</p>
                 <div class="cg-swatches" role="group" aria-label="Кольори">
-                  <button class="cg-swatch" data-c="#e8463a" style="--c:#e8463a" aria-pressed="false" aria-label="Червоний"></button>
-                  <button class="cg-swatch" data-c="#f59a2a" style="--c:#f59a2a" aria-pressed="false" aria-label="Помаранчевий"></button>
-                  <button class="cg-swatch" data-c="#f6cf2c" style="--c:#f6cf2c" aria-pressed="false" aria-label="Жовтий"></button>
-                  <button class="cg-swatch" data-c="#7cc243" style="--c:#7cc243" aria-pressed="false" aria-label="Світло-зелений"></button>
-                  <button class="cg-swatch" data-c="#2e7d46" style="--c:#2e7d46" aria-pressed="false" aria-label="Темно-зелений"></button>
-                  <button class="cg-swatch" data-c="#4fa8e0" style="--c:#4fa8e0" aria-pressed="false" aria-label="Блакитний"></button>
-                  <button class="cg-swatch" data-c="#2b2bff" style="--c:#2b2bff" aria-pressed="true" aria-label="Синій"></button>
+                  <button class="cg-swatch" data-c="#d0222e" style="--c:#d0222e" aria-pressed="false" aria-label="Червоний"></button>
+                  <button class="cg-swatch" data-c="#f08a24" style="--c:#f08a24" aria-pressed="false" aria-label="Помаранчевий"></button>
+                  <button class="cg-swatch" data-c="#f4d23a" style="--c:#f4d23a" aria-pressed="false" aria-label="Жовтий"></button>
+                  <button class="cg-swatch" data-c="#c5f33a" style="--c:#c5f33a" aria-pressed="false" aria-label="Лайм"></button>
+                  <button class="cg-swatch" data-c="#3f8a3a" style="--c:#3f8a3a" aria-pressed="false" aria-label="Зелений"></button>
+                  <button class="cg-swatch" data-c="#3b8ee0" style="--c:#3b8ee0" aria-pressed="false" aria-label="Блакитний"></button>
+                  <button class="cg-swatch" data-c="#3b48c4" style="--c:#3b48c4" aria-pressed="true" aria-label="Синій"></button>
                   <button class="cg-swatch" data-c="#8a5a3b" style="--c:#8a5a3b" aria-pressed="false" aria-label="Коричневий"></button>
                   <button class="cg-swatch" data-c="#f2b9a0" style="--c:#f2b9a0" aria-pressed="false" aria-label="Тілесний"></button>
-                  <button class="cg-swatch" data-c="#3a3a3a" style="--c:#3a3a3a" aria-pressed="false" aria-label="Графітовий"></button>
+                  <button class="cg-swatch" data-c="#2a2a2a" style="--c:#2a2a2a" aria-pressed="false" aria-label="Чорний"></button>
                 </div>
-                <label class="cg-pick">Свій колір <input type="color" id="colorPick" value="#2b2bff" /></label>
+                <label class="cg-pick">Свій колір <input type="color" id="colorPick" value="#3b48c4" /></label>
                 <button class="rb-btn-line" id="colorReset" type="button">Почати спочатку</button>
                 <p class="rb-count">Тимчасова сторінка — замінимо на перший розворот книжки.</p>
               </div>
@@ -305,10 +305,10 @@
     </section>
 
     <!-- blue banner, like the site's "ATTENTION!" block -->
-    <section class="rb-banner" id="help" aria-labelledby="helpTitle">
+    <section class="rb-banner sens-banner" id="help" aria-labelledby="helpTitle">
       <div class="rb-wrap rb-banner-inner">
         <div>
-          <h2 class="rb-banner-title" id="helpTitle"><i></i><i></i><span>Є сенс вивозити</span><i></i><i></i></h2>
+          <h2 class="rb-banner-title" id="helpTitle"><i></i><i></i><span>Є сенс вивозити!</span><i></i><i></i></h2>
           <p>Купи розмальовку собі чи в подарунок і розкажи про неї друзям. Кожен примірник допомагає евакуаційному взводу, що рятує поранених за допомогою наземних роботів.</p>
           <a class="rb-btn-ghost" href="#buy">Підтримати</a>
         </div>
@@ -320,7 +320,7 @@
     <section class="rb-section rb-light" aria-labelledby="faqTitle">
       <div class="rb-wrap">
         <header class="rb-head">
-          <h2 class="rb-title" id="faqTitle">Питання</h2>
+          <h2 class="rb-title sens-sticker sens-red" id="faqTitle">Питання</h2>
         </header>
         <div class="rb-list">
           <details>
