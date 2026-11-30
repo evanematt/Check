@@ -191,6 +191,10 @@ a { color: inherit; text-decoration: none; }
 }
 
 .drift { position: absolute; }
+/* snow is drawn as a coloured dot screen (snow-dots.js) on a canvas in the image's place;
+   the image stays in the DOM, hidden, because other scripts measure it */
+.snow-src { visibility: hidden; }
+canvas.snow-dots { display: block; height: auto; image-rendering: pixelated; }
 .drift-left { left: var(--dl-x); top: var(--dl-y); width: var(--dl-w); aspect-ratio: 1903 / 1196; }
 .drift-right { left: var(--dr-x); top: var(--dr-y); width: var(--dr-w); aspect-ratio: 1660 / 580; }
 
