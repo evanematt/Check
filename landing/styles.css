@@ -1,3 +1,10 @@
+/* Mateur is a paid font: drop the licensed files into assets/fonts/ with these names and they're picked up automatically. */
+@font-face {
+  font-family: "Mateur";
+  src: url("assets/fonts/Mateur.woff2") format("woff2"), url("assets/fonts/Mateur.woff") format("woff"), url("assets/fonts/Mateur.otf") format("opentype"), url("assets/fonts/Mateur.ttf") format("truetype");
+  font-display: swap;
+}
+
 /* ───────── Tokens ───────── */
 :root {
   --ink: #060a1f;
@@ -11,8 +18,10 @@
   --glass: rgba(18, 26, 80, 0.55);
   --glass-line: rgba(200, 210, 255, 0.22);
 
-  --display: "Unbounded", "Inter", system-ui, sans-serif;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* titles: Mateur (licensed, self-hosted in assets/fonts) → Pangolin until the file is added; body: Montserrat */
+  --title: "Mateur", "Pangolin", "Caveat", cursive;
+  --display: var(--title);
+  --sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
 
 }
 
@@ -274,7 +283,7 @@ a { color: inherit; text-decoration: none; }
 /* cards for the robot and the patch: same panel as the book card, title in a hand-drawn face */
 .obj-card-title {
   margin: 0;
-  font-family: "Caveat", "Segoe Print", cursive;
+  font-family: var(--title);
   font-weight: 700;
   font-size: 34px;
   line-height: 1.05;
@@ -488,7 +497,7 @@ a { color: inherit; text-decoration: none; }
   --rb-blue-2: #1f1fd6;
   --rb-grey: #8a8a8a;
   --rb-line: #e3e3e3;
-  --rb-sans: "Geist", "Inter", system-ui, sans-serif;
+  --rb-sans: var(--sans);
   --rb-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
@@ -517,7 +526,7 @@ body { background: var(--rb-black); }
 
 .rb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 28px; }
 .rb-title { min-width: 0; }
-.rb-title { margin: 0; font-family: var(--rb-sans); font-weight: 500; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+.rb-title { margin: 0; font-family: var(--title); font-weight: 400; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
 .rb-count, .rb-label { font-family: var(--rb-mono); font-size: 12px; color: var(--rb-grey); letter-spacing: 0.02em; }
 .rb-label { margin: 0 0 10px; }
 
@@ -643,7 +652,7 @@ body { background: var(--rb-black); }
 /* Blue banner */
 .rb-banner { background: var(--rb-blue); color: #fff; font-family: var(--rb-sans); overflow: hidden; }
 .rb-banner-inner { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 32px; padding-block: clamp(40px, 5vw, 64px); }
-.rb-banner-title { display: inline-flex; align-items: stretch; gap: 8px; margin: 0 0 24px; font-family: var(--rb-mono); font-weight: 400; font-size: clamp(24px, 3vw, 36px); text-transform: uppercase; }
+.rb-banner-title { display: inline-flex; align-items: stretch; gap: 8px; margin: 0 0 24px; font-family: var(--title); font-weight: 400; font-size: clamp(24px, 3vw, 36px); text-transform: uppercase; }
 .rb-banner-title i { width: 10px; background: rgba(255, 255, 255, 0.28); }
 .rb-banner-title span { padding: 4px 14px; background: rgba(255, 255, 255, 0.16); }
 .rb-banner p { margin: 0 0 24px; max-width: 46ch; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; }
@@ -756,14 +765,14 @@ body { background: var(--rb-black); }
 
 /* ───────── Сенс layer: the bookstore's identity on top of the Roboneers bands ─────────
    Acid lime + deep green, Christmas red, white "sticker" labels with a thick outline,
-   a hand-drawn marker headline face (Pangolin), loud condensed caps (Oswald) and scribbled stars. */
+   titles in --title (Mateur, Pangolin fallback) and scribbled stars. */
 :root {
   --sens-lime: #c5f33a;
   --sens-green: #2f8a3c;
   --sens-red: #d0222e;
   --sens-cream: #fbf8ef;
-  --sens-hand: "Pangolin", "Caveat", "Comic Sans MS", cursive;
-  --sens-caps: "Oswald", "Arial Narrow", sans-serif;
+  --sens-hand: var(--title);
+  --sens-caps: var(--title);
   --doodle-star-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23f4d23a' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M20 3 L21 18 M20 37 L19 22 M3 20 L18 19 M37 20 L22 21 M8 8 L18 18 M32 32 L22 22 M32 8 L22 18 M8 32 L18 22'/%3E%3C/g%3E%3C/svg%3E");
   --doodle-star-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23d0222e' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M20 3 L21 18 M20 37 L19 22 M3 20 L18 19 M37 20 L22 21 M8 8 L18 18 M32 32 L22 22 M32 8 L22 18 M8 32 L18 22'/%3E%3C/g%3E%3C/svg%3E");
   --doodle-spark-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2 C21 14 26 19 38 20 C26 21 21 26 20 38 C19 26 14 21 2 20 C14 19 19 14 20 2Z' fill='none' stroke='%233b48c4' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E");
