@@ -98,23 +98,60 @@
     picker?.addEventListener('input', () => choose(picker.value, null));
     document.getElementById('colorReset')?.addEventListener('click', () => { if (paint) { paint.fill(0); render(); } });
 
-    // Instagram story: 1080×1920 with the coloured page on a branded night background.
-    // Phones that can share files open the share sheet (Instagram is in it); otherwise the image is shown to save.
-    function storyBlob() {
+    // Instagram story, drawn after the supplied template (1080×1920): navy ground with a double blue frame,
+    // lime sticker title, the logo, the coloured page, the call to action, the price and the site address.
+    const logo = new Image(); logo.src = 'assets/logos-roboneers-sens.png';
+    const TITLE = '"Mateur", "Pangolin", "Comic Sans MS", cursive';
+    const BODY = '"Montserrat", "Inter", sans-serif';
+    function roundRect(x, X, Y, W, H, R) { x.beginPath(); x.roundRect(X, Y, W, H, R); }
+    function sparkle(x, cx, cy, r, color, rot = 0) {     // four-point "twinkle" star, hand-drawn look
+      x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = color; x.lineWidth = 7; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(0, -r);
+      x.quadraticCurveTo(r * 0.12, -r * 0.12, r, 0); x.quadraticCurveTo(r * 0.12, r * 0.12, 0, r);
+      x.quadraticCurveTo(-r * 0.12, r * 0.12, -r, 0); x.quadraticCurveTo(-r * 0.12, -r * 0.12, 0, -r);
+      x.stroke(); x.restore();
+    }
+    function burst(x, cx, cy, r, color) {                 // scribbled asterisk
+      x.save(); x.translate(cx, cy); x.strokeStyle = color; x.lineWidth = 7; x.lineCap = 'round';
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.15, rr = r * (0.75 + (k % 2) * 0.3);
+        x.beginPath(); x.moveTo(Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12); x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); x.stroke(); }
+      x.restore();
+    }
+    async function storyBlob() {
+      try { await Promise.all([document.fonts.load(`80px ${TITLE}`), document.fonts.load(`500 44px ${BODY}`)]); } catch (e) {}
+      if (!logo.complete) await new Promise((r) => { logo.onload = logo.onerror = r; });
       const S = document.createElement('canvas'); S.width = 1080; S.height = 1920;
       const x = S.getContext('2d');
-      const bg = x.createLinearGradient(0, 0, 0, 1920);
-      bg.addColorStop(0, '#0b1240'); bg.addColorStop(1, '#050a24');
-      x.fillStyle = bg; x.fillRect(0, 0, 1080, 1920);
-      x.fillStyle = '#c5f33a'; x.font = '700 92px Pangolin, "Comic Sans MS", cursive'; x.textAlign = 'center';
-      x.fillText('Я розмалював(-ла)', 540, 210);
-      x.fillStyle = '#fff'; x.fillText('«Намалюй мені рись»', 540, 320);
-      const pw = 860, ph = Math.round(pw * cv.height / cv.width), px = 110, py = 410;
-      x.save(); x.translate(540, py + ph / 2); x.rotate(-0.025); x.fillStyle = '#fff';
-      x.fillRect(-pw / 2 - 18, -ph / 2 - 18, pw + 36, ph + 36);
-      x.drawImage(cv, -pw / 2, -ph / 2, pw, ph); x.restore();
-      x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '500 40px Montserrat, sans-serif';
-      x.fillText('Roboneers × Сенс · благодійна розмальовка', 540, Math.min(1840, py + ph + 110));
+      const k = 1080 / 1125;                               // template coordinates are 1125×2000
+      x.scale(k, k);
+      const bg = x.createLinearGradient(0, 0, 0, 2000); bg.addColorStop(0, '#0a0f5c'); bg.addColorStop(1, '#070b44');
+      x.fillStyle = bg; x.fillRect(0, 0, 1125, 2000);
+      x.strokeStyle = '#4b55ff'; x.lineWidth = 2;
+      x.strokeRect(48, 204, 1028, 1620); x.fillStyle = 'rgba(30,34,140,.35)'; x.fillRect(97, 257, 930, 1482); x.strokeRect(97, 257, 930, 1482);
+      // lime sticker title in two slips
+      x.fillStyle = '#c5f33a';
+      x.save(); x.translate(452, 325); x.rotate(-0.025); roundRect(x, -327, -100, 654, 200, 28); x.fill(); x.restore();
+      x.save(); x.translate(600, 495); x.rotate(0.012); roundRect(x, -378, -88, 756, 176, 28); x.fill(); x.restore();
+      x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = `400 104px ${TITLE}`; x.fillText('Благодійна', 452, 318);
+      x.fillText('розмальовка', 600, 490);
+      // logo
+      if (logo.naturalWidth) { const lw = 560, lh = lw * logo.naturalHeight / logo.naturalWidth; x.drawImage(logo, 562 - lw / 2, 630 - lh / 2, lw, lh); }
+      // the coloured page
+      const pw = 552, ph = Math.round(pw * cv.height / cv.width), px = 562 - pw / 2, py = 677;
+      x.fillStyle = '#fff'; x.fillRect(px, py, pw, ph); x.drawImage(cv, px, py, pw, ph);
+      // call to action + price
+      const ty = Math.max(1515, py + ph + 50);
+      x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = `500 40px ${BODY}`;
+      x.fillText('Поділись  своїм', 50, ty + 30); x.fillText('результатом та донатом!', 50, ty + 84);
+      x.fillStyle = '#c5f33a'; x.font = `400 104px ${TITLE}`; x.textAlign = 'right'; x.fillText('500 грн', 1062, ty + 82);
+      // site pill
+      x.fillStyle = '#fff'; roundRect(x, 259, ty + 160, 608, 108, 54); x.fill();
+      x.fillStyle = '#7b82ff'; x.font = `500 46px ${BODY}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('charity.roboneers.com', 563, ty + 216);
+      // doodles
+      sparkle(x, 955, 182, 42, '#c5f33a', 0.1); burst(x, 108, 467, 46, '#f4d23a');
+      burst(x, 1002, 940, 46, '#f4d23a'); sparkle(x, 114, 1852, 42, '#c5f33a', -0.2); burst(x, 1015, 1858, 46, '#f4d23a');
       return new Promise((res) => S.toBlob(res, 'image/png'));
     }
     const modal = document.getElementById('storyModal');
@@ -124,7 +161,7 @@
       const file = new File([blob], 'namaliuy-meni-rys-story.png', { type: 'image/png' });
       try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'Намалюй мені рись' });
+          await navigator.share({ files: [file] });   // Instagram in the sheet → Stories
           return;
         }
       } catch (e) { if (e && e.name === 'AbortError') return; }

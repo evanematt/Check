@@ -273,12 +273,13 @@ window.HoverCard = (card) => {
 (() => {
   const dots = [...document.querySelectorAll('.pencil-dot')];
   if (!dots.length) return;
-  // [body, light band] — yellow and blue are the supplied pencils, lime and red follow the same pattern
-  const COLORS = { yellow: ['#FFC72E', '#E8FF8E'], blue: ['#5E69FF', '#8E96FF'], lime: ['#B8E62A', '#EEFFB8'], red: ['#E8463A', '#FFB3A8'] };
+  // [body, light band] — the two supplied pencils. Yellow draws fireflies, blue draws snow (trail.js reads data-pencil).
+  const COLORS = { yellow: ['#FFC72E', '#E8FF8E'], blue: ['#5E69FF', '#8E96FF'] };
   let tpl = null;
   const apply = (name) => {
     if (!COLORS[name]) name = 'yellow';
     dots.forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.pencil === name)));
+    document.documentElement.dataset.pencil = name;
     if (!tpl) return;
     const [main, light] = COLORS[name];
     const svg = tpl.replaceAll('{MAIN}', main).replaceAll('{LIGHT}', light).replace('width="512" height="512"', 'width="64" height="64"');
