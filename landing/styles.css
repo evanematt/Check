@@ -499,10 +499,18 @@ body { background: var(--rb-black); }
   content: "";
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  height: 14svh;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0), #000);
+  height: 16svh;
+  /* fade into the top colour of the snow photo that continues below */
+  background: linear-gradient(180deg, rgba(107, 128, 151, 0), rgb(107, 128, 151));
   pointer-events: none;
 }
+
+/* night snow under the hero: full width at the top, fading to black; spans the story + shop sections */
+.snow-ground {
+  background: #000 url("assets/snow-bottom.webp") center top / 100% auto no-repeat;
+}
+@media (max-aspect-ratio: 4/5) { .snow-ground { background-size: 160% auto; } }
+.snow-ground .rb-dark { background: transparent; }
 
 .rb-wrap {
   max-width: 1360px;
@@ -687,6 +695,71 @@ body { background: var(--rb-black); }
   .rb-tab { height: 56px; padding: 0 12px; gap: 8px; font-size: 14px; }
   .rb-rows div { grid-template-columns: 1fr; gap: 2px; }
   .rb-note { padding: 24px 20px; }
+}
+
+/* ───────── Hero copy (over the sky) ───────── */
+.hero-copy {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: clamp(96px, 15svh, 150px);
+  translate: -50% 0;
+  width: min(760px, calc(100% - 32px));
+  text-align: center;
+  pointer-events: none;
+  color: #fff;
+}
+.hero-kicker {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font: 500 13px var(--rb-sans, "Inter", sans-serif);
+  letter-spacing: 0.02em;
+}
+.hero-title {
+  margin: 0;
+  font-family: var(--sens-hand);
+  font-weight: 400;
+  font-size: clamp(48px, 7.4vw, 108px);
+  line-height: 0.95;
+  color: #fff;
+  -webkit-text-stroke: 3px #111;
+  paint-order: stroke fill;
+  text-shadow: 5px 6px 0 #111;
+  rotate: -2deg;
+  text-wrap: balance;
+}
+.hero-title span { color: var(--sens-lime); }
+.hero-lede {
+  margin: 18px auto 24px;
+  max-width: 46ch;
+  font: 400 clamp(15px, 1.35vw, 18px) / 1.5 var(--rb-sans, "Inter", sans-serif);
+  text-shadow: 0 1px 12px rgba(0, 0, 40, 0.8);
+}
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero-btn {
+  pointer-events: auto;
+  display: inline-grid;
+  place-items: center;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 2px solid #111;
+  font: 600 15px var(--rb-sans, "Inter", sans-serif);
+  box-shadow: 3px 4px 0 #111;
+  transition: translate 0.15s, box-shadow 0.15s;
+}
+.hero-btn:hover { translate: -1px -1px; box-shadow: 4px 5px 0 #111; }
+.hero-btn:active { translate: 2px 3px; box-shadow: 1px 1px 0 #111; }
+.hero-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.hero-btn--buy { background: var(--sens-lime); color: #111; }
+.hero-btn--try { background: #fff; color: #111; }
+@media (max-aspect-ratio: 4/5) {
+  .hero-copy { top: 88px; }
+  .hero-lede { margin: 12px auto 18px; }
+  .hero-btn { height: 44px; padding: 0 18px; font-size: 14px; }
 }
 
 /* ───────── Сенс layer: the bookstore's identity on top of the Roboneers bands ─────────

@@ -104,6 +104,17 @@
         <canvas class="snowfall" aria-hidden="true"></canvas>
       </div>
 
+      <!-- headline over the empty sky (outside .scene, so it isn't distorted) -->
+      <div class="hero-copy">
+        <p class="hero-kicker">Roboneers × Сенс · благодійна розмальовка</p>
+        <h1 class="hero-title">Намалюй мені <span>рись!</span></h1>
+        <p class="hero-lede">Справжня історія про те, як наземний робот «Рись+» вивіз трьох поранених. Розфарбовуй — і допомагай евакуаційному взводу.</p>
+        <div class="hero-actions">
+          <a class="hero-btn hero-btn--buy" href="#buy">Купити розмальовку</a>
+          <a class="hero-btn hero-btn--try" href="#gamesTitle">Спробувати онлайн</a>
+        </div>
+      </div>
+
       <!-- keyboard / screen-reader access to the same info -->
       <button class="book-hit" type="button" aria-controls="bookCard" aria-expanded="false">
         <span class="visually-hidden">Розмальовка «Намалюй мені рись» — показати інформацію</span>
@@ -145,6 +156,8 @@
          Geist + small mono labels), softened — human words instead of code-style labels, no specs. ───────── -->
 
     <!-- Історія: tabs + a framed viewer -->
+    <!-- the hero's snow continues down here and fades to black behind the next two sections -->
+    <div class="snow-ground">
     <section class="rb-section rb-dark" id="about" aria-labelledby="aboutTitle">
       <div class="rb-wrap">
         <header class="rb-head">
@@ -303,6 +316,8 @@
         </div>
       </div>
     </section>
+
+    </div>
 
     <!-- blue banner, like the site's "ATTENTION!" block -->
     <section class="rb-banner sens-banner" id="help" aria-labelledby="helpTitle">

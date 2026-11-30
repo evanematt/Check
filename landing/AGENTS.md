@@ -173,3 +173,5 @@ Note: there is no colour grading on the robot, lynx, book or patch any more. The
 
 
 Сенс layer: on top of the Roboneers bands, the `Сенс layer` block in `styles.css` adds the bookstore's identity: lime `--sens-lime`, green `--sens-green`, red `--sens-red`, cream `--sens-cream`; tilted white/lime/red sticker titles (`.sens-sticker`, Oswald caps); the hand-drawn marker headline (`.sens-hand`, Pangolin); scribbled SVG star doodles (`--doodle-*`); the green banner (`.sens-banner`); and the red-framed cream FAQ band. Sections clip horizontal overflow so doodles can't widen the page.
+
+Hero copy: `.hero-copy` (headline in the Сенс marker face, lede, two buttons) sits over the empty sky, outside `.scene` so it is not distorted; only the buttons take pointer events so the objects underneath stay hoverable. Below the hero, `.snow-ground` wraps the story and shop sections with `assets/snow-bottom.webp` (night snow fading to black); the hero's bottom fade ends in that photo's top colour rgb(107,128,151) — keep them matched if either changes.
