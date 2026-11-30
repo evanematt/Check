@@ -1,11 +1,10 @@
-// Snow as a coloured ordered-dither dot screen (like a halftone print), drawn over each snow image.
-// Each cell is a dark base square in the snow's own colour; a lighter dot sits on top where the
-// Bayer threshold says so, so light areas read dense and shadows read sparse. The front drifts
+// Snow as a coloured halftone: round dots on a regular grid whose size follows the brightness —
+// highlights become big overlapping circles, shadows shrink to pin-pricks (like the referenced
+// dotted lettering). Each cell has a dark base in the snow's own colour, so the layer is opaque. The front drifts
 // are fully opaque (no see-through onto the robot / book behind them). Dots near the cursor
 // are pushed aside and spring back.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   const RADIUS = 70;      // px around the cursor that the dots react to
   const PUSH = 9;         // max displacement, px
 
@@ -18,7 +17,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     img.after(canvas);
     img.classList.add('snow-src');   // hidden; it stays in the DOM because other scripts measure it
-    const L = { img, canvas, ctx: canvas.getContext('2d'), cols: 0, rows: 0, cell: 4, dpr: 1, base: null, lite: null, on: null, off: new Map() };
+    const L = { img, canvas, ctx: canvas.getContext('2d'), cols: 0, rows: 0, cell: 7, dpr: 1, base: null, lite: null, rad: null, off: new Map() };
     layers.push(L);
     const build = () => layout(L);
     if (img.complete && img.naturalWidth) build(); else img.addEventListener('load', build, { once: true });
@@ -28,7 +27,7 @@
   function layout(L) {
     const r = L.img.getBoundingClientRect();
     if (!r.width || !r.height || !L.img.naturalWidth) return;
-    L.cell = innerWidth < 700 ? 3 : 4;
+    L.cell = innerWidth < 700 ? 5 : 7;
     L.dpr = Math.min(devicePixelRatio || 1, 2);
     L.w = r.width; L.h = r.height;
     L.cols = Math.ceil(r.width / L.cell); L.rows = Math.ceil(r.height / L.cell);
@@ -42,42 +41,58 @@
     sx.drawImage(L.img, 0, 0, L.cols, L.rows);
     const d = sx.getImageData(0, 0, L.cols, L.rows).data;
     const n = L.cols * L.rows;
-    L.base = new Array(n); L.lite = new Array(n); L.on = new Uint8Array(n);
+    L.base = new Array(n); L.lite = new Array(n); L.rad = new Float32Array(n);
+    // spread the layer's own brightness range over the full dot-size range
+    const lums = [];
+    for (let i = 0; i < n; i++) if (d[i * 4 + 3] >= 128) lums.push((0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255);
+    lums.sort((a, b) => a - b);
+    const lo = lums[Math.floor(lums.length * 0.04)] ?? 0, hi = lums[Math.floor(lums.length * 0.97)] ?? 1;
     for (let i = 0; i < n; i++) {
       const p = i * 4;
       if (d[p + 3] < 128) { L.base[i] = null; continue; }
       const r0 = d[p], g0 = d[p + 1], b0 = d[p + 2];
       const lum = (0.299 * r0 + 0.587 * g0 + 0.114 * b0) / 255;
-      // dark base: the snow's colour pushed into shadow (a little bluer); light dot: lifted toward white
-      L.base[i] = `rgb(${r0 * 0.42 | 0},${g0 * 0.46 | 0},${Math.min(255, b0 * 0.62 + 10) | 0})`;
-      L.lite[i] = `rgb(${Math.min(255, r0 * 1.06 + 8) | 0},${Math.min(255, g0 * 1.06 + 8) | 0},${Math.min(255, b0 * 1.04 + 10) | 0})`;
-      const x = i % L.cols, y = (i / L.cols) | 0;
-      L.on[i] = Math.pow(lum, 1.15) > BAYER[(y & 3) * 4 + (x & 3)] ? 1 : 0;
+      const t = Math.min(1, Math.max(0, (lum - lo) / Math.max(0.05, hi - lo)));
+      L.base[i] = `rgb(${r0 * 0.3 | 0},${g0 * 0.34 | 0},${Math.min(255, b0 * 0.5 + 12) | 0})`;
+      L.lite[i] = `rgb(${Math.min(255, r0 * 1.08 + 10) | 0},${Math.min(255, g0 * 1.08 + 10) | 0},${Math.min(255, b0 * 1.05 + 12) | 0})`;
+      // radius in cell units: 0.07 (pin-prick) … 0.74 (overlapping circles)
+      L.rad[i] = 0.07 + 0.67 * Math.pow(t, 1.3);
     }
     L.off.clear();
     drawRegion(L, 0, 0, L.cols - 1, L.rows - 1, true);
   }
 
-  // redraw the cells [c0..c1]×[r0..r1]; displaced light dots are drawn at their offset
+  // redraw the cells [c0..c1]×[r0..r1] (clipped to that rectangle); circles from neighbouring
+  // cells that overlap into it are drawn too. Displaced dots are drawn at their offset.
   function drawRegion(L, c0, r0, c1, r1, full) {
-    const { ctx, cell, cols } = L;
+    const { ctx, cell, cols, rows } = L;
     ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-    if (full) ctx.clearRect(0, 0, L.w, L.h);
-    else ctx.clearRect(c0 * cell, r0 * cell, (c1 - c0 + 1) * cell, (r1 - r0 + 1) * cell);
-    const dot = cell - 1;
+    ctx.save();
+    if (!full) {
+      ctx.beginPath();
+      ctx.rect(c0 * cell, r0 * cell, (c1 - c0 + 1) * cell, (r1 - r0 + 1) * cell);
+      ctx.clip();
+    }
+    ctx.clearRect(c0 * cell, r0 * cell, (c1 - c0 + 1) * cell, (r1 - r0 + 1) * cell);
     for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) {
       const i = y * cols + x;
       if (!L.base[i]) continue;
       ctx.fillStyle = L.base[i];
       ctx.fillRect(x * cell, y * cell, cell, cell);       // solid base: nothing behind shows through
     }
-    for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) {
+    const xa = Math.max(0, c0 - 1), xb = Math.min(cols - 1, c1 + 1), ya = Math.max(0, r0 - 1), yb = Math.min(rows - 1, r1 + 1);
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
       const i = y * cols + x;
-      if (!L.base[i] || !L.on[i]) continue;
+      if (!L.base[i]) continue;
+      const rr = L.rad[i] * cell;
+      if (rr < 0.45) continue;
       const o = L.off.get(i);
       ctx.fillStyle = L.lite[i];
-      ctx.fillRect(x * cell + (o ? o.x : 0), y * cell + (o ? o.y : 0), dot, dot);
+      ctx.beginPath();
+      ctx.arc((x + 0.5) * cell + (o ? o.x : 0), (y + 0.5) * cell + (o ? o.y : 0), rr, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
   }
 
   function step() {
@@ -94,7 +109,7 @@
         const ra = Math.max(0, Math.floor((my - RADIUS) / cell)), rb = Math.min(L.rows - 1, Math.floor((my + RADIUS) / cell));
         for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
           const i = y * L.cols + x;
-          if (!L.base[i] || !L.on[i]) continue;
+          if (!L.base[i]) continue;
           const dx = x * cell + cell / 2 - mx, dy = y * cell + cell / 2 - my, dist = Math.hypot(dx, dy);
           if (dist >= RADIUS) continue;
           const k = Math.pow(1 - dist / RADIUS, 2) * PUSH / (dist || 1);
