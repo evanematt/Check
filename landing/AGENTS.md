@@ -177,3 +177,5 @@ Note: there is no colour grading on the robot, lynx, book or patch any more. The
 Hero copy: `.hero-copy` (headline in the Сенс marker face, lede, two buttons) sits over the empty sky, outside `.scene` so it is not distorted; only the buttons take pointer events so the objects underneath stay hoverable.
 
 Fonts: titles use `--title` = "Mateur" (a paid font — @font-face at the top of `styles.css` loads `assets/fonts/Mateur.woff2|woff|otf|ttf` once the licensed file is dropped in; until then a 404 for it shows in the console and titles fall back to Pangolin). Body text uses Montserrat (`--sans`, `--rb-sans`). Geist Mono stays for small labels.
+
+The book and the patch are sold as one set: `#book` shows both cards joined by a `.rb-plus`, with a single `.rb-set` order bar (one price, one «Замовити комплект» link). Hero, patch card, FAQ and footer copy say «комплект».
