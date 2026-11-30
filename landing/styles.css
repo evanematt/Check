@@ -919,7 +919,7 @@ main > .rb-section, main > .rb-banner, .rb-footer { position: relative; z-index:
 .rb-dark, .rb-footer { background: transparent; }
 
 /* the pencil cursor (from the supplied drawing; tip at the top-left) */
-html { cursor: url("assets/cursor-pencil.svg") 2 2, auto; }
+html { cursor: url("assets/cursor-pencil.svg") 3 3, auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .scene { filter: none; }
