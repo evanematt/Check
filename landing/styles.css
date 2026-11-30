@@ -499,18 +499,10 @@ body { background: var(--rb-black); }
   content: "";
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  height: 16svh;
-  /* fade into the top colour of the snow photo that continues below */
-  background: linear-gradient(180deg, rgba(107, 128, 151, 0), rgb(107, 128, 151));
+  height: 14svh;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), #000);
   pointer-events: none;
 }
-
-/* night snow under the hero: full width at the top, fading to black; spans the story + shop sections */
-.snow-ground {
-  background: #000 url("assets/snow-bottom.webp") center top / 100% auto no-repeat;
-}
-@media (max-aspect-ratio: 4/5) { .snow-ground { background-size: 160% auto; } }
-.snow-ground .rb-dark { background: transparent; }
 
 .rb-wrap {
   max-width: 1360px;
