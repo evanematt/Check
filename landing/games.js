@@ -82,8 +82,7 @@
 
     cv.addEventListener('pointerdown', (e) => {
       if (!wall) return;
-      const r = cv.getBoundingClientRect();
-      fill(Math.floor((e.clientX - r.left) / r.width * W), Math.floor((e.clientY - r.top) / r.height * H));
+      fill(Math.floor(e.offsetX / cv.offsetWidth * W), Math.floor(e.offsetY / cv.offsetHeight * H));
     });
 
     const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));

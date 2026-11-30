@@ -1,3 +1,15 @@
+// Pointer position in the same space as getBoundingClientRect(). Hosts that scale the page
+// (e.g. CSS zoom on the frame) can make e.clientX disagree with element rects; offsetX is measured
+// by the browser inside the target itself, so mapping it through the target's rect is always consistent.
+window.pointerXY = window.pointerXY || ((e) => {
+  const t = e.target;
+  if (t && t.getBoundingClientRect && t.offsetWidth && t.offsetHeight && typeof e.offsetX === 'number') {
+    const r = t.getBoundingClientRect();
+    return [r.left + e.offsetX * (r.width / t.offsetWidth), r.top + e.offsetY * (r.height / t.offsetHeight)];
+  }
+  return [e.clientX, e.clientY];
+});
+
 // Snow as a coloured halftone: round dots on a regular grid whose size follows the brightness —
 // highlights become big overlapping circles, shadows shrink to pin-pricks (like the referenced
 // dotted lettering). Each cell has a dark base in the snow's own colour, so the layer is opaque. The front drifts
@@ -207,7 +219,7 @@
   document.querySelectorAll('img.dunes, img.drift-left, img.drift-right').forEach(setup);
   if (sprayCanvas) { fitSpray(); new ResizeObserver(fitSpray).observe(sprayCanvas); }
   if (reduce) return;
-  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; mouse.energy = 1; }, { passive: true });
+  addEventListener('pointermove', (e) => { [mouse.x, mouse.y] = window.pointerXY(e); mouse.on = true; mouse.energy = 1; }, { passive: true });
   // leaving the window (or switching away) lets the snow settle instead of leaving a hole behind
   const off = () => { mouse.on = false; };
   document.documentElement.addEventListener('pointerleave', off);

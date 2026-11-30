@@ -8,7 +8,7 @@
      Sprite sheet is 9×7 frames: columns 0→8 look to the viewer's left → right, rows 0→6 look up → down. */
   const COLS = 9, ROWS = 7;
   const pointer = { x: 0, y: 0, has: false, last: 0 };
-  const note = (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.has = true; pointer.last = performance.now(); };
+  const note = (e) => { [pointer.x, pointer.y] = window.pointerXY ? window.pointerXY(e) : [e.clientX, e.clientY]; pointer.has = true; pointer.last = performance.now(); };
   addEventListener('pointermove', note, { passive: true });
   addEventListener('pointerdown', note, { passive: true });
   document.addEventListener('pointerleave', () => { pointer.last = 0; });
@@ -221,7 +221,7 @@
   };
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    const on = overRobot(e.clientX, e.clientY);
+    const on = overRobot(...window.pointerXY(e));
     hero.classList.toggle('nrk-hover', on);
     clearTimeout(downTimer);
     if (on || (card && card.hovered())) setUp(true);
@@ -230,7 +230,7 @@
   addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
     if (cardEl && cardEl.contains(e.target)) return;
-    setUp(overRobot(e.clientX, e.clientY) ? !up : false);   // tap the robot to toggle, anywhere else to close
+    setUp(overRobot(...window.pointerXY(e)) ? !up : false);   // tap the robot to toggle, anywhere else to close
   }, { passive: true });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') setUp(false); });
 })();

@@ -248,7 +248,7 @@ function scheduleClose() {
 
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch') return;
-  const now = pickBook(e.clientX, e.clientY);
+  const now = pickBook(...window.pointerXY(e));
   if (now !== hovered) {
     hovered = now;
     canvas.classList.toggle('is-hover', now);
@@ -263,7 +263,7 @@ card.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') sc
 // touch: tap the book to toggle, tap elsewhere to close
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-  if (pickBook(e.clientX, e.clientY)) {
+  if (pickBook(...window.pointerXY(e))) {
     if (open) setOpen(false); else { setOpen(true); pinned = true; }
   } else if (open) setOpen(false);
 });
