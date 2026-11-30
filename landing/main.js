@@ -137,3 +137,23 @@
   new ResizeObserver(resize).observe(canvas);
   if (!reduce) requestAnimationFrame(loop);
 })();
+
+// The patch: hop up out of the drift on hover (tap on touch screens) and spin a full 360° each time it rises.
+(() => {
+  const patch = document.querySelector('.patch');
+  if (!patch) return;
+  let downTimer = 0;
+  const up = () => {
+    clearTimeout(downTimer);
+    if (patch.classList.contains('is-up')) return;
+    patch.classList.add('is-up');
+    patch.classList.remove('is-spinning');
+    void patch.offsetWidth;            // restart the spin animation
+    patch.classList.add('is-spinning');
+  };
+  const down = (delay) => { clearTimeout(downTimer); downTimer = setTimeout(() => patch.classList.remove('is-up'), delay); };
+  patch.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') up(); });
+  patch.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') down(200); });
+  patch.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { up(); down(1600); } });
+  patch.addEventListener('animationend', () => patch.classList.remove('is-spinning'));
+})();

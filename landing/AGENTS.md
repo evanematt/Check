@@ -52,7 +52,7 @@ There are no automated tests. "Done" means the screenshots look right at both si
 | `styles.css` | All styling. The composition frame and drift/robot placement variables live on `.hero`. The portrait override is `@media (max-aspect-ratio: 4/5)`; the header collapses at 720 px |
 | `book.js` (ES module) | three.js: book, lights, halo, snow puff, colour grading, placement against the right drift, hover/tap/keyboard interaction, card positioning, animation loop |
 | `nrk.js` (classic script, deferred) | Lynx gaze, garland SVG construction, garland light maps (`paintLight`), `#warp` animation, robot hover/tap hop |
-| `main.js` (classic script, deferred) | Canvas sparkles and snowfall |
+| `main.js` (classic script, deferred) | Canvas sparkles, snowfall, and the patch's hover/tap hop + 360° spin |
 | `boil.js` (classic script, deferred) | Hand-drawn "boiling" pencil lines that follow the outline of the robot (a traced silhouette, `NRK`) and of the book (its projected cover outline, `window.__bookOutline` from `book.js`). Drawn with grainy soft-pencil dabs every frame so they follow the hops, re-jittered at 8 fps across 3 drawings. Two canvases, `.boil-nrk` and `.boil-book`, each sits just behind its drift so the lines sink into the snow with the object |
 | `tools/screenshot.mjs` | Verification screenshots (Playwright) |
 
@@ -64,7 +64,7 @@ Everything visual is inside `.scene` (`position:absolute; inset:0; z-index:0; fi
 .sky  →  .hero-sparkles  →  .ground [ img.dunes → .dunes-light ]
       →  .ground.ground-left [ .nrk-spill → .nrk → canvas.boil-nrk → img.drift-left → .drift-left-light ]
       →  canvas.book-scene  →  canvas.boil-book
-      →  .ground [ img.drift-right → .drift-right-light → svg#driftGarland ]
+      →  .ground [ .patch → img.drift-right → .drift-right-light → svg#driftGarland ]
       →  canvas.snowfall
 ```
 
@@ -148,6 +148,7 @@ Outside `.scene`, so not distorted:
 | Garland light on the snow (both garlands) | `styles.css` → `.dunes-light`, `.drift-left-light`, `.drift-right-light` |
 | Book's garland on the drift (path, size) | `nrk.js` → `buildGarland('driftGarland', …, 1.4)` points and size factor; its light on the book: `book.js` → `garlandLight` |
 | Pencil lines (colour, speed, thickness, dash layout) | `boil.js` → `INK`, `FPS`, `DRAWINGS`, thickness `T` in `frame()`, `layout(seed, closed, dash, gap)` per target. If the robot/lynx art or the lynx box changes, re-trace `NRK` (alpha of base + front + a middle lynx frame, closed with a large kernel) |
+| Patch (position, size, hop, spin) | `styles.css` → `.patch` (placed in the right drift's frame: `--size`, `left`, `top`), `.patch.is-up` `translate`, `@keyframes patch-spin`; two faces `patch-front/back.webp` with `backface-visibility` |
 | Snowfall (density, speeds, sizes, wind) | `main.js` → the snowfall block: `LAYERS`, the density cap in `seed()`, `wind` in `loop()` |
 | Haze strength and speed | `index.html` → `#warp feDisplacementMap scale`; `nrk.js` → the `baseFrequency` animation |
 

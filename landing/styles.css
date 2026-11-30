@@ -198,6 +198,47 @@ a { color: inherit; text-decoration: none; }
   background: radial-gradient(24% 55% at 66% 22%, rgba(255, 190, 120, 0.95), rgba(255, 210, 160, 0.35) 55%, transparent 100%);
 }
 
+/* ───────── Patch ─────────
+   Placed in the right drift's frame: centre over the drift's left slope, lower part hidden behind the drift. */
+.patch {
+  --size: calc(var(--dr-w) * 0.13);
+  position: absolute;
+  /* the drift's crest at 47% of its width is ~36.6% down the image (image height = 0.349 × width) */
+  left: calc(var(--dr-x) + var(--dr-w) * 0.465 - var(--size) / 2);
+  top: calc(var(--dr-y) + var(--dr-w) * 0.128 - var(--size) * 0.6);
+  width: var(--size);
+  aspect-ratio: 1;
+  perspective: 900px;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: translate 0.45s cubic-bezier(0.4, 0, 0.6, 1);
+}
+.patch.is-up {
+  translate: 0 -62%;
+  transition: translate 0.6s cubic-bezier(0.25, 1.6, 0.45, 1);
+}
+.patch-spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  rotate: x -8deg;
+}
+.patch.is-spinning .patch-spin { animation: patch-spin 1.1s cubic-bezier(0.45, 0.05, 0.25, 1); }
+@keyframes patch-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+.patch-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  /* the same night tint as the robot, lifted a little so the embroidery still reads */
+  filter: url(#moonlit) brightness(1.45) saturate(1.1) drop-shadow(0 6px 10px rgba(5, 10, 40, 0.5));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.patch-back { transform: rotateY(180deg); }
+
 .boil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .snowfall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
