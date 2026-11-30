@@ -1,5 +1,5 @@
-// Three mini-games in the «Розмальовка» section: colour a page with marker scribble (Сенс style),
-// stop the running patch in the middle, and drive a tiny НРК out of a maze.
+// Mini-games in the «Розмальовка» section: colour a page with marker scribble (Сенс style)
+// and share it as an Instagram story, and drive a tiny НРК out of a maze.
 (() => {
   /* ───────── 1. Colouring: flood-fill a region with a marker scribble in the chosen colour ───────── */
   (() => {
@@ -97,52 +97,50 @@
     swatches.forEach((s) => s.addEventListener('click', () => { choose(s.dataset.c, s); if (picker) picker.value = s.dataset.c; }));
     picker?.addEventListener('input', () => choose(picker.value, null));
     document.getElementById('colorReset')?.addEventListener('click', () => { if (paint) { paint.fill(0); render(); } });
+
+    // Instagram story: 1080×1920 with the coloured page on a branded night background.
+    // Phones that can share files open the share sheet (Instagram is in it); otherwise the image is shown to save.
+    function storyBlob() {
+      const S = document.createElement('canvas'); S.width = 1080; S.height = 1920;
+      const x = S.getContext('2d');
+      const bg = x.createLinearGradient(0, 0, 0, 1920);
+      bg.addColorStop(0, '#0b1240'); bg.addColorStop(1, '#050a24');
+      x.fillStyle = bg; x.fillRect(0, 0, 1080, 1920);
+      x.fillStyle = '#c5f33a'; x.font = '700 92px Pangolin, "Comic Sans MS", cursive'; x.textAlign = 'center';
+      x.fillText('Я розмалював(-ла)', 540, 210);
+      x.fillStyle = '#fff'; x.fillText('«Намалюй мені рись»', 540, 320);
+      const pw = 860, ph = Math.round(pw * cv.height / cv.width), px = 110, py = 410;
+      x.save(); x.translate(540, py + ph / 2); x.rotate(-0.025); x.fillStyle = '#fff';
+      x.fillRect(-pw / 2 - 18, -ph / 2 - 18, pw + 36, ph + 36);
+      x.drawImage(cv, -pw / 2, -ph / 2, pw, ph); x.restore();
+      x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '500 40px Montserrat, sans-serif';
+      x.fillText('Roboneers × Сенс · благодійна розмальовка', 540, Math.min(1840, py + ph + 110));
+      return new Promise((res) => S.toBlob(res, 'image/png'));
+    }
+    const modal = document.getElementById('storyModal');
+    document.getElementById('colorShare')?.addEventListener('click', async () => {
+      if (!wall) return;
+      const blob = await storyBlob();
+      const file = new File([blob], 'namaliuy-meni-rys-story.png', { type: 'image/png' });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Намалюй мені рись' });
+          return;
+        }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const img = document.getElementById('storyImg');
+      if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(blob);
+      modal.hidden = false;
+      document.getElementById('storyClose').focus();
+    });
+    const closeStory = () => { modal.hidden = true; document.getElementById('colorShare')?.focus(); };
+    document.getElementById('storyClose')?.addEventListener('click', closeStory);
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closeStory(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeStory(); });
   })();
 
-  /* ───────── 2. Reaction: stop the running patch in the middle ───────── */
-  (() => {
-    const track = document.getElementById('reactTrack');
-    const patch = document.getElementById('reactPatch');
-    const btn = document.getElementById('reactBtn');
-    const msg = document.getElementById('reactMsg');
-    const scoreEl = document.getElementById('reactScore');
-    if (!track) return;
-    let pos = 0, dir = 1, speed = 0.55, running = true, score = 0, best = 0, last = performance.now(), pause = 0;
-    const bestEl = document.getElementById('reactBest');
-
-    function stop() {
-      if (!running) return;
-      running = false;
-      const off = Math.abs(pos - 0.5);                       // 0 = dead centre
-      let text, hit = false;
-      if (off < 0.025) { text = 'Точно в ціль!'; score += 3; hit = true; }
-      else if (off < 0.06) { text = 'Влучив!'; score += 1; hit = true; }
-      else { text = 'Мимо, спробуй ще'; score = 0; speed = 0.55; }
-      if (hit) speed = Math.min(1.8, speed * 1.15);
-      best = Math.max(best, score);
-      msg.textContent = text;
-      track.classList.toggle('is-hit', hit);
-      track.classList.toggle('is-miss', !hit);
-      scoreEl.textContent = score; bestEl.textContent = best;
-      pause = performance.now() + 900;
-    }
-    function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (!running && now > pause) { running = true; track.classList.remove('is-hit', 'is-miss'); msg.textContent = ''; }
-      if (running) {
-        pos += dir * speed * dt;
-        if (pos > 1) { pos = 1; dir = -1; } else if (pos < 0) { pos = 0; dir = 1; }
-      }
-      patch.style.left = `${pos * 100}%`;
-      patch.style.rotate = `${pos * 720}deg`;
-      requestAnimationFrame(loop);
-    }
-    btn.addEventListener('click', stop);
-    track.addEventListener('pointerdown', stop);
-    requestAnimationFrame(loop);
-  })();
-
-  /* ───────── 3. Maze: drive the little НРК from the start to the exit ───────── */
+  /* ───────── 2. Maze: drive the little НРК from the start to the exit ───────── */
   (() => {
     const cv = document.getElementById('mazeCanvas');
     if (!cv) return;

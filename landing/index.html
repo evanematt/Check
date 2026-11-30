@@ -119,6 +119,7 @@
         <div class="hero-actions">
           <a class="hero-btn hero-btn--buy" href="#buy">Купити комплект</a>
           <a class="hero-btn hero-btn--try" href="#gamesTitle">Спробувати онлайн</a>
+          <a class="hero-btn hero-btn--donate" href="#help">Задонатити</a>
         </div>
       </div>
 
@@ -215,7 +216,12 @@
           <span class="rb-plus" aria-hidden="true">+</span>
           <article class="rb-card">
             <h3 class="rb-card-tab">Розмальовка</h3>
-            <div class="rb-card-media"><img src="assets/book-cover-front.webp" alt="Розмальовка «Намалюй мені рись»" width="800" height="1142" loading="lazy" /></div>
+            <div class="rb-card-media rb-3d" data-model="book">
+              <canvas aria-label="3D-модель розмальовки «Намалюй мені рись»: покрути, щоб роздивитись, натисни «Відкрити», щоб побачити перший розворот"></canvas>
+              <img class="rb-3d-fallback" src="assets/book-cover-front.webp" alt="Розмальовка «Намалюй мені рись»" width="800" height="1142" loading="lazy" />
+              <button class="rb-3d-toggle" type="button" aria-pressed="false">Відкрити</button>
+              <span class="rb-3d-hint">покрути мишкою</span>
+            </div>
             <dl class="rb-rows">
               <div><dt>Назва</dt><dd>«Намалюй мені рись»</dd></div>
               <div><dt>Авторка тексту</dt><dd>Аліна Шаповал</dd></div>
@@ -226,7 +232,11 @@
           </article>
           <article class="rb-card">
             <h3 class="rb-card-tab">Нашивка</h3>
-            <div class="rb-card-media"><img src="assets/patch-front.webp" alt="Нашивка Roboneers × СЕНС «Є сенс у тому, щоб вивозити»" width="720" height="720" loading="lazy" /></div>
+            <div class="rb-card-media rb-3d" data-model="patch">
+              <canvas aria-label="3D-модель нашивки Roboneers × СЕНС: покрути, щоб побачити зворот"></canvas>
+              <img class="rb-3d-fallback" src="assets/patch-front.webp" alt="Нашивка Roboneers × СЕНС «Є сенс у тому, щоб вивозити»" width="720" height="720" loading="lazy" />
+              <span class="rb-3d-hint">покрути мишкою</span>
+            </div>
             <dl class="rb-rows">
               <div><dt>Напис</dt><dd>«Є сенс у тому, щоб вивозити»</dd></div>
               <div><dt>Що на ній</dt><dd>Рись у кузові наземного робота</dd></div>
@@ -250,7 +260,7 @@
         <div class="rb-games" aria-labelledby="gamesTitle">
           <header class="rb-head">
             <h2 class="rb-title sens-hand" id="gamesTitle">Пограйся!</h2>
-            <span class="rb-count">три міні-гри</span>
+            <span class="rb-count">дві міні-гри</span>
           </header>
 
           <article class="rb-game cg">
@@ -272,29 +282,16 @@
                   <button class="cg-swatch" data-c="#2a2a2a" style="--c:#2a2a2a" aria-pressed="false" aria-label="Чорний"></button>
                 </div>
                 <label class="cg-pick">Свій колір <input type="color" id="colorPick" value="#3b48c4" /></label>
-                <button class="rb-btn-line" id="colorReset" type="button">Почати спочатку</button>
+                <div class="cg-actions">
+                  <button class="rb-btn-line" id="colorReset" type="button">Почати спочатку</button>
+                  <button class="rb-btn-line cg-share" id="colorShare" type="button">Поділитись в Instagram Stories</button>
+                </div>
                 <p class="rb-count">Тимчасова сторінка — замінимо на перший розворот книжки.</p>
               </div>
             </div>
           </article>
 
           <div class="rb-games-row">
-            <article class="rb-game">
-              <h3 class="rb-card-tab">Влуч нашивкою</h3>
-              <div class="rg-body">
-                <p>Нашивка бігає туди-сюди. Натисни «Стоп», коли вона буде рівно в центрі. Що більше влучань, то швидше вона бігає.</p>
-                <div class="rg-track" id="reactTrack">
-                  <span class="rg-target" aria-hidden="true"></span>
-                  <img class="rg-patch" id="reactPatch" src="assets/patch-front.webp" alt="" width="720" height="720" />
-                </div>
-                <p class="rg-msg" id="reactMsg" aria-live="polite"></p>
-                <div class="rg-foot">
-                  <span class="rb-count">рахунок <b id="reactScore">0</b> · рекорд <b id="reactBest">0</b></span>
-                  <button class="rb-order rg-btn" id="reactBtn" type="button"><span>Стоп</span><i aria-hidden="true">●</i></button>
-                </div>
-              </div>
-            </article>
-
             <article class="rb-game">
               <h3 class="rb-card-tab">Виїдь з лабіринту</h3>
               <div class="mz-body">
@@ -337,7 +334,7 @@
           <p>Купи розмальовку собі чи в подарунок і розкажи про неї друзям. Кожен примірник допомагає евакуаційному взводу, що рятує поранених за допомогою наземних роботів.</p>
           <a class="rb-btn-ghost" href="#buy">Підтримати</a>
         </div>
-        <img src="assets/nrk-still.webp" alt="" width="757" height="900" loading="lazy" />
+        <img class="rb-banner-patch" src="assets/patch-front.webp" alt="" width="720" height="720" loading="lazy" />
       </div>
     </section>
 
@@ -407,6 +404,16 @@
     </div>
   </footer>
 
+  <!-- story preview: shown when the browser can't share files directly -->
+  <div class="story-modal" id="storyModal" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
+    <div class="story-panel">
+      <h2 class="story-title" id="storyTitle">Твоя сторіс готова</h2>
+      <img id="storyImg" alt="Розмальована сторінка у форматі Instagram Stories" />
+      <p class="story-note">Збережи картинку (на телефоні — затисни її пальцем) і додай у Stories. Відміть @roboneers і @sens_khreshchatyk.</p>
+      <button class="rb-btn-line" id="storyClose" type="button">Закрити</button>
+    </div>
+  </div>
+
   <script src="snow-dots.js" defer></script>
   <script src="main.js" defer></script>
   <script src="trail.js" defer></script>
@@ -414,5 +421,6 @@
   <script src="boil.js" defer></script>
   <script src="games.js" defer></script>
   <script type="module" src="book.js"></script>
+  <script type="module" src="models3d.js"></script>
 </body>
 </html>
