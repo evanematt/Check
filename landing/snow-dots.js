@@ -10,7 +10,8 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
 // are pushed aside and spring back.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RADIUS = 130;     // px around the cursor that the dots react to
+  const RADIUS = 210;     // px around the cursor: the magnifying-glass lens
+  const ZOOM = 0.9;       // how much bigger the dots get at the lens centre (+90%)
   const PUSH = 12;        // max displacement while the cursor moves, px
 
   const layers = [];
@@ -49,7 +50,7 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
     sx.drawImage(L.img, 0, 0, L.cols, L.rows);
     const d = sx.getImageData(0, 0, L.cols, L.rows).data;
     const n = L.cols * L.rows;
-    L.base = new Array(n); L.lite = new Array(n); L.rad = new Float32Array(n);
+    L.base = new Array(n); L.lite = new Array(n); L.rad = new Float32Array(n); L.edge = new Uint8Array(n);
     // spread the layer's own brightness range over the full dot-size range
     const lums = [];
     for (let i = 0; i < n; i++) if (d[i * 4 + 3] >= 128) lums.push((0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255);
@@ -65,7 +66,14 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
       L.lite[i] = `rgb(${Math.min(255, r0 * 1.08 + 10) | 0},${Math.min(255, g0 * 1.08 + 10) | 0},${Math.min(255, b0 * 1.05 + 12) | 0})`;
       // radius in cell units: 0.07 (pin-prick) … 0.74 (overlapping circles)
       L.rad[i] = 0.07 + 0.67 * Math.pow(t, 1.3);
+      L.edge[i] = d[p + 3] < 200 ? 1 : 0;
     }
+    // dark base = the snow image itself, darkened: follows the image's own smooth edge (no stair-step pixels)
+    L.baseCanvas = document.createElement('canvas');
+    L.baseCanvas.width = L.canvas.width; L.baseCanvas.height = L.canvas.height;
+    const bc = L.baseCanvas.getContext('2d');
+    bc.filter = 'brightness(0.36) saturate(1.25)';
+    bc.drawImage(L.img, 0, 0, L.baseCanvas.width, L.baseCanvas.height);
     L.off.clear();
     drawRegion(L, 0, 0, L.cols - 1, L.rows - 1, true);
   }
@@ -82,19 +90,14 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
       ctx.clip();
     }
     ctx.clearRect(c0 * cell, r0 * cell, (c1 - c0 + 1) * cell, (r1 - r0 + 1) * cell);
-    for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) {
-      const i = y * cols + x;
-      if (!L.base[i]) continue;
-      ctx.fillStyle = L.base[i];
-      ctx.fillRect(x * cell, y * cell, cell, cell);       // solid base: nothing behind shows through
-    }
+    ctx.drawImage(L.baseCanvas, 0, 0, L.w, L.h);          // solid base: nothing behind shows through
     const xa = Math.max(0, c0 - 1), xb = Math.min(cols - 1, c1 + 1), ya = Math.max(0, r0 - 1), yb = Math.min(rows - 1, r1 + 1);
     for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
       const i = y * cols + x;
-      if (!L.base[i]) continue;
-      const rr = L.rad[i] * cell;
-      if (rr < 0.45) continue;
+      if (!L.base[i] || L.edge[i]) continue;
       const o = L.off.get(i);
+      const rr = L.rad[i] * cell * (o ? 1 + o.s : 1);
+      if (rr < 0.45) continue;
       ctx.fillStyle = L.lite[i];
       ctx.beginPath();
       ctx.arc((x + 0.5) * cell + (o ? o.x : 0), (y + 0.5) * cell + (o ? o.y : 0), rr, 0, Math.PI * 2);
@@ -114,12 +117,11 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
       let c0 = Infinity, r0 = Infinity, c1 = -1, r1 = -1;
       const mark = (x, y) => { if (x < c0) c0 = x; if (x > c1) c1 = x; if (y < r0) r0 = y; if (y > r1) r1 = y; };
       const near = new Set();
-      const push = PUSH * mouse.energy;
-      // a layer only reacts when the cursor is on its snow (not just near its edge), so a drift
-      // below the cursor doesn't open a hole that looks offset from the pointer
+      // magnifying glass: inside the lens dots are pushed outward along a smooth bulge and grow,
+      // like looking at the snow through a loupe. Moving the cursor adds a little extra push.
       const cx = Math.floor(mx / cell), cy = Math.floor(my / cell);
       const onSnow = cx >= 0 && cy >= 0 && cx < L.cols && cy < L.rows && !!L.base[cy * L.cols + cx];
-      if (mouse.on && push > 0.3 && onSnow) {
+      if (mouse.on && onSnow) {
         const ca = Math.max(0, Math.floor((mx - RADIUS) / cell)), cb = Math.min(L.cols - 1, Math.floor((mx + RADIUS) / cell));
         const ra = Math.max(0, Math.floor((my - RADIUS) / cell)), rb = Math.min(L.rows - 1, Math.floor((my + RADIUS) / cell));
         for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
@@ -127,24 +129,27 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
           if (!L.base[i]) continue;
           const dx = x * cell + cell / 2 - mx, dy = y * cell + cell / 2 - my, dist = Math.hypot(dx, dy);
           if (dist >= RADIUS) continue;
-          const k = Math.pow(1 - dist / RADIUS, 2) * push / (dist || 1);
+          const u = dist / RADIUS, w = (1 - u * u) * (1 - u * u);          // smooth bell, 1 at centre → 0 at rim
+          const bulge = u * (1 - u) * 0.55 + PUSH * mouse.energy / RADIUS * (1 - u);
           let o = L.off.get(i);
-          if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }; L.off.set(i, o); }
-          o.tx = dx * k; o.ty = dy * k;
+          if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, s: 0, ts: 0 }; L.off.set(i, o); }
+          o.tx = dist ? dx / dist * bulge * RADIUS * 0.45 : 0; o.ty = dist ? dy / dist * bulge * RADIUS * 0.45 : 0;
+          o.ts = ZOOM * w;
           near.add(i);
         }
       }
       for (const [i, o] of L.off) {
-        if (!near.has(i)) { o.tx = 0; o.ty = 0; }
+        if (!near.has(i)) { o.tx = 0; o.ty = 0; o.ts = 0; }
+        o.s = (o.s || 0) + ((o.ts || 0) - (o.s || 0)) * 0.2;
         o.vx = (o.vx + (o.tx - o.x) * 0.14) * 0.8;
         o.vy = (o.vy + (o.ty - o.y) * 0.14) * 0.8;
         o.x += o.vx; o.y += o.vy;
         const x = i % L.cols, y = (i / L.cols) | 0;
         mark(x, y);
-        if (!near.has(i) && Math.abs(o.x) + Math.abs(o.y) + Math.abs(o.vx) + Math.abs(o.vy) < 0.15) L.off.delete(i);
+        if (!near.has(i) && Math.abs(o.x) + Math.abs(o.y) + Math.abs(o.vx) + Math.abs(o.vy) + Math.abs(o.s) < 0.15) L.off.delete(i);
       }
       if (c1 >= 0) {
-        let maxOff = PUSH;
+        let maxOff = PUSH + cell * (1 + ZOOM);
         for (const o of L.off.values()) maxOff = Math.max(maxOff, Math.abs(o.x), Math.abs(o.y));
         const m = Math.ceil(maxOff / cell) + 1;
         drawRegion(L, Math.max(0, c0 - m), Math.max(0, r0 - m), Math.min(L.cols - 1, c1 + m), Math.min(L.rows - 1, r1 + m), false);
@@ -199,7 +204,7 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
         if (dist >= R) continue;
         const f = Math.pow(1 - dist / R, 1.5) * 14 * strength / (dist || 1);
         let o = L.off.get(i);
-        if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }; L.off.set(i, o); }
+        if (!o) { o = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, s: 0, ts: 0 }; L.off.set(i, o); }
         o.vx += dx * f * (0.8 + Math.random() * 0.4);
         o.vy += dy * 0.6 * f * (0.8 + Math.random() * 0.4) - 3 * strength * (1 - dist / R);
       }
