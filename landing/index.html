@@ -221,6 +221,75 @@
           </article>
         </div>
 
+        <!-- ───────── three mini-games ───────── -->
+        <div class="rb-games" aria-labelledby="gamesTitle">
+          <header class="rb-head">
+            <h2 class="rb-title" id="gamesTitle">Пограйся</h2>
+            <span class="rb-count">три міні-гри</span>
+          </header>
+
+          <article class="rb-game cg">
+            <h3 class="rb-card-tab">Спробуй розмальовку</h3>
+            <div class="cg-body">
+              <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-page.png" aria-label="Сторінка розмальовки: натисни на ділянку, щоб зафарбувати її олівцем"></canvas>
+              <div class="cg-side">
+                <p>Обери колір і натискай на ділянки малюнка — вони зафарбуються штрихуванням, як м'яким олівцем.</p>
+                <div class="cg-swatches" role="group" aria-label="Кольори">
+                  <button class="cg-swatch" data-c="#e8463a" style="--c:#e8463a" aria-pressed="false" aria-label="Червоний"></button>
+                  <button class="cg-swatch" data-c="#f59a2a" style="--c:#f59a2a" aria-pressed="false" aria-label="Помаранчевий"></button>
+                  <button class="cg-swatch" data-c="#f6cf2c" style="--c:#f6cf2c" aria-pressed="false" aria-label="Жовтий"></button>
+                  <button class="cg-swatch" data-c="#7cc243" style="--c:#7cc243" aria-pressed="false" aria-label="Світло-зелений"></button>
+                  <button class="cg-swatch" data-c="#2e7d46" style="--c:#2e7d46" aria-pressed="false" aria-label="Темно-зелений"></button>
+                  <button class="cg-swatch" data-c="#4fa8e0" style="--c:#4fa8e0" aria-pressed="false" aria-label="Блакитний"></button>
+                  <button class="cg-swatch" data-c="#2b2bff" style="--c:#2b2bff" aria-pressed="true" aria-label="Синій"></button>
+                  <button class="cg-swatch" data-c="#8a5a3b" style="--c:#8a5a3b" aria-pressed="false" aria-label="Коричневий"></button>
+                  <button class="cg-swatch" data-c="#f2b9a0" style="--c:#f2b9a0" aria-pressed="false" aria-label="Тілесний"></button>
+                  <button class="cg-swatch" data-c="#3a3a3a" style="--c:#3a3a3a" aria-pressed="false" aria-label="Графітовий"></button>
+                </div>
+                <label class="cg-pick">Свій колір <input type="color" id="colorPick" value="#2b2bff" /></label>
+                <button class="rb-btn-line" id="colorReset" type="button">Почати спочатку</button>
+                <p class="rb-count">Тимчасова сторінка — замінимо на перший розворот книжки.</p>
+              </div>
+            </div>
+          </article>
+
+          <div class="rb-games-row">
+            <article class="rb-game">
+              <h3 class="rb-card-tab">Влуч нашивкою</h3>
+              <div class="rg-body">
+                <p>Нашивка бігає туди-сюди. Натисни «Стоп», коли вона буде рівно в центрі. Що більше влучань, то швидше вона бігає.</p>
+                <div class="rg-track" id="reactTrack">
+                  <span class="rg-target" aria-hidden="true"></span>
+                  <img class="rg-patch" id="reactPatch" src="assets/patch-front.webp" alt="" width="720" height="720" />
+                </div>
+                <p class="rg-msg" id="reactMsg" aria-live="polite"></p>
+                <div class="rg-foot">
+                  <span class="rb-count">рахунок <b id="reactScore">0</b> · рекорд <b id="reactBest">0</b></span>
+                  <button class="rb-order rg-btn" id="reactBtn" type="button"><span>Стоп</span><i aria-hidden="true">●</i></button>
+                </div>
+              </div>
+            </article>
+
+            <article class="rb-game">
+              <h3 class="rb-card-tab">Виїдь з лабіринту</h3>
+              <div class="mz-body">
+                <p>Проведи НРК до виходу праворуч унизу: стрілки або WASD на клавіатурі, свайпи чи кнопки на телефоні.</p>
+                <canvas class="mz-canvas" id="mazeCanvas" tabindex="0" aria-label="Лабіринт. Керуй стрілками."></canvas>
+                <div class="mz-foot">
+                  <span class="rb-count"><span id="mazeMsg" aria-live="polite"></span> · <b id="mazeTime">0.0</b> с</span>
+                  <div class="mz-pad" role="group" aria-label="Керування">
+                    <button type="button" data-x="0" data-y="-1" aria-label="Вгору">↑</button>
+                    <button type="button" data-x="-1" data-y="0" aria-label="Ліворуч">←</button>
+                    <button type="button" data-x="0" data-y="1" aria-label="Вниз">↓</button>
+                    <button type="button" data-x="1" data-y="0" aria-label="Праворуч">→</button>
+                  </div>
+                  <button class="rb-btn-line" id="mazeNew" type="button">Новий лабіринт</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
         <!-- two-column note panel, like the "Operates best / Train before you deploy" strip -->
         <div class="rb-note">
           <div>
@@ -314,6 +383,7 @@
   <script src="main.js" defer></script>
   <script src="nrk.js" defer></script>
   <script src="boil.js" defer></script>
+  <script src="games.js" defer></script>
   <script type="module" src="book.js"></script>
 </body>
 </html>
