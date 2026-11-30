@@ -1,0 +1,64 @@
+name: VoxChain plugin
+
+# Builds the VoxChain vocal-chain plugin (VST3 for FL Studio and other DAWs).
+# Download the result from the run's "Artifacts" section.
+on:
+  push:
+    paths:
+      - "vox-plugin/**"
+      - ".github/workflows/vox-plugin.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: VoxChain-Windows
+          - os: macos-latest
+            name: VoxChain-macOS
+          - os: ubuntu-latest
+            name: VoxChain-Linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: vox-plugin
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfreetype6-dev libfontconfig1-dev libx11-dev \
+            libxrandr-dev libxcursor-dev libxinerama-dev libxext-dev libgl1-mesa-dev xvfb
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then EXTRA='-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'; fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVOX_BUILD_TESTS=ON "$EXTRA"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Tests
+        shell: bash
+        run: |
+          BIN=$(find build -type f \( -name VoxChainTests -o -name VoxChainTests.exe \) | head -1)
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a "$BIN"; else "$BIN"; fi
+
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -R build/VoxChain_artefacts/Release/VST3/VoxChain.vst3 dist/
+          if [ -d build/VoxChain_artefacts/Release/AU ]; then cp -R build/VoxChain_artefacts/Release/AU/VoxChain.component dist/; fi
+          cp README.md dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: vox-plugin/dist

@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+vox-plugin/build/
+vox-plugin/dist/
