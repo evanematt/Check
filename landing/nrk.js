@@ -202,23 +202,31 @@
     const crest = d ? d.top + d.height * 0.2 : Infinity;
     return inX && inY && y < Math.max(crest, b.top + b.height * 0.75);
   };
+  const cardEl = document.getElementById('nrkCard');
+  const card = cardEl && window.HoverCard ? window.HoverCard(cardEl) : null;
+  // the card sits next to the visible robot (above the snow) and follows it while it hops
+  const robotRect = () => {
+    const b = document.querySelector('.nrk-body').getBoundingClientRect();
+    return { left: b.left + b.width * 0.05, right: b.right - b.width * 0.03, top: b.top + b.height * 0.06, bottom: b.top + b.height * 0.7 };
+  };
   const setUp = (v) => {
     if (v === up) return;
     up = v;
     hero.classList.toggle('nrk-up', v);
+    if (card) { if (v) card.show(robotRect); else card.hide(); }
   };
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     const on = overRobot(e.clientX, e.clientY);
     hero.classList.toggle('nrk-hover', on);
     clearTimeout(downTimer);
-    if (on) setUp(true);
-    else if (up) downTimer = setTimeout(() => setUp(false), 180);
+    if (on || (card && card.hovered())) setUp(true);
+    else if (up) downTimer = setTimeout(() => { if (!(card && card.hovered())) setUp(false); }, 280);
   }, { passive: true });
   addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || !overRobot(e.clientX, e.clientY)) return;
-    setUp(true);
-    clearTimeout(downTimer);
-    downTimer = setTimeout(() => setUp(false), 1400);
+    if (e.pointerType === 'mouse') return;
+    if (cardEl && cardEl.contains(e.target)) return;
+    setUp(overRobot(e.clientX, e.clientY) ? !up : false);   // tap the robot to toggle, anywhere else to close
   }, { passive: true });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setUp(false); });
 })();

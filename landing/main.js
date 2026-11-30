@@ -1,3 +1,43 @@
+// Shared hover card (same panel as the book's): open next to an element and follow it while it moves.
+window.HoverCard = (card) => {
+  const hero = document.querySelector('.hero');
+  let open = false, hideTimer = 0, raf = 0, getRect = null;
+  function place() {
+    if (!open || !getRect) return;
+    const h = hero.getBoundingClientRect(), r = getRect();
+    const b = { l: r.left - h.left, r: r.right - h.left, t: r.top - h.top, b: r.bottom - h.top };
+    const vw = h.width, vh = h.height, cw = card.offsetWidth, ch = card.offsetHeight, gap = 28, pad = 16;
+    let x, y, from = '-10px', origin = 'left center';
+    if (b.r + gap + cw + pad <= vw) { x = b.r + gap; y = (b.t + b.b) / 2 - ch / 2; }
+    else if (b.l - gap - cw >= pad) { x = b.l - gap - cw; y = (b.t + b.b) / 2 - ch / 2; from = '10px'; origin = 'right center'; }
+    else { x = (b.l + b.r) / 2 - cw / 2; y = b.t - gap - ch; from = '0px'; origin = 'center bottom'; }
+    x = Math.min(Math.max(x, pad), vw - cw - pad);
+    y = Math.min(Math.max(y, 72), vh - ch - pad);
+    card.style.left = `${x}px`; card.style.top = `${y}px`;
+    card.style.setProperty('--from-x', from); card.style.setProperty('--origin', origin);
+    raf = requestAnimationFrame(place);
+  }
+  return {
+    hovered: () => card.matches(':hover'),
+    show(rectFn) {
+      getRect = rectFn;
+      clearTimeout(hideTimer);
+      if (open) return;
+      open = true;
+      card.hidden = false;
+      cancelAnimationFrame(raf); place();
+      requestAnimationFrame(() => card.classList.add('is-open'));
+    },
+    hide() {
+      if (!open) return;
+      open = false;
+      cancelAnimationFrame(raf);
+      card.classList.remove('is-open');
+      hideTimer = setTimeout(() => { if (!open) card.hidden = true; }, 400);
+    },
+  };
+};
+
 // Twinkling snow sparkles + faint star motes over the hero painting.
 (() => {
   const canvas = document.querySelector('.hero-sparkles');
@@ -138,22 +178,44 @@
   if (!reduce) requestAnimationFrame(loop);
 })();
 
-// The patch: hop up out of the drift on hover (tap on touch screens) and spin a full 360° each time it rises.
+// The patch: hop up out of the drift on hover (tap on touch screens), spin a full 360° each time it rises,
+// then hang in the air (CSS float) with its card open until the pointer leaves both the patch and the card.
 (() => {
   const patch = document.querySelector('.patch');
+  const cardEl = document.getElementById('patchCard');
   if (!patch) return;
+  const card = cardEl ? window.HoverCard(cardEl) : null;
   let downTimer = 0;
+  const rect = () => patch.getBoundingClientRect();
   const up = () => {
     clearTimeout(downTimer);
+    if (card) card.show(rect);
     if (patch.classList.contains('is-up')) return;
     patch.classList.add('is-up');
     patch.classList.remove('is-spinning');
     void patch.offsetWidth;            // restart the spin animation
     patch.classList.add('is-spinning');
   };
-  const down = (delay) => { clearTimeout(downTimer); downTimer = setTimeout(() => patch.classList.remove('is-up'), delay); };
+  const down = () => { patch.classList.remove('is-up'); if (card) card.hide(); };
+  const later = () => {
+    clearTimeout(downTimer);
+    downTimer = setTimeout(() => { if (!patch.matches(':hover') && !(card && card.hovered())) down(); }, 280);
+  };
   patch.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') up(); });
-  patch.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') down(200); });
-  patch.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { up(); down(1600); } });
-  patch.addEventListener('animationend', () => patch.classList.remove('is-spinning'));
+  patch.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') later(); });
+  if (cardEl) {
+    cardEl.addEventListener('pointerenter', () => clearTimeout(downTimer));
+    cardEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') later(); });
+  }
+  patch.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    if (patch.classList.contains('is-up')) down(); else up();
+  });
+  // a tap anywhere else closes it on touch screens
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || patch.contains(e.target) || (cardEl && cardEl.contains(e.target))) return;
+    if (patch.classList.contains('is-up')) down();
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') down(); });
+  patch.addEventListener('animationend', (e) => { if (e.animationName === 'patch-spin') patch.classList.remove('is-spinning'); });
 })();

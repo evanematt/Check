@@ -217,6 +217,11 @@ a { color: inherit; text-decoration: none; }
   translate: 0 -62%;
   transition: translate 0.6s cubic-bezier(0.25, 1.6, 0.45, 1);
 }
+/* once up, it hangs in the air and floats like the book */
+.patch-float { position: absolute; inset: 0; transform-style: preserve-3d; }
+.patch.is-up .patch-float { animation: float-bob 2.6s ease-in-out 0.6s infinite; }
+@keyframes float-bob { 50% { transform: translateY(-5%); } }
+
 .patch-spin {
   position: absolute;
   inset: 0;
@@ -232,8 +237,7 @@ a { color: inherit; text-decoration: none; }
   height: 100%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  /* the same night tint as the robot, lifted a little so the embroidery still reads */
-  filter: url(#moonlit) brightness(1.45) saturate(1.1) drop-shadow(0 6px 10px rgba(5, 10, 40, 0.5));
+  filter: drop-shadow(0 6px 10px rgba(5, 10, 40, 0.5));
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -264,6 +268,18 @@ a { color: inherit; text-decoration: none; }
 }
 
 .hero.nrk-hover { cursor: pointer; }
+.hero.nrk-up .nrk-body { animation: float-bob-small 2.6s ease-in-out 0.6s infinite; }
+@keyframes float-bob-small { 50% { transform: translateY(-1.5%); } }
+
+/* cards for the robot and the patch: same panel as the book card, title in a hand-drawn face */
+.obj-card-title {
+  margin: 0;
+  font-family: "Caveat", "Segoe Print", cursive;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.05;
+}
+.obj-card .book-card-text + .book-card-text { margin-top: -8px; }
 
 @keyframes nrk-in { to { opacity: 1; } }
 
@@ -305,8 +321,6 @@ a { color: inherit; text-decoration: none; }
   filter: drop-shadow(-4px -3px 10px rgba(150, 170, 255, 0.22));
 }
 
-/* the painting gets the night tint; the garland bulbs don't, so they glow warm */
-.nrk-body img { filter: url(#moonlit); }
 
 .nrk-body img,
 .nrk-lynx {
@@ -325,7 +339,6 @@ a { color: inherit; text-decoration: none; }
   height: 50%;
   background: url("assets/nrk-lynx.webp") 50% 50% / 900% 700% no-repeat;
   transform-origin: 52% 97%;
-  filter: url(#moonlit) brightness(1.12) saturate(0.9);
   animation: lynx-breathe 3.2s ease-in-out infinite;
 }
 
@@ -409,7 +422,8 @@ a { color: inherit; text-decoration: none; }
   top: 0;
   width: min(440px, calc(100vw - 32px));
   padding: 25px 27px 20px;
-  background: rgba(255, 255, 255, 0.2);
+  /* frosted like the design, with a night tint so text stays readable over the white snow */
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), rgba(10, 16, 52, 0.55);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   color: #fff;

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#060a1f" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/sky.webp" />
   <link rel="preload" as="fetch" href="assets/book.glb" crossorigin />
   <link rel="stylesheet" href="styles.css" />
@@ -45,10 +45,6 @@
           <filter id="warp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
             <feTurbulence id="warpNoise" type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="7" result="noise" />
             <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-          <!-- night tint for the robot and the lynx (the book gets the same matrix in book.js) -->
-          <filter id="moonlit" color-interpolation-filters="sRGB">
-            <feColorMatrix type="matrix" values="0.40 0.05 0.03 0 0  0.03 0.48 0.08 0 0  0.07 0.12 0.80 0 0.035  0 0 0 1 0" />
           </filter>
         </svg>
 
@@ -91,9 +87,11 @@
         <div class="ground" aria-hidden="true">
           <!-- the Roboneers × СЕНС patch, tucked into the drift next to the book; hops and spins 360° on hover/tap -->
           <div class="patch" role="img" aria-label="Нашивка Roboneers × СЕНС: «Є сенс у тому, щоб вивозити», рись на наземному роботі">
-            <div class="patch-spin">
-              <img class="patch-face patch-front" src="assets/patch-front.webp" alt="" width="720" height="720" />
-              <img class="patch-face patch-back" src="assets/patch-back.webp" alt="" width="720" height="720" />
+            <div class="patch-float">
+              <div class="patch-spin">
+                <img class="patch-face patch-front" src="assets/patch-front.webp" alt="" width="720" height="720" />
+                <img class="patch-face patch-back" src="assets/patch-back.webp" alt="" width="720" height="720" />
+              </div>
             </div>
           </div>
           <img class="drift drift-right" src="assets/drift-right.webp" alt="" width="1660" height="580" />
@@ -118,6 +116,26 @@
         <p class="book-card-text">Історія про те, як наземний робот «Рись+» вивіз із-під обстрілу трьох поранених українських військових. Кошти з кожного примірника йдуть евакуаційному взводу медичної роти 59 ОШБр БпС.</p>
         <div class="book-card-actions">
           <a class="book-card-btn book-card-btn--ghost" href="#book">Детальніше</a>
+          <a class="book-card-btn book-card-btn--solid" href="#buy">Купити</a>
+        </div>
+      </aside>
+
+      <!-- the same card for the robot with the lynx and for the patch (opened by nrk.js / main.js) -->
+      <aside class="book-card obj-card" id="nrkCard" role="dialog" aria-labelledby="nrkCardTitle" hidden>
+        <h2 class="obj-card-title" id="nrkCardTitle">НРК «Рись+»</h2>
+        <p class="book-card-text">Наземний роботизований комплекс Roboneers. Саме такий робот у реальній історії вивіз із-під обстрілу трьох поранених військових. Про це й розповідає розмальовка.</p>
+        <div class="book-card-actions">
+          <a class="book-card-btn book-card-btn--ghost" href="#about">Детальніше</a>
+          <a class="book-card-btn book-card-btn--solid" href="#buy">Купити</a>
+        </div>
+      </aside>
+
+      <aside class="book-card obj-card" id="patchCard" role="dialog" aria-labelledby="patchCardTitle" hidden>
+        <h2 class="obj-card-title" id="patchCardTitle">Нашивка «Є сенс у тому, щоб вивозити»</h2>
+        <p class="book-card-text">Вишита нашивка Roboneers × СЕНС: рись їде в кузові наземного робота. На звороті липучка.</p>
+        <p class="book-card-text tbd-text">Як отримати нашивку — заглушка.</p>
+        <div class="book-card-actions">
+          <a class="book-card-btn book-card-btn--ghost" href="#help">Детальніше</a>
           <a class="book-card-btn book-card-btn--solid" href="#buy">Купити</a>
         </div>
       </aside>

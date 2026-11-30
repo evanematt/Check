@@ -48,7 +48,7 @@ There are no automated tests. "Done" means the screenshots look right at both si
 
 | File | Responsibility |
 |---|---|
-| `index.html` | DOM structure and layer order, import map, SVG filter defs (`#warp`, `#moonlit`), card markup, header |
+| `index.html` | DOM structure and layer order, import map, SVG filter def (`#warp`), the three cards (book, robot, patch), header |
 | `styles.css` | All styling. The composition frame and drift/robot placement variables live on `.hero`. The portrait override is `@media (max-aspect-ratio: 4/5)`; the header collapses at 720 px |
 | `book.js` (ES module) | three.js: book, lights, halo, snow puff, colour grading, placement against the right drift, hover/tap/keyboard interaction, card positioning, animation loop |
 | `nrk.js` (classic script, deferred) | Lynx gaze, garland SVG construction, garland light maps (`paintLight`), `#warp` animation, robot hover/tap hop |
@@ -102,9 +102,8 @@ Outside `.scene`, so not distorted:
 | Right drift box or image | Book `PLACE.fx/fy/size` in `book.js`. The book's straight bottom edge (the clip at `SNOW_Y`) must stay hidden behind the drift's top edge, including where the drift slopes down |
 | `BURY`, `HOP` (`book.js`) | `HOP` must lift the book's base above the drift's crest. Check that the book's top doesn't leave the screen when it is out |
 | Robot hop height (`.hero.nrk-up` `translateY`) | The hit area in `nrk.js` (`overRobot`) ignores the part hidden by the drift. Keep it in sync if the robot's position changes a lot |
-| `#moonlit` colour matrix (`index.html`) | `GRADE.book` in `book.js` (the same matrix in GLSL, mixed at 0.82 and brightened ×1.45). That keeps the robot, the lynx and the book in one palette |
 | Lynx sprite sheet | `.nrk-lynx` box percentages, `COLS/ROWS` in `nrk.js`, `background-size`/`mask-size` `900% 700%` (both in `.nrk-lynx` and `.nrk-lynx::before`) |
-| Card markup or size | `positionCard()` in `book.js` measures `offsetWidth/Height`. It places the card right, then left, then above the book |
+| Cards | Book card: `positionCard()` in `book.js`. Robot and patch cards (`#nrkCard`, `#patchCard`) use the shared `window.HoverCard` helper in `main.js` (same placing rules, follows the object every frame); opened from `nrk.js` and the patch block in `main.js`. Card markup or size: `positionCard()` in `book.js` measures `offsetWidth/Height`. It places the card right, then left, then above the book |
 
 ## 7. Invariants and gotchas
 
@@ -140,7 +139,6 @@ Outside `.scene`, so not distorted:
 | Idle "nudge" of the book | `book.js` → `nudgeAt` (6–9 s) |
 | Card open/close delays | `book.js` → `scheduleClose` (280 ms), hide after close (400 ms) |
 | Book lights and halo | `book.js` → `key`, `rim`, `bounce`, hemisphere, `glow` (on hover), `backGlow` |
-| Night tint of robot, lynx and book | `index.html` → `#moonlit`, plus `GRADE.book` (keep in sync) |
 | Lynx gaze sensitivity | `nrk.js` → `reach`, the smoothing `k`, idle wander |
 | Garland path | `nrk.js` → `STRANDS` (robot space) |
 | Garland brightness and flicker | `styles.css` → `.nrk-garland .bulb/.halo/.bloom`, `@keyframes twinkle`, `garland-flicker` |
@@ -148,6 +146,7 @@ Outside `.scene`, so not distorted:
 | Garland light on the snow (both garlands) | `styles.css` → `.dunes-light`, `.drift-left-light`, `.drift-right-light` |
 | Book's garland on the drift (path, size) | `nrk.js` → `buildGarland('driftGarland', …, 1.4)` points and size factor; its light on the book: `book.js` → `garlandLight` |
 | Pencil lines (colour, speed, thickness, dash layout) | `boil.js` → `INK`, `FPS`, `DRAWINGS`, thickness `T` in `frame()`, `layout(seed, closed, dash, gap)` per target. If the robot/lynx art or the lynx box changes, re-trace `NRK` (alpha of base + front + a middle lynx frame, closed with a large kernel) |
+| Patch / robot float while up | `styles.css` → `.patch.is-up .patch-float`, `.hero.nrk-up .nrk-body` (`float-bob`) |
 | Patch (position, size, hop, spin) | `styles.css` → `.patch` (placed in the right drift's frame: `--size`, `left`, `top`), `.patch.is-up` `translate`, `@keyframes patch-spin`; two faces `patch-front/back.webp` with `backface-visibility` |
 | Snowfall (density, speeds, sizes, wind) | `main.js` → the snowfall block: `LAYERS`, the density cap in `seed()`, `wind` in `loop()` |
 | Haze strength and speed | `index.html` → `#warp feDisplacementMap scale`; `nrk.js` → the `baseFrequency` animation |
@@ -167,3 +166,6 @@ Outside `.scene`, so not distorted:
 - **CSS:** placement variables on `.hero`, section banners (`/* ───────── … ───────── */`), overrides in media queries next to the section they change.
 - **JS:** small comment banners per subsystem. Explain *why* in comments, not what.
 - **Visual changes:** verify with `tools/screenshot.mjs` at both sizes before handing back. Describe what you checked.
+
+
+Note: there is no colour grading on the robot, lynx, book or patch any more. They show their original colours.

@@ -66,26 +66,6 @@ scene.add(glow);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BOOK_YAW = 0.22;
 
-/* ───────── Colour grading, applied to the final (sRGB) pixel ─────────
-   The same moonlit colour matrix the robot and the lynx get (#moonlit in index.html),
-   plus a fine grain, so the book reads as part of the same night scene. */
-const GRADE = {
-  book: `
-    vec3 c = gl_FragColor.rgb;
-    vec3 moon = vec3(dot(c, vec3(0.40, 0.05, 0.03)), dot(c, vec3(0.03, 0.48, 0.08)), dot(c, vec3(0.07, 0.12, 0.80)) + 0.035);
-    c = mix(c, moon * 1.45, 0.82);
-    float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    c *= 0.965 + 0.07 * n;
-    gl_FragColor.rgb = c;`,
-
-};
-function grade(material, kind) {
-  material.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n{${GRADE[kind]}\n}`);
-  };
-  material.customProgramCacheKey = () => 'grade-' + kind;
-  return material;
-}
 
 /* ───────── Snow puff (on hop) ───────── */
 const PUFF = 70;
@@ -182,7 +162,6 @@ new GLTFLoader().load('assets/book.glb', (gltf) => {
     m.clippingPlanes = clip;
     m.clipShadows = true;
     m.roughness = 0.9;          // matte, like painted paper — no plastic sheen
-    grade(m, 'book');
     o.castShadow = true;
     bookMeshes.push(o);
   });
