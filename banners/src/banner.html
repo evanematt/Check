@@ -1,0 +1,60 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Pangolin&display=swap" rel="stylesheet">
+<style>
+:root{--lime:#c5f33a;--red:#d0222e;--title:"Mateur","Pangolin",cursive}
+*{box-sizing:border-box;margin:0}
+html,body{background:#060a1f}
+.b{position:relative;overflow:hidden;color:#fff;font-family:Montserrat,sans-serif}
+.b>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.copy{position:absolute;left:0;right:0;text-align:center}
+.logo{display:block;margin:0 auto;filter:brightness(0) invert(1)}
+.kicker{display:inline-block;padding:.35em .9em;border-radius:999px;background:rgba(0,0,0,.38);font-weight:500;letter-spacing:.02em}
+h1{font-family:var(--title);font-weight:400;line-height:.95;color:#fff;-webkit-text-stroke:var(--sk) #111;paint-order:stroke fill;text-shadow:var(--sh) var(--sh2) 0 #111;rotate:-2deg}
+h1 span{color:var(--lime)}
+.lede{margin-left:auto;margin-right:auto;line-height:1.45;text-shadow:0 1px 14px rgba(0,0,40,.9)}
+.lede b{font-weight:700}
+.sticker{position:absolute;display:inline-block;background:var(--lime);color:#111;font-family:var(--title);text-transform:uppercase;line-height:1;border-radius:18px;box-shadow:0 0 0 5px #111,8px 9px 0 5px #111;rotate:-4deg;text-align:center}
+.sticker small{display:block;font-family:Montserrat,sans-serif;text-transform:none;font-weight:600;letter-spacing:0}
+.star{position:absolute;background:no-repeat center/contain}
+.sy{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23f4d23a' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M20 3 L21 18 M20 37 L19 22 M3 20 L18 19 M37 20 L22 21 M8 8 L18 18 M32 32 L22 22 M32 8 L22 18 M8 32 L18 22'/%3E%3C/g%3E%3C/svg%3E")}
+.sl{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2 C21 14 26 19 38 20 C26 21 21 26 20 38 C19 26 14 21 2 20 C14 19 19 14 20 2Z' fill='none' stroke='%23c5f33a' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E")}
+
+/* 16:9 — screens, website */
+.wide{width:1920px;height:1080px}
+.wide .copy{top:70px}
+.wide .logo{width:520px;margin-bottom:34px}
+.wide .kicker{font-size:22px;margin-bottom:22px}
+.wide h1{font-size:150px;--sk:5px;--sh:8px;--sh2:9px}
+.wide .lede{max-width:44ch;font-size:28px;margin-top:30px}
+.wide .sticker{left:700px;top:640px;font-size:58px;padding:18px 30px 20px;rotate:6deg}
+.wide .sticker small{font-size:22px;margin-top:8px}
+/* 4:5 — in-store poster, social */
+.tall{width:1080px;height:1350px}
+.tall .copy{top:56px}
+.tall .logo{width:420px;margin-bottom:28px}
+.tall .kicker{font-size:20px;margin-bottom:18px}
+.tall h1{font-size:118px;--sk:4px;--sh:7px;--sh2:8px}
+.tall .lede{max-width:36ch;font-size:24px;margin-top:24px}
+.tall .sticker{right:60px;top:560px;font-size:44px;padding:14px 24px 16px;rotate:7deg}
+.tall .sticker small{font-size:18px;margin-top:6px}
+.s1{width:70px;height:70px}.s2{width:54px;height:54px}.s3{width:44px;height:44px}
+.wide .s1{left:8%;top:16%}.wide .s2{right:6%;top:20%}.wide .s3{left:16%;top:40%}
+.tall .s1{left:6%;top:4%}.tall .s2{right:7%;top:8%}.tall .s3{left:8%;top:30%}
+</style></head><body>
+<div class="b" id="b">
+  <img class="bg" id="bg" alt="">
+  <div class="copy">
+    <img class="logo" src="logos-roboneers-sens.png" alt="Roboneers × СЕНС">
+    <div class="kicker">Благодійна розмальовка + нашивка в комплекті</div>
+    <h1>Намалюй мені <span>рись!</span></h1>
+    <p class="lede">Справжня історія про те, як наземний робот «Рись+» вивіз із-під обстрілу трьох поранених. <b>Кошти з кожного комплекту — евакуаційному взводу медроти 59&nbsp;ОШБр.</b></p>
+  </div>
+  <div class="sticker">Вже в книгарні<small>питай на касі</small></div>
+  <i class="star sy s1"></i><i class="star sl s2"></i><i class="star sy s3"></i>
+</div>
+<script>
+const v=new URLSearchParams(location.search).get('v')||'wide';
+document.getElementById('b').classList.add(v);
+document.getElementById('bg').src='hero_'+v+'.png';
+</script>
+</body></html>
