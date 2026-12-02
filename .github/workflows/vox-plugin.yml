@@ -58,7 +58,22 @@ jobs:
           if [ -d build/VoxChain_artefacts/Release/AU ]; then cp -R build/VoxChain_artefacts/Release/AU/VoxChain.component dist/; fi
           cp README.md dist/
 
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc installer\VoxChain.iss
+          Copy-Item installer\Output\VoxChain-Setup.exe dist\
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
           path: vox-plugin/dist
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: VoxChain-Setup-Windows
+          path: vox-plugin/dist/VoxChain-Setup.exe
