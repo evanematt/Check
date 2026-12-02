@@ -11,7 +11,7 @@ The scene is assembled from separate layers that match a reference composition (
 1. **Sky** (`assets/sky.webp`): night sky with an aurora, cover-fitted to the whole hero, plus canvas sparkles.
 2. **Far dunes** (`assets/snow-dunes.webp`, transparent PNG-style WebP).
 3. **Ground robot (НРК) with a lynx, left.** It stands *behind* the left drift.
-   - Three DOM layers: `nrk-base.webp`, then `nrk-front.webp`, then the lynx sprite on top (9×4 frames, all rows normalised to the same height; the gaze follows the cursor).
+   - Three DOM layers: `nrk-base.webp`, then `nrk-front.webp`, the garland light canvas, then the lynx sprite on top (9×4 frames, all rows normalised to the same height; the gaze follows the cursor).
    - A garland is drawn as SVG and throws warm light onto the robot, the lynx, the dunes and the left drift.
    - **On hover (or tap) the robot hops up out of the drift** (CSS transform) and settles back when the pointer leaves.
 4. **Left drift** (`assets/drift-left.webp`), in front of the robot.
