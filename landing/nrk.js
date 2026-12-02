@@ -6,7 +6,7 @@
 
   /* ───────── Gaze ─────────
      Sprite sheet is 9×7 frames: columns 0→8 look to the viewer's left → right, rows 0→6 look up → down. */
-  const COLS = 9, ROWS = 7;
+  const COLS = 9, ROWS = 4;
   const pointer = { x: 0, y: 0, has: false, last: 0 };
   const note = (e) => { [pointer.x, pointer.y] = window.pointerXY ? window.pointerXY(e) : [e.clientX, e.clientY]; pointer.has = true; pointer.last = performance.now(); };
   addEventListener('pointermove', note, { passive: true });

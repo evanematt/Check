@@ -352,7 +352,7 @@ canvas.snow-dots { display: block; height: auto; image-rendering: pixelated; }
   top: 16%; /* lynx-top */
   width: 32.547%;
   height: 50%;
-  background: url("assets/nrk-lynx.webp") 50% 50% / 900% 700% no-repeat;
+  background: url("assets/nrk-lynx.webp") 50% 50% / 900% 400% no-repeat;
   transform-origin: 52% 97%;
   animation: lynx-breathe 3.2s ease-in-out infinite;
 }
@@ -362,8 +362,8 @@ canvas.snow-dots { display: block; height: auto; image-rendering: pixelated; }
   content: "";
   position: absolute;
   inset: 0;
-  -webkit-mask: url("assets/nrk-lynx.webp") var(--frame, 50% 50%) / 900% 700% no-repeat;
-  mask: url("assets/nrk-lynx.webp") var(--frame, 50% 50%) / 900% 700% no-repeat;
+  -webkit-mask: url("assets/nrk-lynx.webp") var(--frame, 50% 50%) / 900% 400% no-repeat;
+  mask: url("assets/nrk-lynx.webp") var(--frame, 50% 50%) / 900% 400% no-repeat;
   background:
     radial-gradient(35% 40% at 6% 55%, rgba(255, 165, 60, 0.32), transparent 70%),
     radial-gradient(35% 40% at 96% 65%, rgba(255, 165, 60, 0.26), transparent 70%);

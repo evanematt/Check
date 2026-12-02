@@ -11,7 +11,7 @@ The scene is assembled from separate layers that match a reference composition (
 1. **Sky** (`assets/sky.webp`): night sky with an aurora, cover-fitted to the whole hero, plus canvas sparkles.
 2. **Far dunes** (`assets/snow-dunes.webp`, transparent PNG-style WebP).
 3. **Ground robot (НРК) with a lynx, left.** It stands *behind* the left drift.
-   - Three DOM layers: `nrk-base.webp`, then the lynx sprite (9×7 frames, the gaze follows the cursor), then `nrk-front.webp`.
+   - Three DOM layers: `nrk-base.webp`, then the lynx sprite (9×4 frames, the gaze follows the cursor), then `nrk-front.webp`.
    - A garland is drawn as SVG and throws warm light onto the robot, the lynx, the dunes and the left drift.
    - **On hover (or tap) the robot hops up out of the drift** (CSS transform) and settles back when the pointer leaves.
 4. **Left drift** (`assets/drift-left.webp`), in front of the robot.
@@ -103,7 +103,7 @@ Outside `.scene`, so not distorted:
 | Right drift box or image | Book `PLACE.fx/fy/size` in `book.js`. The book's straight bottom edge (the clip at `SNOW_Y`) must stay hidden behind the drift's top edge, including where the drift slopes down |
 | `BURY`, `HOP` (`book.js`) | `HOP` must lift the book's base above the drift's crest. Check that the book's top doesn't leave the screen when it is out |
 | Robot hop height (`.hero.nrk-up` `translateY`) | The hit area in `nrk.js` (`overRobot`) ignores the part hidden by the drift. Keep it in sync if the robot's position changes a lot |
-| Lynx sprite sheet | `.nrk-lynx` box percentages, `COLS/ROWS` in `nrk.js`, `background-size`/`mask-size` `900% 700%` (both in `.nrk-lynx` and `.nrk-lynx::before`) |
+| Lynx sprite sheet | `.nrk-lynx` box percentages, `COLS/ROWS` in `nrk.js`, `background-size`/`mask-size` `900% 400%` (both in `.nrk-lynx` and `.nrk-lynx::before`) |
 | Cards | Book card: `positionCard()` in `book.js`. Robot and patch cards (`#nrkCard`, `#patchCard`) use the shared `window.HoverCard` helper in `main.js` (same placing rules, follows the object every frame); opened from `nrk.js` and the patch block in `main.js`. Card markup or size: `positionCard()` in `book.js` measures `offsetWidth/Height`. It places the card right, then left, then above the book |
 
 ## 7. Invariants and gotchas
