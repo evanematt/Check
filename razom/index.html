@@ -15,17 +15,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#050505;--card:#141414;--card2:#1d1d1d;--ink:#fff;--mute:#8a8a8a;--line:#2a2a2a;--me:#ff4fb3;--fr:#c6ff3d;--both:linear-gradient(135deg,#ff4fb3 0%,#ff9d5c 50%,#c6ff3d 100%)}
+:root{color-scheme:dark;--bg:#050505;--card:#141414;--card2:#1d1d1d;--ink:#fff;--mute:#8a8a8a;--line:#2a2a2a;--yes:#c6ff00;--no:#ff3b3b;--both:#c6ff00}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
 body{margin:0;background:var(--bg) radial-gradient(#ffffff1c 1px,transparent 1.2px) 0 0/18px 18px;color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--yes);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-weight:700;margin:4px 0 6px;margin-left:-.04em}
 .kicker{font-size:17px;font-weight:500;opacity:.9}
-.sub2{font-size:clamp(28px,8vw,44px);font-weight:600;letter-spacing:-.045em;line-height:1;margin:0 0 22px;background:var(--both);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+.sub2{font-size:clamp(28px,8vw,44px);font-weight:600;letter-spacing:-.045em;line-height:1;margin:0 0 22px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* login */
@@ -93,7 +93,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .out{font-size:14px;color:var(--mute);padding:10px 4px;min-height:44px}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#000;border:2px solid var(--bg)}
 .av+.av{margin-left:-20px}
-.av.me{background:var(--me)}.av.fr{background:var(--fr)}.av.empty{background:var(--card2);color:var(--mute)}
+.av.me{background:#fff}.av.fr{background:var(--yes)}.av.empty{background:var(--card2);color:var(--mute)}
 .show{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 8px 8px 16px;margin-bottom:12px}
 .show input{flex:1;font:600 18px "Inter Tight",sans-serif;background:none;border:0;color:var(--ink);padding:8px 0;outline:none}
 .show input::placeholder{color:var(--mute)}
@@ -104,7 +104,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .pill{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 15px;font-size:14px;font-weight:500;white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%}
 .pill sup{font-size:10px;color:var(--mute);margin-left:-4px}
-.cal{background:var(--card);border:1px solid var(--line);border-radius:34px;padding:18px 14px 14px;box-shadow:0 30px 60px -30px #ff4fb355}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:34px;padding:18px 14px 14px;box-shadow:0 30px 60px -30px #c6ff0040}
 .calh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 12px}
 .calh b{font-size:28px;letter-spacing:-.04em;font-weight:700}
 .calh small{display:block;color:var(--mute);font-size:13px;font-weight:500}
@@ -119,10 +119,11 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .d.today{box-shadow:inset 0 0 0 2px var(--ink)}
 .d .ds{display:flex;gap:3px}
 .d .ds i{width:8px;height:8px;border-radius:50%}
-.d.me{background:var(--me);color:#000}
-.d.fr .ds i.f{background:var(--fr)}
-.d.me .ds i.m{background:#000}
-.d.both{background:var(--both);color:#000}
+.d.y{background:#c6ff0024;color:var(--yes);box-shadow:inset 0 0 0 2px var(--yes)}
+.d.n{background:#ff3b3b24;color:var(--no);box-shadow:inset 0 0 0 2px var(--no)}
+.d .ds i.fy{background:var(--yes)}
+.d .ds i.fn{background:var(--no)}
+.d.both{background:var(--yes);color:#000;box-shadow:0 0 18px #c6ff0066}
 .d.both .ds{display:none}
 .d.both::after{content:"разом";font-size:10px;font-weight:700;position:absolute;left:8px;bottom:6px}
 @media(max-width:380px){.d{border-radius:12px;padding:5px 6px;font-size:14px}.d.both::after{font-size:8.5px;left:6px}}
@@ -154,9 +155,11 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     </div>
   </div>
   <div class="pills">
-    <div class="pill"><span class="dot" style="background:var(--me)"></span>Ти<sup id="cMe">0</sup></div>
-    <div class="pill"><span class="dot" style="background:var(--fr)"></span><span id="pFr">Подруга</span><sup id="cFr">0</sup></div>
-    <div class="pill"><span class="dot" style="background:var(--both)"></span>Разом<sup id="cBoth">0</sup></div>
+    <div class="pill"><span class="dot" style="background:var(--yes)"></span>Так</div>
+    <div class="pill"><span class="dot" style="background:var(--no)"></span>Ні</div>
+    <div class="pill">Ти можеш<sup id="cMe">0</sup></div>
+    <div class="pill"><span id="pFr">Подруга</span> може<sup id="cFr">0</sup></div>
+    <div class="pill" style="background:var(--yes);color:#000;border-color:var(--yes)">Разом<sup id="cBoth" style="color:#000">0</sup></div>
   </div>
   <section class="cal" aria-label="Календар">
     <div class="calh">
@@ -165,7 +168,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     </div>
     <div class="wd"><div>пн</div><div>вт</div><div>ср</div><div>чт</div><div>пт</div><div>сб</div><div>нд</div></div>
     <div class="grid" id="grid"></div>
-    <p class="hint">Тапни день, коли можеш дивитись. Тапни ще раз, щоб зняти.</p>
+    <p class="hint">1 тап — можу, 2 — не можу, 3 — зняти. Крапка внизу — відповідь подруги.</p>
   </section>
   <div class="nextt"><h2>Спільні вечори</h2><span id="nCount"></span></div>
   <div class="list" id="list"></div>
@@ -184,10 +187,11 @@ const WD=['неділя','понеділок','вівторок','середа',
 const $=id=>document.getElementById(id);
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-const okDay=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x);
+const okDay=x=>typeof x==='string'&&/^!?\d{4}-\d\d-\d\d$/.test(x);
+const split=arr=>{const y=new Set(),n=new Set();for(const x of (arr||[]).filter(okDay))x[0]==='!'?n.add(x.slice(1)):y.add(x);return{y,n}};
 let todayK=key(new Date());
 let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
-let me=null,myName='',mine=new Set(),others={},meta={title:'',ep:1};
+let me=null,myName='',mine=new Set(),mineNo=new Set(),others={},meta={title:'',ep:1};
 let writing=false,dirty=false,chan=null;
 
 // --- інструкція встановлення
@@ -221,7 +225,7 @@ sb.auth.onAuthStateChange((ev,session)=>{
     me=session.user.id;myName=(session.user.email||'').split('@')[0];
     $('login').hidden=true;$('app').hidden=false;start();
   } else {
-    me=null;mine=new Set();others={};if(chan){sb.removeChannel(chan);chan=null}
+    me=null;mine=new Set();mineNo=new Set();others={};if(chan){sb.removeChannel(chan);chan=null}
     $('app').hidden=true;$('login').hidden=false;
   }
 });
@@ -232,8 +236,8 @@ async function loadAll(){
   if(m.error){$('status').textContent='Не вдалось завантажити дні.';return}
   others={};
   for(const r of m.data){
-    const days=new Set((r.days||[]).filter(okDay));
-    if(r.user_id===me){if(!writing&&!dirty)mine=days}else others[r.user_id]={name:r.name||'',days};
+    const sp=split(r.days);
+    if(r.user_id===me){if(!writing&&!dirty){mine=sp.y;mineNo=sp.n}}else others[r.user_id]={name:r.name||'',days:sp.y,no:sp.n};
   }
   if(s.data){meta.title=s.data.title||'';meta.ep=Math.max(1,s.data.ep|0)}
   $('status').textContent=Object.keys(others).length?'Синхронізовано':'Подруга ще не відмітила жодного дня.';
@@ -251,7 +255,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){today
 async function saveMine(){
   if(writing){dirty=true;return}
   writing=true;
-  const {error}=await sb.from('marks').upsert({user_id:me,name:myName,days:[...mine].sort(),updated_at:new Date().toISOString()});
+  const {error}=await sb.from('marks').upsert({user_id:me,name:myName,days:[...mine,...[...mineNo].map(k=>'!'+k)].sort(),updated_at:new Date().toISOString()});
   $('status').textContent=error?'Не вдалось зберегти. Перевір інтернет.':'Збережено · подруга бачить твої дні';
   writing=false;
   if(dirty){dirty=false;saveMine()}
@@ -264,18 +268,19 @@ function saveMeta(){
 
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
+const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
 const friendName=()=>{const f=Object.values(others)[0];return f&&f.name?f.name:''};
 function render(){
-  const fr=friendDays();
+  const fr=friendDays(),frn=friendNo();
   $('mon').textContent=MONTHS[view.getMonth()];$('yr').textContent=view.getFullYear();
   const first=(view.getDay()+6)%7,days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
   let h='';
   for(let i=0;i<first;i++)h+='<div class="d blank"></div>';
   for(let i=1;i<=days;i++){
-    const k=key(new Date(view.getFullYear(),view.getMonth(),i)),a=mine.has(k),b=fr.has(k);
-    const cls=['d',a&&b?'both':a?'me':'',b?'fr':'',k<todayK?'past':'',k===todayK?'today':''].join(' ');
-    const lbl=i+' '+MONTHS_G[view.getMonth()]+(a&&b?', можете обидві':a?', ти можеш':b?', подруга може':'');
-    h+=`<button class="${cls}" data-k="${k}" aria-pressed="${a}" aria-label="${lbl}">${i}<span class="ds">${a?'<i class="m"></i>':''}${b?'<i class="f"></i>':''}</span></button>`;
+    const k=key(new Date(view.getFullYear(),view.getMonth(),i)),a=mine.has(k),an=mineNo.has(k),b=fr.has(k),bn=frn.has(k);
+    const cls=['d',a&&b?'both':a?'y':an?'n':'',k<todayK?'past':'',k===todayK?'today':''].join(' ');
+    const lbl=i+' '+MONTHS_G[view.getMonth()]+(a&&b?', можете обидві':'')+(a&&!b?', ти можеш':an?', ти не можеш':'')+(b&&!a?', подруга може':bn?', подруга не може':'');
+    h+=`<button class="${cls}" data-k="${k}" aria-label="${lbl}">${i}<span class="ds">${b?'<i class="fy"></i>':bn?'<i class="fn"></i>':''}</span></button>`;
   }
   $('grid').innerHTML=h;
   const upcoming=[...mine].filter(k=>fr.has(k)&&k>=todayK).sort();
@@ -286,7 +291,7 @@ function render(){
   const L=$('list');L.innerHTML='';
   if(!upcoming.length){
     const e=document.createElement('div');e.className='empty';
-    e.textContent=fr.size?'Поки жодного спільного дня. Лаймові крапки — це дні подруги.':'Відміть свої дні. Коли подруга відмітить свої, тут зʼявляться спільні вечори.';
+    e.textContent=fr.size?'Поки жодного спільного дня. Зелені крапки — дні, коли може подруга.':'Відміть свої дні. Коли подруга відмітить свої, тут зʼявляться спільні вечори.';
     L.append(e);
   } else upcoming.slice(0,6).forEach((k,i)=>{
     const d=parse(k),m=document.createElement('div');m.className='m';
@@ -308,7 +313,7 @@ function render(){
 
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('.d[data-k]');if(!b)return;
-  const k=b.dataset.k;mine.has(k)?mine.delete(k):mine.add(k);render();saveMine();
+  const k=b.dataset.k;if(mine.has(k)){mine.delete(k);mineNo.add(k)}else if(mineNo.has(k))mineNo.delete(k);else mine.add(k);render();saveMine();
 });
 $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
 $('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
