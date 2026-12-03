@@ -301,9 +301,15 @@
           <article class="rb-game cg rb-gpane is-active" role="tabpanel" id="gpane1" aria-labelledby="gtab1">
             <h3 class="rb-card-tab">Спробуй розмальовку</h3>
             <div class="cg-body">
-              <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-spread.png" aria-label="Перший розворот розмальовки: натисни на ділянку, щоб зафарбувати її олівцем"></canvas>
+              <div class="cg-stage" id="colorStage">
+                <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-page.png" aria-label="Перша сторінка розмальовки: натисни на ділянку, щоб зафарбувати її олівцем"></canvas>
+                <div class="cg-zoom" role="group" aria-label="Масштаб">
+                  <button type="button" data-zoom="1" aria-label="Збільшити">+</button>
+                  <button type="button" data-zoom="-1" aria-label="Зменшити">−</button>
+                </div>
+              </div>
               <div class="cg-side">
-                <p>Обери колір і натискай на ділянки малюнка — вони зафарбуються штрихами, як маркером.</p>
+                <p>Обери колір і натискай на ділянки малюнка — вони зафарбуються штрихами, як маркером. Дрібні місця збільшуй кнопкою «+» або двома пальцями.</p>
                 <div class="cg-swatches" role="group" aria-label="Кольори">
                   <button class="cg-swatch" data-c="#d0222e" style="--c:#d0222e" aria-pressed="false" aria-label="Червоний"></button>
                   <button class="cg-swatch" data-c="#f08a24" style="--c:#f08a24" aria-pressed="false" aria-label="Помаранчевий"></button>
@@ -467,6 +473,7 @@
     </div>
   </div>
 
+  <script src="perf.js" defer></script>
   <script src="snow-dots.js" defer></script>
   <script src="main.js" defer></script>
   <script src="trail.js" defer></script>

@@ -81,11 +81,74 @@
     };
     line.src = cv.dataset.src;
 
+    // zoom & pan: the canvas is scaled inside .cg-stage; a short tap fills, a drag pans (when zoomed), two fingers pinch
+    const stage = document.getElementById('colorStage') || cv.parentElement;
+    let zs = 1, tx = 0, ty = 0;
+    const MAXZ = 4;
+    const apply = () => {
+      const sw = stage.clientWidth, sh = stage.clientHeight;
+      zs = Math.min(MAXZ, Math.max(1, zs));
+      tx = Math.min(0, Math.max(sw - sw * zs, tx)); ty = Math.min(0, Math.max(sh - sh * zs, ty));
+      cv.style.transform = zs === 1 ? '' : `translate(${tx}px, ${ty}px) scale(${zs})`;
+      stage.classList.toggle('is-zoomed', zs > 1);
+      stage.querySelectorAll('[data-zoom]').forEach((b) => { b.disabled = b.dataset.zoom === '1' ? zs >= MAXZ : zs <= 1; });
+    };
+    const zoomAt = (f, px, py) => {          // px/py: point in stage px that stays put
+      const nz = Math.min(MAXZ, Math.max(1, zs * f)), k = nz / zs;
+      tx = px - (px - tx) * k; ty = py - (py - ty) * k; zs = nz; apply();
+    };
+    stage.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
+      zoomAt(b.dataset.zoom === '1' ? 1.6 : 1 / 1.6, stage.clientWidth / 2, stage.clientHeight / 2);
+    }));
+    stage.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && zs === 1) return;    // plain wheel scrolls the page until you've zoomed in
+      e.preventDefault();
+      const r = stage.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    new ResizeObserver(apply).observe(stage);
+
+    const pts = new Map();
+    let downAt = null, moved = 0, pinch = null;
     cv.addEventListener('pointerdown', (e) => {
       if (!wall) return;
-      const r = cv.getBoundingClientRect();
-      fill(Math.floor((e.clientX - r.left) / r.width * W), Math.floor((e.clientY - r.top) / r.height * H));
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { downAt = [e.clientX, e.clientY]; moved = 0; }
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: zs };
+        stage.classList.add('is-zoomed');    // stop the browser from scrolling while pinching
+      }
+      if (zs > 1 || pts.size === 2) cv.setPointerCapture(e.pointerId);
     });
+    cv.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const [px, py] = pts.get(e.pointerId);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      moved += Math.hypot(e.clientX - px, e.clientY - py);
+      const r = stage.getBoundingClientRect();
+      if (pts.size === 2 && pinch) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        zoomAt((pinch.z * d / pinch.d) / zs, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+      } else if (pts.size === 1 && zs > 1) {
+        tx += e.clientX - px; ty += e.clientY - py; apply();
+      }
+    });
+    const up = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const wasPinch = !!pinch;
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (!pts.size) apply();
+      if (e.type === 'pointerup' && !wasPinch && pts.size === 0 && moved < 10 && downAt) {
+        const r = cv.getBoundingClientRect();
+        const x = Math.floor((e.clientX - r.left) / r.width * W), y = Math.floor((e.clientY - r.top) / r.height * H);
+        if (x >= 0 && y >= 0 && x < W && y < H) fill(x, y);
+      }
+      if (!pts.size) downAt = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
     const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
     const swatches = [...document.querySelectorAll('.cg-swatch')];
@@ -189,11 +252,14 @@
     const msg = document.getElementById('mazeMsg');
     const timeEl = document.getElementById('mazeTime');
     const car = new Image(); car.src = 'assets/nrk-still.webp';
-    const C = 11, R = 8;
+    // phones get a tall maze with bigger cells (7×10) instead of the wide 11×8 one
+    const narrowMQ = matchMedia('(max-width: 640px)');
+    let C = 11, R = 8;
     let walls, path, drawing = false, tip = null, t0 = 0, done = false, flash = 0;
     let geo = { s: 1, ox: 0, oy: 0 };
 
     function generate() {
+      C = narrowMQ.matches ? 7 : 11; R = narrowMQ.matches ? 10 : 8;
       // walls[y][x] = [top, right, bottom, left]
       walls = Array.from({ length: R }, () => Array.from({ length: C }, () => [1, 1, 1, 1]));
       const seen = Array.from({ length: R }, () => Array(C).fill(false));
@@ -344,6 +410,7 @@
     }
     document.getElementById('mazeNew')?.addEventListener('click', () => { generate(); cv.focus(); });
     cv.mazeWalls = () => walls;   // for automated checks
+    narrowMQ.addEventListener('change', generate);
     generate();
     new ResizeObserver(resize).observe(cv);
     requestAnimationFrame(loop);

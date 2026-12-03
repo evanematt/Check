@@ -118,9 +118,12 @@ window.HoverCard = (card) => {
   ];
   let w = 0, h = 0, flakes = [];
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const SOFT = document.createElement('canvas'); SOFT.width = SOFT.height = 32;
+  { const g = SOFT.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(240,244,255,1)'); gr.addColorStop(1, 'rgba(240,244,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
 
   function seed() {
-    const total = Math.round(Math.min(420, (w * h) / 5200));
+    const total = Math.round(Math.min(window.LOWPOWER ? 160 : 420, (w * h) / (window.LOWPOWER ? 7000 : 5200)));
     flakes = [];
     for (const L of LAYERS) {
       for (let i = 0; i < Math.round(total * L.share); i++) {
@@ -134,7 +137,7 @@ window.HoverCard = (card) => {
   }
 
   function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = window.HERO_DPR || Math.min(devicePixelRatio || 1, 2);
     w = canvas.clientWidth; h = canvas.clientHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -146,12 +149,9 @@ window.HoverCard = (card) => {
     ctx.clearRect(0, 0, w, h);
     for (const f of flakes) {
       const x = f.x + Math.sin(t * f.freq + f.phase) * f.sway;
-      if (f.r > 2.2) {   // near flakes are soft, out-of-focus
-        const g = ctx.createRadialGradient(x, f.y, 0, x, f.y, f.r * 1.8);
-        g.addColorStop(0, `rgba(240, 244, 255, ${f.a})`);
-        g.addColorStop(1, 'rgba(240, 244, 255, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, f.y, f.r * 1.8, 0, Math.PI * 2); ctx.fill();
+      if (f.r > 2.2) {   // near flakes are soft, out-of-focus (one pre-rendered sprite, no per-frame gradients)
+        const R = f.r * 1.8;
+        ctx.globalAlpha = f.a; ctx.drawImage(SOFT, x - R, f.y - R, R * 2, R * 2); ctx.globalAlpha = 1;
       } else {
         ctx.fillStyle = `rgba(240, 244, 255, ${f.a})`;
         ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
@@ -163,6 +163,7 @@ window.HoverCard = (card) => {
   function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+    if (window.heroOn?.() === false) { requestAnimationFrame(loop); return; }
     const wind = 10 + 8 * Math.sin(now / 5000);
     for (const f of flakes) {
       f.y += f.v * dt;
@@ -297,4 +298,21 @@ window.HoverCard = (card) => {
   const sync = () => hero.classList.toggle('card-open', cards.some((c) => c.classList.contains('is-open')));
   const mo = new MutationObserver(sync);
   cards.forEach((c) => mo.observe(c, { attributes: true, attributeFilter: ['class'] }));
+})();
+
+// Header: slides away while scrolling down, comes back on any scroll up (always shown near the top)
+(() => {
+  const header = document.querySelector('.site-header');
+  if (!header) return;
+  let lastY = scrollY, ticking = false;
+  const update = () => {
+    const y = scrollY, dy = y - lastY;
+    if (y < 80) header.classList.remove('is-hidden');
+    else if (dy > 6) header.classList.add('is-hidden');
+    else if (dy < -6) header.classList.remove('is-hidden');
+    if (Math.abs(dy) > 6 || y < 80) lastY = y;
+    ticking = false;
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  header.addEventListener('focusin', () => header.classList.remove('is-hidden'));
 })();

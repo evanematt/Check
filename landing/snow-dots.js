@@ -37,7 +37,7 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
     const r = { width: L.canvas.clientWidth, height: L.canvas.clientHeight };
     if (!r.width || !r.height || !L.img.naturalWidth) return;
     L.cell = innerWidth < 700 ? 5 : 7;
-    L.dpr = Math.min(devicePixelRatio || 1, 2);
+    L.dpr = window.HERO_DPR || Math.min(devicePixelRatio || 1, 2);
     L.w = r.width; L.h = r.height;
     L.cols = Math.ceil(r.width / L.cell); L.rows = Math.ceil(r.height / L.cell);
     L.canvas.width = Math.round(r.width * L.dpr); L.canvas.height = Math.round(r.height * L.dpr);
@@ -108,6 +108,7 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
 
   // physics: every displaced dot is a damped spring pulled toward its target (the cursor push, or 0)
   function step() {
+    if (window.heroOn?.() === false) { requestAnimationFrame(step); return; }
     mouse.energy *= 0.93;
     for (const L of layers) {
       if (!L.base) continue;
@@ -163,7 +164,7 @@ window.pointerXY = window.pointerXY || ((e) => [e.clientX, e.clientY]);
   let sprayDpr = 1;
   function fitSpray() {
     if (!sprayCanvas) return;
-    sprayDpr = Math.min(devicePixelRatio || 1, 2);
+    sprayDpr = window.HERO_DPR || Math.min(devicePixelRatio || 1, 2);
     sprayCanvas.width = Math.round(sprayCanvas.clientWidth * sprayDpr);
     sprayCanvas.height = Math.round(sprayCanvas.clientHeight * sprayDpr);
   }

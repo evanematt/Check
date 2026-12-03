@@ -200,3 +200,10 @@ Story image: `storyBlob()` in `games.js` draws the supplied Instagram template a
 Cards sit above everything in the hero (`.book-card` z-index 8 > `.hero-copy` 4) and are nearly opaque; while any card is open `main.js` adds `.hero.card-open`, which fades the hero headline to 12%.
 
 Patch try-on (`models3d.js`): «Приміряти» (or a click on the patch viewer) lazily loads `assets/pouch.glb` (the supplied pouch, compressed with gltf-transform: meshopt geometry + 1024 px webp textures, so GLTFLoader needs `setMeshoptDecoder`), grows it in behind the patch and flies the patch onto the velcro field (`VELCRO` = centre/front face/diameter in model units, `POUCH_SCALE` = 7). «Зняти» reverses it. The artifact copy has no binary files: it defines `window.POUCH_DATA_SRC = 'pouch-data.js'`, a script with the GLB as base64 (`window.POUCH_GLB`). The opened 3D book moves the camera in so the spread fills the card (distance computed from the canvas aspect).
+
+Header: sticker style (cream, 3px black outline, offset shadow, lime CTA, dark logo via `filter: brightness(0)`); `main.js` adds `.is-hidden` while scrolling down past 80px and removes it on scroll up / focus.
+
+Colouring game: one portrait page (`assets/coloring-page.png`, page 4 cut from the first spread, 1400×2000) inside `#colorStage`; zoom with +/− buttons, ctrl/trackpad pinch or two-finger pinch on touch, drag to pan when zoomed; a short tap fills (taps are detected on pointerup, so drags/pinches never fill). The 3D book still uses `assets/coloring-spread.png`.
+Maze: 11×8 on wide screens, 7×10 (portrait canvas) at ≤640px, regenerated when crossing the breakpoint.
+
+Performance (`perf.js`, loaded first): `heroOn()` is false when the hero is off screen or the tab is hidden — the hero loops (snow-dots, snowfall, boil, lynx gaze, WebGL book render) skip their work then. `HERO_DPR` caps canvas/WebGL resolution (1.25 on phones, 1.75 on desktop). `.lowpower` (phones/touch) turns off the per-frame title boil filter and thins the snowfall. The animated full-scene `#warp` SVG filter was removed — it was the main source of jank.

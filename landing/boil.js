@@ -157,6 +157,6 @@
 
   if (reduce) { setTimeout(() => frame(0), 1500); return; }
   // redraw every frame so the lines follow the hops; the drawing itself changes at FPS
-  const loop = (now) => { frame(Math.floor(now / (1000 / FPS)) % DRAWINGS); requestAnimationFrame(loop); };
+  const loop = (now) => { if (window.heroOn?.() !== false) frame(Math.floor(now / (1000 / FPS)) % DRAWINGS); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 })();

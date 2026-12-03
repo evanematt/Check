@@ -26,6 +26,7 @@
   function tick(now) {
     const dt = Math.min((now - prev) / 1000, 0.05);
     prev = now;
+    if (window.heroOn?.() === false) { requestAnimationFrame(tick); return; }
     const t = now / 1000;
     const r = lynx.getBoundingClientRect();
     const hx = r.left + r.width * 0.55, hy = r.top + r.height * 0.16;   // the lynx's eyes
@@ -174,7 +175,7 @@
 
   /* ───────── Heat-haze distortion over the scene ───────── */
   const warp = document.getElementById('warpNoise');
-  if (warp && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (false && warp) {   // disabled: an animated full-scene SVG filter was the main cause of jank
     let lastWarp = 0;
     const drift = (now) => {
       if (now - lastWarp > 50) {   // ~20 fps is plenty for a slow shimmer

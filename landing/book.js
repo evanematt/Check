@@ -27,7 +27,7 @@ const SNOW_Y = 0.02;         // anything of the book below this is clipped — i
 
 /* ───────── Renderer / scene ───────── */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setPixelRatio(window.HERO_DPR || Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = false;   // the drift is painted flat; volume comes from the lights and baked shading
@@ -367,7 +367,7 @@ function tick(now) {
   garlandLight.intensity = 0.85 + 0.2 * Math.sin(now / 230) * Math.sin(now / 410);
 
   stepPuff(dt);
-  renderer.render(scene, camera);
+  if (window.heroOn?.() !== false) renderer.render(scene, camera);
 
   if (bookMeshes.length) {
     positionHit();
