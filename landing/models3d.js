@@ -1,6 +1,8 @@
 // Small 3D viewers in the set cards: the colouring book (opens to its first spread) and the patch.
 // Drag to turn them; they idle-rotate slowly. Rendered only while on screen.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new THREE.TextureLoader();
@@ -72,6 +74,29 @@ function buildPatch() {
   return g;
 }
 
+// The pouch the patch is tried on (assets/pouch.glb, meshopt + webp). Loaded only on the first «Приміряти».
+// The artifact build has no binary files: it sets window.POUCH_DATA_SRC to a script that defines window.POUCH_GLB (base64).
+const POUCH_SCALE = 7;                                   // model is 0.31 m wide → ~2.2 units
+const VELCRO = { x: 0, y: -0.0085, z: 0.0645, d: 0.092 }; // centre / front face / patch diameter on the velcro field (model units)
+let pouchPromise = null;
+function loadPouch() {
+  if (pouchPromise) return pouchPromise;
+  pouchPromise = (async () => {
+    let buf;
+    if (window.POUCH_DATA_SRC) {
+      if (!window.POUCH_GLB) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = window.POUCH_DATA_SRC; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+      buf = Uint8Array.from(atob(window.POUCH_GLB.split(',')[1]), (c) => c.charCodeAt(0)).buffer;
+    } else {
+      buf = await (await fetch('assets/pouch.glb')).arrayBuffer();
+    }
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
+    const g = new THREE.Group(); g.add(gltf.scene); g.scale.setScalar(POUCH_SCALE);
+    return g;
+  })();
+  return pouchPromise;
+}
+
 function viewer(el) {
   const canvas = el.querySelector('canvas');
   let renderer;
@@ -100,11 +125,18 @@ function viewer(el) {
   size();
 
   const toggle = el.querySelector('.rb-3d-toggle');
-  toggle?.addEventListener('click', () => {
+  let pouch = null, loading = false;
+  toggle?.addEventListener('click', async () => {
+    if (!isBook && !pouch) {                    // first «Приміряти»: fetch the pouch, then stick the patch on
+      if (loading) return;
+      loading = true; toggle.textContent = 'Завантажую…';
+      try { pouch = await loadPouch(); } catch (e) { loading = false; toggle.textContent = 'Приміряти'; return; }
+      pouch.scale.setScalar(0.001); pivot.add(pouch); loading = false;
+    }
     openTarget = openTarget ? 0 : 1;
-    toggle.textContent = openTarget ? 'Закрити' : 'Відкрити';
+    toggle.textContent = isBook ? (openTarget ? 'Закрити' : 'Відкрити') : (openTarget ? 'Зняти' : 'Приміряти');
     toggle.setAttribute('aria-pressed', String(!!openTarget));
-    if (openTarget) { yaw = 0; pitch = -0.08; vyaw = 0; idle = 0; }
+    if (openTarget) { yaw = isBook ? 0 : -0.45; pitch = -0.08; vyaw = 0; idle = 0; }
   });
 
   el.addEventListener('pointerdown', (e) => {
@@ -121,7 +153,7 @@ function viewer(el) {
   let downX = 0, downY = 0;
   const up = (e) => {
     const wasDrag = Math.hypot(e.clientX - downX, e.clientY - downY) > 6;
-    if (dragging && !wasDrag && isBook && e.type === 'pointerup') toggle?.click();
+    if (dragging && !wasDrag && e.type === 'pointerup') toggle?.click();   // a click opens the book / tries the patch on
     dragging = false;
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -131,15 +163,29 @@ function viewer(el) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; idle += dt;
     if (!dragging) {
       yaw += vyaw; vyaw *= 0.92;
-      if (!reduce && idle > 1.5 && !openTarget) yaw += dt * 0.5;       // slow idle spin
+      if (!reduce && idle > 1.5 && (!openTarget || !isBook)) yaw += dt * (openTarget ? 0.25 : 0.5);   // slow idle spin
     }
     open += (openTarget - open) * Math.min(1, dt * 5);
     if (isBook) {
       obj.userData.hinge.rotation.y = -Math.PI * 0.97 * open;           // cover swings open to the left
       obj.position.x = -obj.userData.W / 2 + (obj.userData.W / 2) * open;
-      camera.position.set(0, 0, 3.3 + 1.5 * open);
+      // open: come close enough that the spread fills the card
+      const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const dOpen = Math.max(1.5 / (2 * tan), 2.12 / (2 * tan * camera.aspect)) + 0.1;
+      camera.position.set(0, 0, 3.3 + (dOpen - 3.3) * open);
     } else {
-      camera.position.set(0, 0, 2.6);
+      // try-on: the pouch grows in behind, the patch flies onto its velcro field and presses in
+      const k = open * open * (3 - 2 * open);                           // smoothstep
+      if (pouch) {
+        const ps = POUCH_SCALE * Math.min(1, Math.max(0.001, open * 1.6));
+        pouch.scale.setScalar(ps); pouch.visible = open > 0.01;
+      }
+      const tx = VELCRO.x * POUCH_SCALE, ty = VELCRO.y * POUCH_SCALE, tz = VELCRO.z * POUCH_SCALE + 0.03 * 0.55;
+      const press = open > 0.85 && open < 0.995 ? 1 - Math.sin((open - 0.85) / 0.145 * Math.PI) * 0.12 : 1;   // squash as it sticks
+      const sc = 1 + (VELCRO.d * POUCH_SCALE / (2 * 0.62) - 1) * k;
+      obj.position.set(tx * k, ty * k, tz * k + Math.sin(k * Math.PI) * 0.6);
+      obj.scale.set(sc, sc, sc * press);
+      camera.position.set(0, 0, 2.6 + 1.9 * k);
     }
     camera.lookAt(0, 0, 0);
     pivot.rotation.set(pitch, yaw, 0);

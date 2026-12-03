@@ -1006,11 +1006,10 @@ html { cursor: url("assets/cursor-pencil-yellow.png") 1 54, auto; }
 .rb-order-wrap { display: grid; grid-template-columns: 1fr minmax(320px, 520px); gap: 48px; align-items: start; }
 .rb-order-text p { font-size: 17px; line-height: 1.55; max-width: 46ch; margin: 22px 0 16px; }
 .rb-steps { margin: 0 0 24px; padding-left: 1.3em; line-height: 1.6; color: #ddd; }
-.rb-order-cover { width: min(240px, 50%); height: auto; rotate: -5deg; box-shadow: 8px 10px 0 #111, 0 0 0 3px #111; }
 .rb-form { position: relative; background: #fff; color: var(--rb-ink); padding: 28px; border-radius: 18px; box-shadow: 0 0 0 4px #111, 8px 9px 0 4px var(--sens-lime); }
 .rb-order-card-name { margin: 0 0 14px; font-weight: 600; font-size: 17px; line-height: 1.4; }
 .rb-form-sum { margin: 0 0 20px; font-size: 15px; }
 .rb-form-sum b { font-family: var(--title); font-weight: 400; font-size: 44px; }
-@media (max-width: 860px) { .rb-order-wrap { grid-template-columns: 1fr; } .rb-order-cover { display: none; } }
+@media (max-width: 860px) { .rb-order-wrap { grid-template-columns: 1fr; } }
 .rb-banner .rb-label { opacity: 0.8; }
 .rb-banner .rb-label { opacity: 1; color: #fff; }
