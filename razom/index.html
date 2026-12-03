@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дивимось разом</title>
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="разом">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050505;--card:#141414;--card2:#1d1d1d;--ink:#fff;--mute:#8a8a8a;--line:#2a2a2a;--me:#ff4fb3;--fr:#c6ff3d;--both:linear-gradient(135deg,#ff4fb3 0%,#ff9d5c 50%,#c6ff3d 100%)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg) radial-gradient(#ffffff1c 1px,transparent 1.2px) 0 0/18px 18px;color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-weight:700;margin:4px 0 18px;margin-left:-.04em}
+.kicker{font-size:17px;font-weight:500;opacity:.9}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* login */
+.card{background:var(--card);border:1px solid var(--line);border-radius:30px;padding:20px}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:14px;color:var(--mute);margin:0 0 6px 6px}
+.field input{width:100%;font:500 16px "Inter Tight",sans-serif;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:14px 16px;outline:none}
+.go{width:100%;height:54px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:17px;margin-top:6px}
+.go:disabled{opacity:.5}
+.err{color:#ff7a7a;font-size:14px;min-height:20px;margin:10px 6px 0}
+.install{margin-top:14px}
+.install h2{font-size:24px;letter-spacing:-.04em;margin:0 0 4px}
+.install p.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.tabs{display:flex;gap:6px;background:var(--card2);border-radius:999px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;height:40px;border-radius:999px;font-weight:600;font-size:15px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:#fff;color:#000}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;counter-increment:s;font-size:15px}
+.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:10px;background:var(--both);color:#000;font-weight:700;display:grid;place-items:center}
+.steps b{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ЕКРАН ВХОДУ -->
+<section id="login" hidden>
+  <div class="kicker">Наш серіальний</div>
+  <h1>разом</h1>
+  <form class="card" id="lf" autocomplete="on">
+    <label class="field"><span>Email</span><input id="em" type="email" autocomplete="username" required inputmode="email"></label>
+    <label class="field"><span>Пароль</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="go" id="gob" type="submit">Увійти</button>
+    <p class="err" id="lerr" role="alert"></p>
+  </form>
+
+  <div class="card install" id="inst">
+    <h2>Додай на головний екран</h2>
+    <p class="sub">Тоді «разом» відкриватиметься як звичайна апка, на весь екран.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tI" aria-selected="true">iPhone</button>
+      <button role="tab" id="tA" aria-selected="false">Android</button>
+    </div>
+    <ol class="steps" id="sI">
+      <li><span>Відкрий цей сайт у <b>Safari</b> (не в Chrome чи Instagram).</span></li>
+      <li><span>Натисни <b>«Поділитися»</b>: квадрат зі стрілкою вгору внизу екрана.</span></li>
+      <li><span>Прогорни вниз і вибери <b>«На початковий екран»</b>.</span></li>
+      <li><span>Натисни <b>«Додати»</b> і відкривай апку з іконки.</span></li>
+    </ol>
+    <ol class="steps" id="sA" hidden>
+      <li><span>Відкрий цей сайт у <b>Chrome</b>.</span></li>
+      <li><span>Натисни <b>⋮</b> у правому верхньому куті.</span></li>
+      <li><span>Вибери <b>«Додати на головний екран»</b> або <b>«Встановити застосунок»</b>.</span></li>
+      <li><span>Підтверди і відкривай апку з іконки.</span></li>
+    </ol>
+  </div>
+</section>
+
+<p id="boot" style="color:var(--mute);text-align:center;margin-top:40vh">Завантаження…</p>
+
+<!-- АПКА -->
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.avs{display:flex;align-items:center;gap:10px}
+.out{font-size:14px;color:var(--mute);padding:10px 4px;min-height:44px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#000;border:2px solid var(--bg)}
+.av+.av{margin-left:-20px}
+.av.me{background:var(--me)}.av.fr{background:var(--fr)}.av.empty{background:var(--card2);color:var(--mute)}
+.show{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 8px 8px 16px;margin-bottom:12px}
+.show input{flex:1;font:600 18px "Inter Tight",sans-serif;background:none;border:0;color:var(--ink);padding:8px 0;outline:none}
+.show input::placeholder{color:var(--mute)}
+.ep{display:flex;align-items:center;gap:2px;background:var(--card2);border-radius:999px;padding:3px}
+.ep button{width:36px;height:36px;border-radius:50%;font-size:20px;font-weight:500}
+.ep span{font-size:14px;font-weight:600;white-space:nowrap;padding:0 4px}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.pill{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 15px;font-size:14px;font-weight:500;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%}
+.pill sup{font-size:10px;color:var(--mute);margin-left:-4px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:34px;padding:18px 14px 14px;box-shadow:0 30px 60px -30px #ff4fb355}
+.calh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 12px}
+.calh b{font-size:28px;letter-spacing:-.04em;font-weight:700}
+.calh small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:20px}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd div{text-align:center;font-size:13px;color:var(--mute);padding-bottom:6px}
+.d{position:relative;aspect-ratio:1/1.12;border-radius:16px;background:var(--card2);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:7px 8px;font-weight:600;font-size:16px;transition:transform .15s}
+.d:active{transform:scale(.92)}
+.d.blank{visibility:hidden}
+.d.past{opacity:.32}
+.d.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.d .ds{display:flex;gap:3px}
+.d .ds i{width:8px;height:8px;border-radius:50%}
+.d.me{background:var(--me);color:#000}
+.d.fr .ds i.f{background:var(--fr)}
+.d.me .ds i.m{background:#000}
+.d.both{background:var(--both);color:#000}
+.d.both .ds{display:none}
+.d.both::after{content:"разом";font-size:10px;font-weight:700;position:absolute;left:8px;bottom:6px}
+@media(max-width:380px){.d{border-radius:12px;padding:5px 6px;font-size:14px}.d.both::after{font-size:8.5px;left:6px}}
+.hint{text-align:center;color:var(--mute);font-size:13px;margin:12px 0 0}
+.nextt{display:flex;align-items:baseline;justify-content:space-between;margin:28px 4px 12px}
+.nextt h2{font-size:24px;letter-spacing:-.04em;margin:0}
+.nextt span{color:var(--mute);font-size:14px}
+.list{display:grid;gap:10px}
+.m{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 16px 10px 10px}
+.m .tile{width:58px;height:58px;border-radius:18px;background:var(--both);color:#000;display:grid;place-items:center;font-size:26px;font-weight:700;letter-spacing:-.05em;flex:none}
+.m b{display:block;font-size:17px;letter-spacing:-.02em}
+.m small{color:var(--mute);font-size:14px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:24px;padding:22px;color:var(--mute);text-align:center}
+.status{margin:22px 4px 0;font-size:13px;color:var(--mute);text-align:center}
+.big{font-size:clamp(36px,11vw,56px);line-height:.95;letter-spacing:-.055em;font-weight:700;margin:34px 0 0}
+</style>
+<section id="app" hidden>
+  <header class="top">
+    <div class="kicker">Наш серіальний</div>
+    <div class="avs"><button class="out" id="logout">Вийти</button><div style="display:flex" id="avs"></div></div>
+  </header>
+  <h1>разом</h1>
+  <div class="show">
+    <input id="title" maxlength="60" placeholder="Назва серіалу" aria-label="Назва серіалу">
+    <div class="ep" aria-label="Серія">
+      <button id="epm" aria-label="Попередня серія">−</button>
+      <span id="ep">серія 1</span>
+      <button id="epp" aria-label="Наступна серія">+</button>
+    </div>
+  </div>
+  <div class="pills">
+    <div class="pill"><span class="dot" style="background:var(--me)"></span>Ти<sup id="cMe">0</sup></div>
+    <div class="pill"><span class="dot" style="background:var(--fr)"></span><span id="pFr">Подруга</span><sup id="cFr">0</sup></div>
+    <div class="pill"><span class="dot" style="background:var(--both)"></span>Разом<sup id="cBoth">0</sup></div>
+  </div>
+  <section class="cal" aria-label="Календар">
+    <div class="calh">
+      <div><b id="mon"></b><small id="yr"></small></div>
+      <div class="nav"><button id="prev" aria-label="Попередній місяць">‹</button><button id="next" aria-label="Наступний місяць">›</button></div>
+    </div>
+    <div class="wd"><div>пн</div><div>вт</div><div>ср</div><div>чт</div><div>пт</div><div>сб</div><div>нд</div></div>
+    <div class="grid" id="grid"></div>
+    <p class="hint">Тапни день, коли можеш дивитись. Тапни ще раз, щоб зняти.</p>
+  </section>
+  <div class="nextt"><h2>Спільні вечори</h2><span id="nCount"></span></div>
+  <div class="list" id="list"></div>
+  <p class="big" id="big"></p>
+  <p class="status" id="status"></p>
+</section>
+
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const MONTHS=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const MONTHS_G=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const WD=['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
+const $=id=>document.getElementById(id);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const okDay=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x);
+let todayK=key(new Date());
+let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
+let me=null,myName='',mine=new Set(),others={},meta={title:'',ep:1};
+let writing=false,dirty=false,chan=null;
+
+// --- інструкція встановлення
+const isAndroid=/android/i.test(navigator.userAgent);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function tab(a){$('tI').setAttribute('aria-selected',!a);$('tA').setAttribute('aria-selected',a);$('sI').hidden=a;$('sA').hidden=!a}
+$('tI').onclick=()=>tab(false);$('tA').onclick=()=>tab(true);tab(isAndroid);
+if(standalone)$('inst').hidden=true;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+const C=window.RAZOM_CONFIG||{};
+if(!window.supabase||!C.SUPABASE_URL||C.SUPABASE_URL.startsWith('PASTE')){
+  $('boot').textContent='Сайт ще не підключено до бази. Заповни config.js.';
+  throw new Error('no config');
+}
+const sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+
+// --- вхід
+$('lf').addEventListener('submit',async e=>{
+  e.preventDefault();$('lerr').textContent='';$('gob').disabled=true;$('gob').textContent='Входжу…';
+  const {error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+  $('gob').disabled=false;$('gob').textContent='Увійти';
+  if(error)$('lerr').textContent=/invalid/i.test(error.message)?'Неправильний email або пароль.':'Не вдалось увійти. Перевір інтернет.';
+});
+$('logout').onclick=()=>sb.auth.signOut();
+
+sb.auth.onAuthStateChange((ev,session)=>{
+  $('boot').hidden=true;
+  if(session&&session.user){
+    if(me===session.user.id)return;
+    me=session.user.id;myName=(session.user.email||'').split('@')[0];
+    $('login').hidden=true;$('app').hidden=false;start();
+  } else {
+    me=null;mine=new Set();others={};if(chan){sb.removeChannel(chan);chan=null}
+    $('app').hidden=true;$('login').hidden=false;
+  }
+});
+
+// --- дані
+async function loadAll(){
+  const [m,s]=await Promise.all([sb.from('marks').select('user_id,name,days'),sb.from('show').select('title,ep').eq('id',1).maybeSingle()]);
+  if(m.error){$('status').textContent='Не вдалось завантажити дні.';return}
+  others={};
+  for(const r of m.data){
+    const days=new Set((r.days||[]).filter(okDay));
+    if(r.user_id===me){if(!writing&&!dirty)mine=days}else others[r.user_id]={name:r.name||'',days};
+  }
+  if(s.data){meta.title=s.data.title||'';meta.ep=Math.max(1,s.data.ep|0)}
+  $('status').textContent=Object.keys(others).length?'Синхронізовано':'Подруга ще не відмітила жодного дня.';
+  render();
+}
+function start(){
+  render();loadAll();
+  chan=sb.channel('razom')
+    .on('postgres_changes',{event:'*',schema:'public',table:'marks'},()=>loadAll())
+    .on('postgres_changes',{event:'*',schema:'public',table:'show'},()=>loadAll())
+    .subscribe();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){todayK=key(new Date());loadAll()}});
+
+async function saveMine(){
+  if(writing){dirty=true;return}
+  writing=true;
+  const {error}=await sb.from('marks').upsert({user_id:me,name:myName,days:[...mine].sort(),updated_at:new Date().toISOString()});
+  $('status').textContent=error?'Не вдалось зберегти. Перевір інтернет.':'Збережено · подруга бачить твої дні';
+  writing=false;
+  if(dirty){dirty=false;saveMine()}
+}
+let metaT=null;
+function saveMeta(){
+  clearTimeout(metaT);
+  metaT=setTimeout(async()=>{const {error}=await sb.from('show').update({title:meta.title,ep:meta.ep}).eq('id',1);if(error)$('status').textContent='Не вдалось зберегти назву.'},500);
+}
+
+// --- рендер
+const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
+const friendName=()=>{const f=Object.values(others)[0];return f&&f.name?f.name:''};
+function render(){
+  const fr=friendDays();
+  $('mon').textContent=MONTHS[view.getMonth()];$('yr').textContent=view.getFullYear();
+  const first=(view.getDay()+6)%7,days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  let h='';
+  for(let i=0;i<first;i++)h+='<div class="d blank"></div>';
+  for(let i=1;i<=days;i++){
+    const k=key(new Date(view.getFullYear(),view.getMonth(),i)),a=mine.has(k),b=fr.has(k);
+    const cls=['d',a&&b?'both':a?'me':'',b?'fr':'',k<todayK?'past':'',k===todayK?'today':''].join(' ');
+    const lbl=i+' '+MONTHS_G[view.getMonth()]+(a&&b?', можете обидві':a?', ти можеш':b?', подруга може':'');
+    h+=`<button class="${cls}" data-k="${k}" aria-pressed="${a}" aria-label="${lbl}">${i}<span class="ds">${a?'<i class="m"></i>':''}${b?'<i class="f"></i>':''}</span></button>`;
+  }
+  $('grid').innerHTML=h;
+  const upcoming=[...mine].filter(k=>fr.has(k)&&k>=todayK).sort();
+  $('cMe').textContent=[...mine].filter(k=>k>=todayK).length;
+  $('cFr').textContent=[...fr].filter(k=>k>=todayK).length;
+  $('cBoth').textContent=upcoming.length;
+  $('nCount').textContent=upcoming.length?upcoming.length+' попереду':'';
+  const L=$('list');L.innerHTML='';
+  if(!upcoming.length){
+    const e=document.createElement('div');e.className='empty';
+    e.textContent=fr.size?'Поки жодного спільного дня. Лаймові крапки — це дні подруги.':'Відміть свої дні. Коли подруга відмітить свої, тут зʼявляться спільні вечори.';
+    L.append(e);
+  } else upcoming.slice(0,6).forEach((k,i)=>{
+    const d=parse(k),m=document.createElement('div');m.className='m';
+    const t=document.createElement('div');t.className='tile';t.textContent=d.getDate();
+    const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
+    b.textContent=(k===todayK?'Сьогодні · ':'')+WD[d.getDay()];
+    s.textContent=d.getDate()+' '+MONTHS_G[d.getMonth()]+' · серія '+(meta.ep+i);
+    tx.append(b,s);m.append(t,tx);L.append(m);
+  });
+  $('big').textContent=upcoming.length?(upcoming[0]===todayK?'Сьогодні дивимось.':'Наступний раз: '+parse(upcoming[0]).getDate()+' '+MONTHS_G[parse(upcoming[0]).getMonth()]+'.'):'';
+  if(document.activeElement!==$('title'))$('title').value=meta.title;
+  $('ep').textContent='серія '+meta.ep;
+  const fn=friendName();$('pFr').textContent=fn||'Подруга';
+  const A=$('avs');A.innerHTML='';
+  const a1=document.createElement('div');a1.className='av me';a1.textContent=(myName||'Я').charAt(0).toUpperCase();
+  const a2=document.createElement('div');a2.className='av '+(fn?'fr':'empty');a2.textContent=fn?fn.charAt(0).toUpperCase():'?';
+  A.append(a1,a2);
+}
+
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('.d[data-k]');if(!b)return;
+  const k=b.dataset.k;mine.has(k)?mine.delete(k):mine.add(k);render();saveMine();
+});
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+$('title').addEventListener('input',e=>{meta.title=e.target.value;saveMeta()});
+$('epm').onclick=()=>{meta.ep=Math.max(1,meta.ep-1);render();saveMeta()};
+$('epp').onclick=()=>{meta.ep++;render();saveMeta()};
+}
+</script>
+</body>
+</html>
