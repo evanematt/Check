@@ -27,16 +27,16 @@
         <img src="assets/logos-roboneers-sens.png" alt="Roboneers × СЕНС" width="387" height="33" />
       </a>
       <ul class="site-links">
-        <li><a href="#about">Про проєкт</a></li>
-        <li><a href="#book">Розмальовка</a></li>
-        <li><a href="#help">Як допомогти</a></li>
-        <li><a href="#where">Де купити</a></li>
+        <li><a href="#about">Про розмальовку</a></li>
+        <li><a href="#help">Кому допомагаємо</a></li>
+        <li><a href="#book">Що всередині</a></li>
+        <li><a href="#order">Як замовити</a></li>
       </ul>
       <div class="pencil-pick" role="group" aria-label="Олівець: жовтий малює вогники, синій — сніг">
         <button class="pencil-dot" data-pencil="yellow" style="--c:#FFC72E" aria-pressed="true" aria-label="Жовтий олівець — вогники"></button>
         <button class="pencil-dot" data-pencil="blue" style="--c:#5E69FF" aria-pressed="false" aria-label="Синій олівець — сніг"></button>
       </div>
-      <a class="site-cta" href="#buy">Купити</a>
+      <a class="site-cta" href="#order">Замовити</a>
     </nav>
   </header>
 
@@ -118,13 +118,12 @@
 
       <!-- headline over the empty sky (outside .scene, so it isn't distorted) -->
       <div class="hero-copy">
-        <p class="hero-kicker">Roboneers × Сенс · благодійна розмальовка</p>
-        <h1 class="hero-title">Намалюй мені <span>рись!</span></h1>
-        <p class="hero-lede">Справжня історія про те, як наземний робот «Рись+» вивіз трьох поранених. Розмальовка йде в комплекті з нашивкою — купуй і допомагай евакуаційному взводу.</p>
+        <p class="hero-kicker">Благодійна розмальовка про історію евакуації</p>
+        <h1 class="hero-title">Намалюй мені <span>Рись</span></h1>
+        <p class="hero-lede">Справжня історія про те, як наземний робот «Рись+» вивіз трьох поранених військових. Донать — і отримуй розмальовку з нашивкою, а кошти підуть на НРК для медичної служби «Ульф».</p>
         <div class="hero-actions">
-          <a class="hero-btn hero-btn--buy" href="#buy">Купити комплект</a>
-          <a class="hero-btn hero-btn--try" href="#gamesTitle">Спробувати онлайн</a>
-          <a class="hero-btn hero-btn--donate" href="#help">Задонатити</a>
+          <a class="hero-btn hero-btn--buy" href="#order">Замовити розмальовку</a>
+          <span class="hero-price">донат <b>500 грн</b></span>
         </div>
       </div>
 
@@ -137,10 +136,10 @@
         <h2 class="book-card-title" id="bookCardTitle">
           <img src="assets/book-card-title.svg" alt="Розмальовка «Намалюй мені рись»" width="688" height="162" />
         </h2>
-        <p class="book-card-text">Історія про те, як наземний робот «Рись+» вивіз із-під обстрілу трьох поранених українських військових. Кошти з кожного примірника йдуть евакуаційному взводу медичної роти 59 ОШБр БпС.</p>
+        <p class="book-card-text">Історія про те, як наземний робот «Рись+» вивіз із-під обстрілу трьох поранених українських військових. Донати з кожного примірника йдуть на наземний робот для медичної служби «Ульф».</p>
         <div class="book-card-actions">
           <a class="book-card-btn book-card-btn--ghost" href="#book">Детальніше</a>
-          <a class="book-card-btn book-card-btn--solid" href="#buy">Купити</a>
+          <a class="book-card-btn book-card-btn--solid" href="#order">Замовити</a>
         </div>
       </aside>
 
@@ -150,7 +149,7 @@
         <p class="book-card-text">Наземний роботизований комплекс Roboneers. Саме такий робот у реальній історії вивіз із-під обстрілу трьох поранених військових. Про це й розповідає розмальовка.</p>
         <div class="book-card-actions">
           <a class="book-card-btn book-card-btn--ghost" href="#about">Детальніше</a>
-          <a class="book-card-btn book-card-btn--solid" href="#buy">Купити</a>
+          <a class="book-card-btn book-card-btn--solid" href="#order">Замовити</a>
         </div>
       </aside>
 
@@ -159,8 +158,8 @@
         <p class="book-card-text">Вишита нашивка Roboneers × СЕНС: рись їде в кузові наземного робота. На звороті липучка.</p>
         <p class="book-card-text">Іде в комплекті з розмальовкою.</p>
         <div class="book-card-actions">
-          <a class="book-card-btn book-card-btn--ghost" href="#help">Детальніше</a>
-          <a class="book-card-btn book-card-btn--solid" href="#buy">Купити</a>
+          <a class="book-card-btn book-card-btn--ghost" href="#book">Детальніше</a>
+          <a class="book-card-btn book-card-btn--solid" href="#order">Замовити</a>
         </div>
       </aside>
     </section>
@@ -172,9 +171,13 @@
     <section class="rb-section rb-dark" id="about" aria-labelledby="aboutTitle">
       <div class="rb-wrap">
         <header class="rb-head">
-          <h2 class="rb-title sens-sticker" id="aboutTitle">Історія, яка сталася насправді</h2>
-          <span class="rb-count">три розділи</span>
+          <h2 class="rb-title sens-sticker" id="aboutTitle">Це більше, ніж просто розмальовка</h2>
+          <span class="rb-count">для дітей 8–12 років</span>
         </header>
+        <div class="rb-intro">
+          <p>«Намалюй мені Рись» — благодійна розмальовка для дітей віком 8–12 років. Вона розповідає історію порятунку трьох українських військових за допомогою наземного роботизованого комплексу «Рись+».</p>
+          <p>Це історія про взаємодопомогу, турботу та технології, які допомагають рятувати життя.</p>
+        </div>
         <div class="rb-tabs" role="tablist" aria-label="Історія розмальовки">
           <button class="rb-tab is-active" role="tab" id="tab1" aria-controls="pane1" aria-selected="true"><span>1</span>Порятунок</button>
           <button class="rb-tab" role="tab" id="tab2" aria-controls="pane2" aria-selected="false" tabindex="-1"><span>2</span>Хто розповів</button>
@@ -200,7 +203,7 @@
           </article>
           <article class="rb-pane" role="tabpanel" id="pane3" aria-labelledby="tab3" hidden>
             <div class="rb-pane-text">
-              <p class="rb-kicker">Для дітей і дорослих</p>
+              <p class="rb-kicker">Для дітей 8–12 років</p>
               <h3>Розфарбовуєш — і дізнаєшся, як рятують своїх</h3>
               <p>Книжка знайомить читачів із роботою військових, які організовують евакуацію та використовують сучасні технології, щоб рятувати життя побратимів. Текст — Аліна Шаповал, ілюстрації — Анастасія Рудик.</p>
             </div>
@@ -210,13 +213,34 @@
       </div>
     </section>
 
+    <!-- blue banner, like the site's "ATTENTION!" block -->
+    <section class="rb-banner sens-banner" id="help" aria-labelledby="helpTitle">
+      <div class="rb-wrap rb-banner-inner">
+        <div>
+          <p class="rb-label">Кому допомагаємо</p>
+          <h2 class="rb-banner-title" id="helpTitle"><i></i><i></i><span>Кожна розмальовка наближає Рись до фронту</span><i></i><i></i></h2>
+          <p>Усі донати з продажу розмальовки спрямовуються на придбання наземного роботизованого комплексу для медичної служби «Ульф».</p>
+          <p>НРК допоможе військовим медикам евакуювати поранених із небезпечних ділянок, зменшуючи ризик для життя особового складу.</p>
+          <a class="rb-btn-ghost" href="#order">Замовити розмальовку</a>
+        </div>
+        <img class="rb-banner-patch" src="assets/patch-front.webp" alt="" width="720" height="720" loading="lazy" />
+      </div>
+    </section>
+
     <!-- Що можна придбати: product cards with a title tab, hairline rows and a blue order bar -->
     <section class="rb-section rb-dark" id="book" aria-labelledby="shopTitle">
       <div class="rb-wrap" id="buy">
         <header class="rb-head">
-          <h2 class="rb-title sens-sticker sens-lime" id="shopTitle">Що в комплекті</h2>
+          <h2 class="rb-title sens-sticker sens-lime" id="shopTitle">Що чекає на тебе всередині?</h2>
           <span class="rb-count">розмальовка + нашивка</span>
         </header>
+        <ul class="rb-inside">
+          <li><b>16</b>сторінок для творчості</li>
+          <li><b>А4</b>зручний формат</li>
+          <li><b>1</b>ілюстрована історія про порятунок українських військових</li>
+          <li><b>«Рись+»</b>знайомство з наземним роботизованим комплексом</li>
+          <li><b>+</b>не лише розфарбовуєш, а й дізнаєшся про важливу роботу військових і медиків</li>
+        </ul>
         <div class="rb-cards">
           <span class="rb-plus" aria-hidden="true">+</span>
           <article class="rb-card">
@@ -232,7 +256,8 @@
               <div><dt>Авторка тексту</dt><dd>Аліна Шаповал</dd></div>
               <div><dt>Ілюстрації та дизайн</dt><dd>Анастасія Рудик</dd></div>
               <div><dt>Тираж</dt><dd>3000 примірників</dd></div>
-              <div><dt>Сторінок</dt><dd class="tbd">00</dd></div>
+              <div><dt>Сторінок</dt><dd>16, формат А4</dd></div>
+              <div><dt>Вік</dt><dd>8–12 років</dd></div>
             </dl>
           </article>
           <article class="rb-card">
@@ -254,11 +279,11 @@
         <!-- one order for the set -->
         <div class="rb-set">
           <div class="rb-set-info">
-            <p class="rb-label">Комплект</p>
+            <p class="rb-label">Комплект за донат</p>
             <p class="rb-set-name">Розмальовка «Намалюй мені рись» + нашивка «Є сенс у тому, щоб вивозити»</p>
           </div>
-          <p class="rb-set-price"><span class="tbd">000</span> ₴</p>
-          <a class="rb-order rb-set-order" href="#"><span>Замовити комплект</span><i aria-hidden="true">→</i></a>
+          <p class="rb-set-price">500 ₴</p>
+          <a class="rb-order rb-set-order" href="#order"><span>Замовити комплект</span><i aria-hidden="true">→</i></a>
         </div>
 
         <!-- ───────── three mini-games ───────── -->
@@ -339,7 +364,7 @@
         <div class="rb-note">
           <div>
             <p class="rb-label">Куди йдуть кошти</p>
-            <p>Видання — благодійний проєкт на підтримку першого евакуаційного взводу безпілотних наземних систем медичної роти <a href="#help">59 ОШБр БпС</a>. Саме такі роботи, як «Рись+», вивозять поранених там, куди небезпечно заходити людям.</p>
+            <p>Усі донати з продажу розмальовки йдуть на придбання наземного роботизованого комплексу для <a href="#help">медичної служби «Ульф»</a>. Донати збирає БФ «Вовки Да Вінчі».</p>
           </div>
           <div>
             <p class="rb-label">Хто створив</p>
@@ -349,15 +374,26 @@
       </div>
     </section>
 
-    <!-- blue banner, like the site's "ATTENTION!" block -->
-    <section class="rb-banner sens-banner" id="help" aria-labelledby="helpTitle">
-      <div class="rb-wrap rb-banner-inner">
-        <div>
-          <h2 class="rb-banner-title" id="helpTitle"><i></i><i></i><span>Є сенс вивозити!</span><i></i><i></i></h2>
-          <p>Купи розмальовку собі чи в подарунок і розкажи про неї друзям. Кожен примірник допомагає евакуаційному взводу, що рятує поранених за допомогою наземних роботів.</p>
-          <a class="rb-btn-ghost" href="#buy">Підтримати</a>
+    <!-- how to order: every main CTA leads here -->
+    <section class="rb-section rb-dark rb-order-section" id="order" aria-labelledby="orderTitle">
+      <div class="rb-wrap rb-order-wrap">
+        <div class="rb-order-text">
+          <h2 class="rb-title sens-sticker sens-lime" id="orderTitle">Твоя Рись уже чекає!</h2>
+          <p>Обирай розмальовку, залишай контактні дані та роби донат 500 грн. Ми подбаємо про те, щоб вона потрапила до тебе.</p>
+          <ol class="rb-steps">
+            <li>Залиш заявку.</li>
+            <li>Ми зв'яжемося з тобою і надішлемо посилання на банку monobank БФ «Вовки Да Вінчі».</li>
+            <li>Після донату надішлемо розмальовку з нашивкою.</li>
+          </ol>
+          <img class="rb-order-cover" src="assets/book-cover-front.webp" alt="" width="800" height="1142" loading="lazy" />
         </div>
-        <img class="rb-banner-patch" src="assets/patch-front.webp" alt="" width="720" height="720" loading="lazy" />
+        <div class="rb-form rb-order-card">
+          <p class="rb-label">Комплект за донат</p>
+          <p class="rb-order-card-name">Розмальовка «Намалюй мені Рись» + нашивка «Є&nbsp;сенс у&nbsp;тому, щоб вивозити»</p>
+          <p class="rb-form-sum">Донат: <b>500</b> грн</p>
+          <!-- TODO: link to the order (form / monobank jar of БФ «Вовки Да Вінчі») -->
+          <a class="rb-order" href="#" data-todo="order-link"><span>Замовити розмальовку</span><i aria-hidden="true">→</i></a>
+        </div>
       </div>
     </section>
 
@@ -370,7 +406,7 @@
         <div class="rb-list">
           <details>
             <summary><span>Куди йдуть кошти?<small>благодійність</small></span><i aria-hidden="true">→</i></summary>
-            <p>На підтримку першого евакуаційного взводу безпілотних наземних систем медичної роти 59 ОШБр БпС.</p>
+            <p>Усі донати йдуть на придбання наземного роботизованого комплексу для медичної служби «Ульф». Збір веде БФ «Вовки Да Вінчі».</p>
           </details>
           <details>
             <summary><span>Чи справжня ця історія?<small>про книжку</small></span><i aria-hidden="true">→</i></summary>
@@ -378,15 +414,15 @@
           </details>
           <details>
             <summary><span>Для якого віку розмальовка?<small>про книжку</small></span><i aria-hidden="true">→</i></summary>
-            <p class="tbd-text">Відповідь — заглушка. Вкажіть рекомендований вік.</p>
+            <p>Для дітей 8–12 років. У ній 16 сторінок формату А4.</p>
           </details>
           <details>
-            <summary><span>Як отримати комплект?<small>замовлення</small></span><i aria-hidden="true">→</i></summary>
-            <p class="tbd-text">Відповідь — заглушка. Тут будуть способи доставки або точки, де можна забрати.</p>
+            <summary><span>Як замовити?<small>замовлення</small></span><i aria-hidden="true">→</i></summary>
+            <p>Залиш <a href="#order">заявку</a>. Ми зв'яжемося з тобою, надішлемо посилання на банку monobank і після донату 500 грн відправимо комплект.</p>
           </details>
           <details>
             <summary><span>Чи можна замовити кілька примірників?<small>замовлення</small></span><i aria-hidden="true">→</i></summary>
-            <p class="tbd-text">Відповідь — заглушка. Наприклад, для школи, садочка чи як подарунки.</p>
+            <p>Так, напиши потрібну кількість, коли залишатимеш <a href="#order">заявку</a>: донат — 500 грн за кожен комплект.</p>
           </details>
         </div>
       </div>
@@ -405,13 +441,13 @@
       <div class="rb-footer-cols">
         <div>
           <p class="rb-label">Проєкт</p>
-          <a href="#about">Історія</a>
-          <a href="#book">Розмальовка</a>
-          <a href="#help">Як допомогти</a>
+          <a href="#about">Про розмальовку</a>
+          <a href="#help">Кому допомагаємо</a>
+          <a href="#book">Що всередині</a>
         </div>
         <div>
           <p class="rb-label">Придбати</p>
-          <a href="#buy">Комплект: розмальовка + нашивка</a>
+          <a href="#order">Замовити розмальовку</a>
         </div>
         <div>
           <p class="rb-label">Хто ми</p>
