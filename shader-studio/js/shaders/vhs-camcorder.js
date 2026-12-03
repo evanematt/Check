@@ -24,15 +24,15 @@ export default {
   animated: true,
   params: [
     { id: 'showText', label: 'Show Overlay Text', type: 'toggle', default: true, section: 'Text' },
-    { id: 'cam', label: 'Camera', type: 'text', default: 'CAMERA1', maxlength: 24, section: 'Text' },
+    { id: 'cam', label: 'Camera', type: 'text', default: 'CAMERA1', maxlength: 32, section: 'Text' },
     { id: 'status', label: 'Status', type: 'text', default: 'PLAY', maxlength: 16, section: 'Text' },
     { id: 'arrow', label: 'Play Arrow After Status', type: 'toggle', default: true, section: 'Text' },
     { id: 'timecode', label: 'Timecode (hh:mm:ss)', type: 'text', default: '00:02:20', maxlength: 12, section: 'Text' },
     { id: 'runTimecode', label: 'Running Timecode', type: 'toggle', default: false, section: 'Text' },
-    { id: 'tape', label: 'Tape Label', type: 'text', default: 'VCR TAPE', maxlength: 24, section: 'Text' },
-    { id: 'device', label: 'Device', type: 'text', default: 'IPHONE', maxlength: 24, section: 'Text' },
+    { id: 'tape', label: 'Tape Label', type: 'text', default: 'VCR TAPE', maxlength: 32, section: 'Text' },
+    { id: 'device', label: 'Device', type: 'text', default: 'IPHONE', maxlength: 32, section: 'Text' },
     { id: 'clock', label: 'Clock', type: 'text', default: '11:20', maxlength: 12, section: 'Date' },
-    { id: 'date', label: 'Date', type: 'text', default: '14.09.1997 SAT', maxlength: 24, section: 'Date' },
+    { id: 'date', label: 'Date', type: 'text', default: '14.09.1997 SAT', maxlength: 32, section: 'Date' },
     { id: 'autoDate', label: 'Use Current Date & Time', type: 'toggle', default: false, section: 'Date' },
     { id: 'upper', label: 'Uppercase', type: 'toggle', default: true, section: 'Text Style' },
     { id: 'size', label: 'Text Size', type: 'range', min: 0.5, max: 2, step: 0.01, default: 1, section: 'Text Style' },
@@ -59,18 +59,18 @@ export default {
 
   overlay(ctx, { values: v, time, width: W, height: H }) {
     if (!v.showText) return;
-    const unit = Math.min(W, H) / 724; // the design reference was 724 px
-    const px = 31 * unit * v.size;
-    const lineH = px * 0.92;
+    // Everything is relative to the frame's shorter side (the design reference is a 724 px square),
+    // so the text keeps its proportions on wide, tall and tiny frames.
+    const S = Math.min(W, H);
     const caps = (s) => (v.upper ? String(s).toUpperCase() : String(s));
-    ctx.font = `${px}px "VT323", "Courier New", monospace`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.max(0.5, px * 0.04)}px`;
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = v.color;
-
-    const left = W * v.safe;
-    const right = W * (1 - v.safe);
-    const vm = H * v.safe * 0.4;
+    const setFont = (px) => {
+      ctx.font = `${px}px "VT323", "Courier New", monospace`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.max(0.5, px * 0.04)}px`;
+    };
+    const marginX = S * v.safe;
+    const vm = S * v.safe * 0.4;
+    const left = marginX;
+    const right = W - marginX;
 
     // timecode: typed value, optionally counting up with the clock (video time for videos)
     let tc = v.timecode;
@@ -78,42 +78,81 @@ export default {
       const start = parseTimecode(v.timecode);
       if (start != null) tc = formatTimecode(start + time);
     }
-
-    // top left
-    ctx.textAlign = 'left';
-    let y = vm;
-    ctx.fillText(caps(v.cam), left, y);
-    y += lineH;
-    ctx.fillText(caps(v.status), left, y);
-    if (v.arrow) {
-      const x = left + ctx.measureText(caps(v.status)).width + px * 0.35;
-      const cy = y + px * 0.42, s = px * 0.34;
-      ctx.beginPath();
-      ctx.moveTo(x, cy - s);
-      ctx.lineTo(x + s * 1.05, cy);
-      ctx.lineTo(x, cy + s);
-      ctx.closePath();
-      ctx.fill();
-    }
-    y += lineH;
-    ctx.fillText(caps(tc), left, y);
-
-    // top right
-    ctx.textAlign = 'right';
-    ctx.fillText(caps(v.tape), right, vm);
-    ctx.fillText(caps(v.device), right, vm + lineH);
-
-    // bottom left
     let clock = v.clock, date = v.date;
     if (v.autoDate) {
       const d = new Date();
       clock = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
       date = `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()} ${DAYS[d.getDay()]}`;
     }
+    const L = [caps(v.cam), caps(v.status), caps(tc)];
+    const R = [caps(v.tape), caps(v.device)];
+    const B = [caps(clock), caps(date)];
+
+    // Fit the text to the frame: side by side if it fits (shrinking up to 25 % if needed), otherwise
+    // the right-hand block moves under the left one; as a last resort everything shrinks to the width.
+    let px = 31 * (S / 724) * v.size;
+    setFont(px);
+    const widest = (lines) => Math.max(0, ...lines.map((t) => ctx.measureText(t).width));
+    const room = W - 2 * marginX;
+    const leftW = () => Math.max(widest(L), ctx.measureText(L[1]).width + (v.arrow ? px * 0.9 : 0));
+    const sideBySide = () => leftW() + widest(R) + px * 1.5;
+    let stacked = false;
+    const k = Math.min(1, room / Math.max(sideBySide(), 1));
+    if (k < 1) {
+      if (k >= 0.75) {
+        px *= k;
+        setFont(px);
+      } else {
+        stacked = true;
+        const single = Math.max(leftW(), widest(R), widest(B));
+        if (single > room) {
+          px *= room / single;
+          setFont(px);
+        }
+      }
+    }
+    if (!stacked) {
+      const bw = widest(B);
+      if (bw > room) { px *= room / bw; setFont(px); }
+    }
+    const lineH = px * 0.92;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = v.color;
+
+    // top left
+    ctx.textAlign = 'left';
+    let y = vm;
+    ctx.fillText(L[0], left, y);
+    y += lineH;
+    ctx.fillText(L[1], left, y);
+    if (v.arrow) {
+      const x = left + ctx.measureText(L[1]).width + px * 0.35;
+      const cy = y + px * 0.42, sz = px * 0.34;
+      ctx.beginPath();
+      ctx.moveTo(x, cy - sz);
+      ctx.lineTo(x + sz * 1.05, cy);
+      ctx.lineTo(x, cy + sz);
+      ctx.closePath();
+      ctx.fill();
+    }
+    y += lineH;
+    ctx.fillText(L[2], left, y);
+
+    // top right (under the left block when there is no room beside it)
+    if (stacked) {
+      ctx.fillText(R[0], left, y + lineH);
+      ctx.fillText(R[1], left, y + 2 * lineH);
+    } else {
+      ctx.textAlign = 'right';
+      ctx.fillText(R[0], right, vm);
+      ctx.fillText(R[1], right, vm + lineH);
+    }
+
+    // bottom left
     ctx.textAlign = 'left';
     const bottom = H - vm - lineH;
-    ctx.fillText(caps(clock), left, bottom - lineH);
-    ctx.fillText(caps(date), left, bottom);
+    ctx.fillText(B[0], left, bottom - lineH);
+    ctx.fillText(B[1], left, bottom);
   },
 
   fragment: /* glsl */ `
@@ -125,7 +164,8 @@ float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
 void main() {
   vec2 res = u_resolution;
-  float pxs = u_pxScale;
+  // distortion sizes are tuned for a ~724 px frame; scale them with the real frame size
+  float pxs = u_pxScale * clamp(min(res.x, res.y) / u_pxScale / 724.0, 0.35, 4.0);
   vec2 px = v_uv * res;
   float t = u_time;
   float row = floor(px.y / (2.0 * pxs));
@@ -134,7 +174,7 @@ void main() {
   float jit = (h1(row * 1.7 + floor(t * 30.0)) - 0.5) * u_jitter * pxs * 2.0;
   jit += sin(v_uv.y * 6.0 + t * 1.3) * u_jitter * 0.35 * pxs;
   float band = smoothstep(0.06, 0.0, abs(v_uv.y - fract(t * 0.07 + 0.2))) * u_tracking;
-  jit += band * ((h1(row + floor(t * 20.0)) * 2.0 - 1.0) * 22.0 + sin(px.y * 0.3) * 10.0) * pxs;
+  jit += band * ((h1(row + floor(t * 20.0)) * 2.0 - 1.0) * 22.0 + sin(px.y / pxs * 0.3) * 10.0) * pxs;
   float bottom = smoothstep(0.045, 0.0, v_uv.y) * u_tracking;
   jit += bottom * (h1(row + floor(t * 25.0)) - 0.2) * 60.0 * pxs;
   vec2 uv = vec2(v_uv.x + jit / res.x, v_uv.y);

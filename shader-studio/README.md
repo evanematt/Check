@@ -78,7 +78,7 @@ fragment string with `${LUMA}${SOBEL}`.
 | Glitch & Stretch | Pixel Stretch (random boxes with stretched pixels, dash/dot pattern boxes, outlines, numbered labels), Pixel Dissolve (frame breaks into pixel blocks that fly away; animated), Motion Streak (linear/radial smear that drags highlights) |
 | Silhouette | Silhouette Glitch (blocky smear growing out of the subject), Silhouette Fill (flat or dotted fill), Cursor Fill (subject filled with mouse-pointer arrows) |
 | Glow & Signal | LED Matrix (round LEDs with bloom), Column Display (vertical-bar pixels with glow and detection boxes), Scan Relief (glowing scan lines lifted by brightness over a grid), Dream Glow (soft focus + haze), Hologram (animated), Chroma, CRT Signal (animated) |
-| Camera & Tape | VHS Camcorder (editable on-screen text: camera, status, timecode, tape label, device, clock, date; plus tape distortion) |
+| Camera & Tape | VHS Camcorder (editable on-screen text: camera, status, timecode, tape label, device, clock, date; plus tape distortion. Text size, margins and the tape effect all scale with the frame, and long text re-flows to fit) |
 | Color & Tone | X-Ray, Thermal Map (5-stop gradient map with banding, solarize, edge heat), Heat Scan (cool-to-hot vertical gradient with defocus, speckle and grain) |
 
 `original` is the passthrough used by "compare".
