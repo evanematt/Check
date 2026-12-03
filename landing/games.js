@@ -275,7 +275,7 @@
       }
       walls[R - 1][C - 1][1] = 0;   // the exit, on the right edge of the last cell
       reset(); t0 = 0; done = false;
-      msg.textContent = 'Затисни НРК і веди лінію до виходу →'; timeEl.textContent = '0.0';
+      msg.textContent = (window.TOUCH ? 'Торкнись НРК і веди пальцем' : 'Затисни НРК і веди лінію') + ' до виходу →'; timeEl.textContent = '0.0';
     }
     function reset() { path = [[0, 0]]; tip = null; drawing = false; }
 
@@ -346,7 +346,7 @@
     cv.addEventListener('pointermove', (e) => { if (drawing && !done) follow(...toGrid(e)); });
     const up = () => {
       if (!drawing || done) return;
-      fail('Лінія має бути суцільною — не відпускай! Ще раз від НРК');
+      fail(window.TOUCH ? 'Лінія має бути суцільною — не відривай палець! Ще раз від НРК' : 'Лінія має бути суцільною — не відпускай! Ще раз від НРК');
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 

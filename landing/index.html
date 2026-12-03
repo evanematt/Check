@@ -11,6 +11,8 @@
   <link rel="preload" as="image" href="assets/sky.webp" />
   <link rel="preload" as="fetch" href="assets/book.glb" crossorigin />
   <link rel="stylesheet" href="styles.css" />
+  <!-- touch vs mouse wording is chosen before first paint -->
+  <script>window.TOUCH = matchMedia("(hover: none) and (pointer: coarse)").matches; document.documentElement.classList.add(window.TOUCH ? "touch" : "mouse");</script>
   <script type="importmap">
     {
       "imports": {
@@ -71,7 +73,7 @@
           <!-- warm light the garland throws onto the dunes around the robot -->
           <div class="nrk-spill" aria-hidden="true"><canvas></canvas></div>
           <!-- ground robot with the lynx riding in the back; the lynx's gaze follows the cursor, the robot hops on hover -->
-          <div class="nrk" role="img" aria-label="Наземний роботизований комплекс у снігу, у кузові сидить рись і стежить за курсором">
+          <div class="nrk" role="img" aria-label="Наземний роботизований комплекс у снігу, у кузові сидить рись і роззирається">
             <div class="nrk-body">
               <img src="assets/nrk-base.webp" alt="" width="1274" height="1517" />
               <svg class="nrk-garland garland" id="nrkGarlandBack" viewBox="0 0 1274 1517" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -246,10 +248,10 @@
           <article class="rb-card">
             <h3 class="rb-card-tab">Розмальовка</h3>
             <div class="rb-card-media rb-3d" data-model="book">
-              <canvas aria-label="3D-модель розмальовки «Намалюй мені рись»: покрути, щоб роздивитись, натисни «Відкрити», щоб побачити перший розворот"></canvas>
+              <canvas aria-label="3D-модель розмальовки «Намалюй мені рись»: покрути, щоб роздивитись, торкнись «Відкрити», щоб побачити перший розворот"></canvas>
               <img class="rb-3d-fallback" src="assets/book-cover-front.webp" alt="Розмальовка «Намалюй мені рись»" width="800" height="1142" loading="lazy" />
               <button class="rb-3d-toggle" type="button" aria-pressed="false">Відкрити</button>
-              <span class="rb-3d-hint">покрути мишкою</span>
+              <span class="rb-3d-hint"><span class="t-mouse">покрути мишкою</span><span class="t-touch">покрути пальцем</span></span>
             </div>
             <dl class="rb-rows">
               <div><dt>Назва</dt><dd>«Намалюй мені рись»</dd></div>
@@ -263,10 +265,10 @@
           <article class="rb-card">
             <h3 class="rb-card-tab">Нашивка</h3>
             <div class="rb-card-media rb-3d" data-model="patch">
-              <canvas aria-label="3D-модель нашивки Roboneers × СЕНС: покрути, щоб побачити зворот; натисни «Приміряти», щоб приліпити її на підсумок"></canvas>
+              <canvas aria-label="3D-модель нашивки Roboneers × СЕНС: покрути, щоб побачити зворот; торкнись «Приміряти», щоб приліпити її на підсумок"></canvas>
               <img class="rb-3d-fallback" src="assets/patch-front.webp" alt="Нашивка Roboneers × СЕНС «Є сенс у тому, щоб вивозити»" width="720" height="720" loading="lazy" />
               <button class="rb-3d-toggle" type="button" aria-pressed="false">Приміряти</button>
-              <span class="rb-3d-hint">покрути мишкою</span>
+              <span class="rb-3d-hint"><span class="t-mouse">покрути мишкою</span><span class="t-touch">покрути пальцем</span></span>
             </div>
             <dl class="rb-rows">
               <div><dt>Напис</dt><dd>«Є сенс у тому, щоб вивозити»</dd></div>
@@ -302,14 +304,14 @@
             <h3 class="rb-card-tab">Спробуй розмальовку</h3>
             <div class="cg-body">
               <div class="cg-stage" id="colorStage">
-                <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-page.png" aria-label="Перша сторінка розмальовки: натисни на ділянку, щоб зафарбувати її олівцем"></canvas>
+                <canvas class="cg-canvas" id="colorCanvas" data-src="assets/coloring-page.png" aria-label="Перша сторінка розмальовки: торкнись ділянки, щоб зафарбувати її олівцем"></canvas>
                 <div class="cg-zoom" role="group" aria-label="Масштаб">
                   <button type="button" data-zoom="1" aria-label="Збільшити">+</button>
                   <button type="button" data-zoom="-1" aria-label="Зменшити">−</button>
                 </div>
               </div>
               <div class="cg-side">
-                <p>Обери колір і натискай на ділянки малюнка — вони зафарбуються штрихами, як маркером. Дрібні місця збільшуй кнопкою «+» або двома пальцями.</p>
+                <p>Обери колір і <span class="t-mouse">клікай</span><span class="t-touch">тапай</span> по ділянках малюнка — вони зафарбуються штрихами, як маркером. <span class="t-mouse">Дрібні місця збільшуй кнопкою «+» або колесом із затиснутим Ctrl, а збільшений малюнок перетягуй мишкою.</span><span class="t-touch">Дрібні місця збільшуй кнопкою «+» або двома пальцями, а збільшений малюнок посувай пальцем.</span></p>
                 <div class="cg-swatches" role="group" aria-label="Кольори">
                   <button class="cg-swatch" data-c="#d0222e" style="--c:#d0222e" aria-pressed="false" aria-label="Червоний"></button>
                   <button class="cg-swatch" data-c="#f08a24" style="--c:#f08a24" aria-pressed="false" aria-label="Помаранчевий"></button>
@@ -335,7 +337,7 @@
             <article class="rb-game rb-gpane" role="tabpanel" id="gpane2" aria-labelledby="gtab2" hidden>
               <h3 class="rb-card-tab">Виїдь з лабіринту</h3>
               <div class="mz-body">
-                <p>Затисни НРК на старті й намалюй одну суцільну лінію до виходу праворуч унизу. Не відпускай і не зачіпай стіни!</p>
+                <p><span class="t-mouse">Затисни НРК на старті мишкою</span><span class="t-touch">Торкнись НРК на старті пальцем</span> і намалюй одну суцільну лінію до виходу праворуч унизу. Не відривай <span class="t-mouse">кнопку</span><span class="t-touch">палець</span> і не зачіпай стіни!</p>
                 <canvas class="mz-canvas" id="mazeCanvas" tabindex="0" aria-label="Лабіринт: проведи лінію від старту ліворуч угорі до виходу праворуч унизу. На клавіатурі — стрілками."></canvas>
                 <div class="mz-foot">
                   <span class="rb-count"><span id="mazeMsg" aria-live="polite"></span> · <b id="mazeTime">0.0</b> с</span>

@@ -1087,3 +1087,31 @@ html { cursor: url("assets/cursor-pencil-yellow.png") 1 54, auto; }
 }
 .lowpower .patch { pointer-events: none; cursor: default; }
 .lowpower .book-scene.is-hover, .lowpower .hero.nrk-hover { cursor: default; }
+
+/* ───────── Touch devices: touch wording, no mouse-only extras ───────── */
+.touch .t-mouse, .mouse .t-touch { display: none; }
+html:not(.touch):not(.mouse) .t-touch { display: none; }
+.touch .pencil-pick { display: none; }          /* pencils only colour the cursor trail, which needs a mouse */
+.touch, .touch * { cursor: auto !important; }
+.touch .dot-trail { display: none; }
+@media (hover: none) {
+  /* taps shouldn't leave buttons stuck in their hover state */
+  .hero-btn:hover, .site-cta:hover { translate: none; box-shadow: 3px 4px 0 #111; }
+}
+/* phones: the palette sits right above the picture in one sticky row, so you never scroll away to change colour */
+@media (max-width: 640px) {
+  .cg-body { display: flex; flex-direction: column; }
+  .cg-side { display: contents; }
+  .cg-swatches {
+    order: -1; position: sticky; top: 8px; z-index: 3;
+    display: flex; gap: 6px; padding: 8px; margin: 0 -4px;
+    overflow-x: auto; scrollbar-width: none;
+    background: #fffdf8; border: 2px solid #111; border-radius: 999px; box-shadow: 3px 4px 0 #111;
+  }
+  .cg-swatches::-webkit-scrollbar { display: none; }
+  .cg-swatch { flex: 0 0 34px; width: 34px; height: 34px; }
+  .cg-body > .cg-stage, .cg-stage { order: 0; }
+  .cg-side > p { order: 1; margin: 0; font-size: 14px; }
+  .cg-pick { order: 2; }
+  .cg-actions { order: 3; }
+}
