@@ -4,7 +4,7 @@ Technical brief for an AI coding agent working on this project. The human-facing
 
 ## 1. What this is
 
-A charity colouring-book landing page: an interactive hero plus static content blocks (Roboneers × СЕНС). It is a static site with no build step and no package manager: plain HTML, CSS and JS. three.js 0.160.0 comes in through an import map from jsDelivr, and the fonts (Inter, Unbounded) from Google Fonts.
+A charity colouring-book landing page: an interactive hero plus static content blocks (Roboneers × СЕНС). It is a static site with no build step and no package manager: plain HTML, CSS and JS. three.js 0.160.0 comes in through an import map from jsDelivr, and the fonts (Montserrat, Pangolin, Geist Mono) from Google Fonts. Headline font Mateur is licensed and not in the repo (see §9).
 
 The scene is assembled from separate layers that match a reference composition (2000×1306). Back to front:
 
@@ -21,10 +21,10 @@ The scene is assembled from separate layers that match a reference composition (
 6. **Right drift** (`assets/drift-right.webp`), in front of the book, with **the book's garland** (`svg#driftGarland`) laid along its crest so it never covers the cover art. A warm point light in `book.js` (`garlandLight`) stands for it on the book.
    - **Snowfall** (`canvas.snowfall`, in `main.js`): three depth layers with wind and sway, in front of everything in the scene.
    - **Warm garland light on the snow:** `.dunes-light`, `.drift-left-light` and `.drift-right-light`, **multiply** tints clipped to each snow image (see §7).
-7. **Info card** (`.book-card`): a frosted square panel with a hand-lettered SVG title, placeholder copy, and the buttons «Спробувати» and «Купити».
-8. **Header** (`.site-header`): a floating glass pill with the logo, three links and a «Купити» button.
+7. **Info cards** (`.book-card`, `#nrkCard`, `#patchCard`): frosted panels with a title, copy from the brief and buttons «Детальніше» (`#book` / `#about`) and «Замовити» (`#order`).
+8. **Header** (`.site-header`): a cream «sticker» pill (black outline, offset shadow) with the logo, four links, the pencil switcher and a lime «Замовити» button. Hides on scroll down, returns on scroll up (`main.js`).
 
-A slow animated SVG displacement ("heat haze", `#warp`) is applied to the whole `.scene` wrapper, but not to the card or the header.
+The old full-scene heat-haze filter (`#warp`) is still defined in `index.html` but is **no longer applied** (it caused jank); its animation in `nrk.js` is disabled.
 
 The UI language is Ukrainian. Keep all user-facing copy in Ukrainian.
 
@@ -48,10 +48,10 @@ There are no automated tests. "Done" means the screenshots look right at both si
 
 | File | Responsibility |
 |---|---|
-| `index.html` | DOM structure and layer order, import map, SVG filter def (`#warp`), the three cards (book, robot, patch), header |
+| `index.html` | DOM structure and layer order, import map, SVG filter defs (`#boil0-2` title wobble; unused `#warp`), the three cards (book, robot, patch), header |
 | `styles.css` | All styling. The composition frame and drift/robot placement variables live on `.hero`. The portrait override is `@media (max-aspect-ratio: 4/5)`; the header collapses at 720 px |
 | `book.js` (ES module) | three.js: book, lights, halo, snow puff, colour grading, placement against the right drift, hover/tap/keyboard interaction, card positioning, animation loop |
-| `nrk.js` (classic script, deferred) | Lynx gaze, garland SVG construction, garland light maps (`paintLight`), `#warp` animation, robot hover/tap hop |
+| `nrk.js` (classic script, deferred) | Lynx gaze, garland SVG construction, garland light maps (`paintLight`), robot hover/tap hop (disabled on phones) |
 | `main.js` (classic script, deferred) | Canvas sparkles, snowfall, and the patch's hover/tap hop + 360° spin |
 | `games.js` (classic script, deferred) | Two mini-games in `#book` (tabs; the colouring tab is open by default — the story tabs in main.js are scoped to `#about` so they never hide the game panes): colouring (`#colorCanvas`: flood fill on the line art `assets/coloring-spread.png` (first spread, pages 4–5, rasterised from the .ai at 2000 px; walls = luma < 200), filled with a marker zig-zag scribble in the chosen colour (Сенс Christmas-card style); the same spread is used inside the opened 3D book in `models3d.js`, left half on the cover's inside, right half on the page block), maze (`#mazeCanvas`: 11×8 recursive-backtracker maze, the player presses on the НРК at the start and draws ONE continuous line through the corridors to the exit at bottom-right; touching a wall or lifting the pointer resets the line, dragging back erases it, arrow keys/WASD extend it; the pointer path is sampled in 0.2-cell steps so fast strokes can't skip walls) |
 | `boil.js` (classic script, deferred) | Hand-drawn "boiling" pencil lines that follow the outline of the robot (a traced silhouette, `NRK`) and of the book (its projected cover outline, `window.__bookOutline` from `book.js`). Drawn with grainy soft-pencil dabs every frame so they follow the hops, re-jittered at 8 fps across 3 drawings. Two canvases, `.boil-nrk` and `.boil-book`, each sits just behind its drift so the lines sink into the snow with the object |
@@ -59,7 +59,7 @@ There are no automated tests. "Done" means the screenshots look right at both si
 
 ## 4. Layer and stacking order
 
-Everything visual is inside `.scene` (`position:absolute; inset:0; z-index:0; filter:url(#warp)`). Inside it, **stacking is by DOM order**, with no z-indexes:
+Everything visual is inside `.scene` (`position:absolute; inset:0; z-index:0`, no filter). Inside it, **stacking is by DOM order**, with no z-indexes:
 
 ```
 .sky  →  .hero-sparkles  →  .ground [ img.dunes → .dunes-light ]
@@ -124,7 +124,7 @@ Outside `.scene`, so not distorted:
   - Respect `prefers-reduced-motion`. The CSS turns off animations, transitions and the warp; the JS skips the book's spring, idle nudges and the warp animation.
   - Keep the card reachable by keyboard: Tab to `.book-hit` opens it, Esc closes it.
 - **Performance:**
-  - `#warp` is a full-screen SVG displacement, the most expensive part.
+  - Hero loops are gated by `heroOn()` and `HERO_DPR` from `perf.js` — keep new hero animations behind the same gate.
   - The lynx sheet is 1.6 MB, the heaviest asset.
 
 ## 8. Tuning knobs (quick reference)
@@ -150,12 +150,11 @@ Outside `.scene`, so not distorted:
 | Patch / robot float while up | `styles.css` → `.patch.is-up .patch-float`, `.hero.nrk-up .nrk-body` (`float-bob`) |
 | Patch (position, size, hop, spin) | `styles.css` → `.patch` (placed in the right drift's frame: `--size`, `left`, `top`), `.patch.is-up` `translate`, `@keyframes patch-spin`; two faces `patch-front/back.webp` with `backface-visibility` |
 | Snowfall (density, speeds, sizes, wind) | `main.js` → the snowfall block: `LAYERS`, the density cap in `seed()`, `wind` in `loop()` |
-| Haze strength and speed | `index.html` → `#warp feDisplacementMap scale`; `nrk.js` → the `baseFrequency` animation |
 
 ## 9. Content still to fill in
 
 - Card description (`.book-card-text`) is placeholder text.
-- Card buttons, header links and the header «Купити» all have `href="#"`.
+- The order button in `#order` is a placeholder (`data-todo="order-link"`); every other CTA points to `#order`.
 - The card title is an outlined SVG from the design (`assets/book-card-title.svg`). To change the wording, re-export it from the design file.
 - The logo is a raster PNG, recoloured white from the supplied file. A vector logo would be better.
 - Below the hero (static HTML/CSS + small tab JS in `main.js`), in the Roboneers website's language (black / light-grey bands, square corners, one blue `--rb-blue`, Geist + Geist Mono labels) but softer and non-technical: sections follow the copy brief (Google Doc «Лендінг розмальовки»): «Це більше, ніж просто розмальовка» — intro + story tabs (`#about`); «Кожна розмальовка наближає Рись до фронту» — who we help, medical service «Ульф» (`#help` banner); «Що чекає на тебе всередині?» — five fact stickers (`.rb-inside`) + book/patch cards + set bar at 500 ₴ (`#book`/`#buy`), games, where to buy, two-column note; «Твоя Рись уже чекає!» — how to order (`#order`, steps + order card); FAQ; footer. Every main CTA points to `#order`. The order button there is a placeholder (`data-todo="order-link"`, href="#") until the order link (form / monobank jar of БФ «Вовки Да Вінчі») is supplied — no on-page form by design. Styles are the `rb-` classes under "Below the hero" in `styles.css`. Placeholders: `.tbd` (dashed value) and `.tbd-text` (italic). Facts come from the book's back cover.
