@@ -6,18 +6,18 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new THREE.TextureLoader();
 const tex = (url) => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-// placeholder for the book's first page until the real spread is supplied
-function firstPageTexture() {
+// the first spread (pages 4–5): left half goes inside the front cover, right half on the page block
+const spread = new Image(); spread.src = 'assets/coloring-spread.png';
+function spreadHalf(side) {
   const c = document.createElement('canvas'); c.width = 700; c.height = 999;
-  const g = c.getContext('2d');
-  g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, 700, 999);
-  g.fillStyle = '#2f8a3c'; g.textAlign = 'center';
-  g.font = '700 64px Pangolin, "Comic Sans MS", cursive';
-  g.fillText('Намалюй', 350, 330); g.fillText('мені рись', 350, 410);
-  g.fillStyle = '#555'; g.font = '28px Montserrat, sans-serif';
-  g.fillText('Перша сторінка — заглушка', 350, 520);
-  g.fillText('(замінимо на справжній розворот)', 350, 565);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const g = c.getContext('2d'); g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, 700, 999);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const draw = () => {
+    const w = spread.naturalWidth / 2, h = spread.naturalHeight;
+    g.drawImage(spread, side * w, 0, w, h, 0, 0, 700, 999); t.needsUpdate = true;
+  };
+  if (spread.complete && spread.naturalWidth) draw(); else spread.addEventListener('load', draw);
+  return t;
 }
 
 function buildBook() {
@@ -32,18 +32,18 @@ function buildBook() {
   back.position.set(W / 2, 0, -T / 2 - B / 2);
   root.add(back);
 
-  // page block, its top face is page 2 (the colouring page)
-  const top = new THREE.MeshStandardMaterial({ map: tex('assets/coloring-page.png'), roughness: 0.95 });
+  // page block, its top face is page 5
+  const top = new THREE.MeshStandardMaterial({ map: spreadHalf(1), roughness: 0.95 });
   const block = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.98, T), [paper, paper, paper, paper, top, paper]);
   block.position.set(W / 2, 0, 0);
   root.add(block);
 
-  // front cover, hinged at the spine (x = 0): outside = front cover art, inside = page 1
+  // front cover, hinged at the spine (x = 0): outside = front cover art, inside = page 4
   const hinge = new THREE.Group();
   hinge.position.set(0, 0, T / 2 + B / 2);
   const cover = new THREE.Mesh(new THREE.BoxGeometry(W, H, B), [board, board, board, board,
     new THREE.MeshStandardMaterial({ map: tex('assets/book-cover-front.webp'), roughness: 0.7 }),
-    new THREE.MeshStandardMaterial({ map: firstPageTexture(), roughness: 0.95 })]);
+    new THREE.MeshStandardMaterial({ map: spreadHalf(0), roughness: 0.95 })]);
   cover.position.set(W / 2, 0, 0);
   hinge.add(cover);
   root.add(hinge);

@@ -1,5 +1,5 @@
 // Mini-games in the «Розмальовка» section: colour a page with marker scribble (Сенс style)
-// and share it as an Instagram story, and drive a tiny НРК out of a maze.
+// and share it as an Instagram story, and draw one continuous line out of a maze.
 (() => {
   /* ───────── 1. Colouring: flood-fill a region with a marker scribble in the chosen colour ───────── */
   (() => {
@@ -59,8 +59,9 @@
         }
         g.stroke();
       };
-      pass(4.2, 2.1, 0.95, 3);          // main scribble
-      pass(9, 1.4, 0.55, 6);            // a looser second pass, like going over it again
+      const k = Math.max(1, W / 1200);  // keep the marker the same size on screen for big pages
+      pass(4.2 * k, 2.1 * k, 0.95, 3 * k);   // main scribble
+      pass(9 * k, 1.4 * k, 0.55, 6 * k);     // a looser second pass, like going over it again
       const sd = g.getImageData(0, 0, bw, bh).data;
       for (const i of region) {
         const x = i % W - minX, y = ((i / W) | 0) - minY, a = sd[(y * bw + x) * 4 + 3], p = i * 4;
@@ -74,7 +75,7 @@
       ctx.drawImage(line, 0, 0);
       const src = ctx.getImageData(0, 0, W, H).data;
       wall = new Uint8Array(W * H);
-      for (let i = 0; i < W * H; i++) wall[i] = src[i * 4] < 140 ? 1 : 0;
+      for (let i = 0; i < W * H; i++) wall[i] = src[i * 4] < 200 ? 1 : 0;
       paint = new Uint8ClampedArray(W * H * 4);
       render();
     };
@@ -177,7 +178,10 @@
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeStory(); });
   })();
 
-  /* ───────── 2. Maze: drive the little НРК from the start to the exit ───────── */
+  /* ───────── 2. Maze: draw ONE continuous line from the start to the exit ─────────
+     Press on the start cell (the НРК), drag through the corridors to the exit on the right edge.
+     Touching a wall or lifting the finger/mouse before the exit resets the line.
+     Dragging back over the line erases it. Arrow keys / WASD extend the line too. */
   (() => {
     const cv = document.getElementById('mazeCanvas');
     if (!cv) return;
@@ -186,7 +190,8 @@
     const timeEl = document.getElementById('mazeTime');
     const car = new Image(); car.src = 'assets/nrk-still.webp';
     const C = 11, R = 8;
-    let walls, px, py, dx, dy, t0 = 0, done = false, anim = null;
+    let walls, path, drawing = false, tip = null, t0 = 0, done = false, flash = 0;
+    let geo = { s: 1, ox: 0, oy: 0 };
 
     function generate() {
       // walls[y][x] = [top, right, bottom, left]
@@ -203,18 +208,104 @@
         seen[y + ddy][x + ddx] = true; stack.push([x + ddx, y + ddy]);
       }
       walls[R - 1][C - 1][1] = 0;   // the exit, on the right edge of the last cell
-      px = dx = 0; py = dy = 0; t0 = 0; done = false;
-      msg.textContent = 'Виїжджай праворуч унизу →'; timeEl.textContent = '0.0';
+      reset(); t0 = 0; done = false;
+      msg.textContent = 'Затисни НРК і веди лінію до виходу →'; timeEl.textContent = '0.0';
+    }
+    function reset() { path = [[0, 0]]; tip = null; drawing = false; }
+
+    function fail(text) {
+      reset(); flash = performance.now(); t0 = 0; timeEl.textContent = '0.0';
+      msg.textContent = text;
     }
 
-    function draw() {
+    // step from the last cell of the path towards cell (cx, cy); returns false on a wall
+    function stepTo(cx, cy) {
+      const [lx, ly] = path[path.length - 1];
+      if (cx === lx && cy === ly) return true;
+      if (Math.abs(cx - lx) + Math.abs(cy - ly) !== 1) return true;          // not a neighbour (handled by sampling)
+      const prev = path[path.length - 2];
+      if (prev && prev[0] === cx && prev[1] === cy) { path.pop(); return true; }   // going back erases
+      const dir = cx > lx ? 1 : cx < lx ? 3 : cy > ly ? 2 : 0;
+      if (walls[ly][lx][dir]) return false;
+      const i = path.findIndex(([x, y]) => x === cx && y === cy);
+      if (i >= 0) path.length = i + 1;                                         // looped onto itself: cut the loop
+      else path.push([cx, cy]);
+      return true;
+    }
+    const open = (ax, ay, bx, by) => !walls[ay][ax][bx > ax ? 1 : bx < ax ? 3 : by > ay ? 2 : 0];
+    function win() {
+      done = true; drawing = false;
+      msg.textContent = `Виїхав! ${((performance.now() - t0) / 1000).toFixed(1)} с`;
+      timeEl.textContent = ((performance.now() - t0) / 1000).toFixed(1);
+    }
+
+    const toGrid = (e) => {
+      const r = cv.getBoundingClientRect(), k = cv.width / r.width;
+      return [((e.clientX - r.left) * k - geo.ox) / geo.s, ((e.clientY - r.top) * k - geo.oy) / geo.s];
+    };
+    let last = null;
+    function follow(gx, gy) {
+      // sample the pointer's movement in small steps so fast strokes can't jump over walls
+      const [px, py] = last, n = Math.max(1, Math.ceil(Math.hypot(gx - px, gy - py) / 0.2));
+      for (let i = 1; i <= n; i++) {
+        const x = px + (gx - px) * i / n, y = py + (gy - py) * i / n;
+        const [lx, ly] = path[path.length - 1];
+        if (lx === C - 1 && ly === R - 1 && x >= C) { win(); return; }        // out through the exit
+        if (x < 0 || y < 0 || x >= C || y >= R) { fail('Лінія вийшла за лабіринт — почни знову від НРК'); return; }
+        const cx = Math.floor(x), cy = Math.floor(y);
+        let ok;
+        if (cx !== lx && cy !== ly) {                                            // cut a corner: go round whichever side is open
+          const via = open(lx, ly, lx, cy) && open(lx, cy, cx, cy) ? [lx, cy] : [cx, ly];
+          ok = stepTo(...via) && stepTo(cx, cy);
+        } else ok = stepTo(cx, cy);
+        if (!ok) { fail('Ой, стіна! Спробуй ще раз від НРК'); return; }
+      }
+      last = [gx, gy]; tip = [gx, gy];
+    }
+
+    cv.addEventListener('pointerdown', (e) => {
+      if (done) return;
+      const [gx, gy] = toGrid(e);
+      const [lx, ly] = path[path.length - 1];
+      // start on the НРК, or carry on from the end of the line
+      const onStart = Math.floor(gx) === 0 && Math.floor(gy) === 0;
+      const onEnd = Math.floor(gx) === lx && Math.floor(gy) === ly;
+      if (!onStart && !onEnd) { msg.textContent = 'Починай від НРК ліворуч угорі'; return; }
+      if (onStart && path.length > 1 && !onEnd) reset();
+      cv.setPointerCapture(e.pointerId); cv.focus();
+      drawing = true; last = [gx, gy]; tip = [gx, gy];
+      if (!t0) t0 = performance.now();
+      msg.textContent = 'Веди до виходу →';
+    });
+    cv.addEventListener('pointermove', (e) => { if (drawing && !done) follow(...toGrid(e)); });
+    const up = () => {
+      if (!drawing || done) return;
+      fail('Лінія має бути суцільною — не відпускай! Ще раз від НРК');
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+    const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+    cv.addEventListener('keydown', (e) => {
+      const k = KEYS[e.key]; if (!k || done) return;
+      e.preventDefault();
+      if (!t0) t0 = performance.now();
+      const [lx, ly] = path[path.length - 1], nx = lx + k[0], ny = ly + k[1];
+      if (lx === C - 1 && ly === R - 1 && nx >= C) { win(); return; }
+      if (nx < 0 || ny < 0 || nx >= C || ny >= R) return;
+      if (!stepTo(nx, ny)) { flash = performance.now(); msg.textContent = 'Там стіна'; }
+    });
+
+    function draw(now) {
       const w = cv.width, h = cv.height, s = Math.min(w / C, h / R), ox = (w - s * C) / 2, oy = (h - s * R) / 2;
+      geo = { s, ox, oy };
       ctx.fillStyle = '#0b0f22'; ctx.fillRect(0, 0, w, h);
       // exit glow
       const g = ctx.createRadialGradient(ox + s * C, oy + s * (R - 0.5), 0, ox + s * C, oy + s * (R - 0.5), s * 1.5);
-      g.addColorStop(0, 'rgba(255, 200, 90, 0.55)'); g.addColorStop(1, 'rgba(255, 200, 90, 0)');
+      g.addColorStop(0, 'rgba(255, 200, 90, 0.6)'); g.addColorStop(1, 'rgba(255, 200, 90, 0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#e9ecff'; ctx.lineWidth = Math.max(2, s * 0.08); ctx.lineCap = 'round';
+      // walls (flash red for a moment after a crash)
+      const hit = now - flash < 450;
+      ctx.strokeStyle = hit ? '#ff5a5f' : '#e9ecff'; ctx.lineWidth = Math.max(2, s * 0.08); ctx.lineCap = 'round';
       ctx.beginPath();
       for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
         const [t, r, b, l] = walls[y][x], X = ox + x * s, Y = oy + y * s;
@@ -224,58 +315,35 @@
         if (l) { ctx.moveTo(X, Y); ctx.lineTo(X, Y + s); }
       }
       ctx.stroke();
-      const cw = s * 0.78, ch = cw * 900 / 757;
-      const cx = ox + (dx + 0.5) * s, cy = oy + (dy + 0.5) * s;
-      if (car.complete) ctx.drawImage(car, cx - cw / 2, cy - ch / 2 - s * 0.05, cw, ch);
+      // the drawn line: through the cell centres, then to the pointer
+      const pts = path.map(([x, y]) => [ox + (x + 0.5) * s, oy + (y + 0.5) * s]);
+      if (done) pts.push([ox + (C + 0.4) * s, oy + (R - 0.5) * s]);
+      else if (drawing && tip) pts.push([ox + tip[0] * s, oy + tip[1] * s]);
+      if (pts.length > 1) {
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(197, 243, 58, 0.25)'; ctx.lineWidth = s * 0.34;
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+        ctx.strokeStyle = '#c5f33a'; ctx.lineWidth = Math.max(3, s * 0.12);
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+      }
+      // the НРК: waits at the start; drives out of the exit once you've won
+      const cw = s * 0.82, ch = cw * 900 / 757;
+      const [cx, cy] = done ? [ox + (C - 0.5) * s, oy + (R - 0.5) * s] : [ox + 0.5 * s, oy + 0.5 * s];
+      if (car.complete && car.naturalWidth) ctx.drawImage(car, cx - cw / 2, cy - ch / 2 - s * 0.05, cw, ch);
       else { ctx.fillStyle = '#2b2bff'; ctx.fillRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.6); }
     }
 
     function resize() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
-      draw();
     }
-
-    function move(mx, my) {
-      if (done || anim) return;
-      const dir = mx === 1 ? 1 : mx === -1 ? 3 : my === 1 ? 2 : 0;
-      if (walls[py][px][dir]) return;
-      if (!t0) t0 = performance.now();
-      const nx = px + mx, ny = py + my;
-      if (nx >= C) {   // drove out of the exit
-        done = true;
-        msg.textContent = `Виїхав! ${((performance.now() - t0) / 1000).toFixed(1)} с`;
-      }
-      const fx = px, fy = py, start = performance.now();
-      px = Math.min(nx, C - 1); py = ny;
-      const tx = nx, ty = ny;
-      anim = (now) => {
-        const k = Math.min(1, (now - start) / 110);
-        dx = fx + (tx - fx) * k; dy = fy + (ty - fy) * k;
-        if (k >= 1) anim = null;
-      };
-    }
-
     function loop(now) {
-      if (anim) anim(now);
       if (t0 && !done) timeEl.textContent = ((now - t0) / 1000).toFixed(1);
-      draw();
+      draw(now);
       requestAnimationFrame(loop);
     }
-
-    const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
-    cv.addEventListener('keydown', (e) => { const k = KEYS[e.key]; if (k) { e.preventDefault(); move(...k); } });
-    document.querySelectorAll('.mz-pad button').forEach((b) => b.addEventListener('click', () => { move(+b.dataset.x, +b.dataset.y); }));
-    // swipe on touch screens
-    let sx = 0, sy = 0;
-    cv.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; cv.focus(); });
-    cv.addEventListener('pointerup', (e) => {
-      const ddx = e.clientX - sx, ddy = e.clientY - sy;
-      if (Math.max(Math.abs(ddx), Math.abs(ddy)) < 24) return;
-      if (Math.abs(ddx) > Math.abs(ddy)) move(Math.sign(ddx), 0); else move(0, Math.sign(ddy));
-    });
     document.getElementById('mazeNew')?.addEventListener('click', () => { generate(); cv.focus(); });
-    car.onload = draw;
+    cv.mazeWalls = () => walls;   // for automated checks
     generate();
     new ResizeObserver(resize).observe(cv);
     requestAnimationFrame(loop);

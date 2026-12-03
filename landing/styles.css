@@ -651,8 +651,8 @@ body { background: var(--rb-black); }
 .rb-btn-line:hover { background: var(--rb-light); }
 .rb-btn-line:focus-visible, .cg-swatch:focus-visible, .mz-pad button:focus-visible, .mz-canvas:focus-visible { outline: 2px solid var(--rb-blue); outline-offset: 2px; }
 
-.cg-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; padding: 24px; }
-.cg-canvas { display: block; justify-self: center; width: min(100%, calc(78vh * 700 / 999)); height: auto; aspect-ratio: 700 / 999; border: 1px solid var(--rb-line); cursor: crosshair; touch-action: manipulation; }
+.cg-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 28px; padding: 24px; }
+.cg-canvas { display: block; justify-self: center; width: min(100%, calc(80vh * 2000 / 1428)); height: auto; aspect-ratio: 2000 / 1428; border: 1px solid var(--rb-line); cursor: crosshair; touch-action: manipulation; }
 .cg-side { display: grid; align-content: start; gap: 20px; }
 .cg-swatches { display: grid; grid-template-columns: repeat(5, 44px); gap: 10px; }
 .cg-swatch { width: 44px; height: 44px; border: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
@@ -672,7 +672,7 @@ body { background: var(--rb-black); }
 .rg-foot b, .mz-foot b { color: var(--rb-ink); font-weight: 600; }
 .rg-btn { width: 200px; border: 0; cursor: pointer; font-family: var(--rb-sans); }
 
-.mz-canvas { width: 100%; aspect-ratio: 11 / 8; display: block; touch-action: none; cursor: pointer; }
+.mz-canvas { width: 100%; aspect-ratio: 11 / 8; display: block; touch-action: none; cursor: crosshair; }
 .mz-pad { display: none; gap: 6px; }
 .mz-pad button { width: 44px; height: 44px; border: 0; background: var(--rb-ink); color: #fff; font-size: 18px; cursor: pointer; }
 
@@ -680,7 +680,6 @@ body { background: var(--rb-black); }
   .cg-body, .rb-games-row { grid-template-columns: 1fr; }
   .rb-games-row { gap: 0; }
 }
-@media (hover: none), (max-width: 900px) { .mz-pad { display: flex; } }
 
 /* Blue banner */
 .rb-banner { background: var(--rb-blue); color: #fff; font-family: var(--rb-sans); overflow: hidden; }

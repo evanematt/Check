@@ -223,7 +223,7 @@ window.HoverCard = (card) => {
 
 // Tabs in the story block (arrow keys move between them, as in an ARIA tablist)
 (() => {
-  const tabs = [...document.querySelectorAll('.rb-tab')];
+  const tabs = [...document.querySelectorAll('#about .rb-tab')];   // scoped: the game tabs have their own handler
   if (!tabs.length) return;
   const select = (t) => {
     for (const x of tabs) {
