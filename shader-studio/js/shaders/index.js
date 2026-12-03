@@ -32,6 +32,7 @@ import scanRelief from './scan-relief.js';
 import motionStreak from './motion-streak.js';
 import columnDisplay from './column-display.js';
 import heatScan from './heat-scan.js';
+import vhsCamcorder from './vhs-camcorder.js';
 import silhouetteGlitch from './silhouette-glitch.js';
 import silhouetteFill from './silhouette-fill.js';
 import scanlines from './scanlines.js';
@@ -47,6 +48,7 @@ const RAW_SHADERS = [
   silhouetteGlitch, silhouetteFill, cursorFill,
   ledMatrix, columnDisplay, scanRelief, dreamGlow, hologram, chroma, scanlines,
   xray, thermal, heatScan,
+  vhsCamcorder,
 ];
 
 // ---------------------------------------------------------------------------
@@ -70,8 +72,12 @@ function normalizeParam(p) {
     case 'color':
       out.default ??= '#ffffff';
       break;
+    case 'text':
+      out.default ??= '';
+      out.maxlength ??= 40;
+      break;
     default:
-      throw new Error(`Unknown param type "${p.type}" (range | select | toggle | color)`);
+      throw new Error(`Unknown param type "${p.type}" (range | select | toggle | color | text)`);
   }
   return out;
 }

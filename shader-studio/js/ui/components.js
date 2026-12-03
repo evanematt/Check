@@ -112,6 +112,17 @@ export function color({ label, value, onInput, onChange }) {
   return h('div', { class: 'ctl ctl-inline' }, h('span', { class: 'ctl-label' }, label), h('div', { class: 'color' }, text, picker));
 }
 
+export function textField({ label, value, maxlength = 40, onInput, onChange }) {
+  const input = h('input', {
+    type: 'text', class: 'text-input', 'aria-label': label, value, maxlength: String(maxlength),
+    spellcheck: 'false', autocomplete: 'off',
+  });
+  input.addEventListener('input', () => onInput?.(input.value));
+  input.addEventListener('change', () => onChange?.(input.value));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  return h('div', { class: 'ctl' }, h('div', { class: 'ctl-row' }, h('span', { class: 'ctl-label' }, label)), input);
+}
+
 export const sectionTitle = (text) => h('h3', { class: 'section-title' }, `/ ${text}`);
 
 // --- toast -------------------------------------------------------------------
