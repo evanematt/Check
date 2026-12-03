@@ -219,6 +219,7 @@ export class Renderer {
     this.programs = new Map(); // style.id -> { prog, uniforms } | { error }
     this.image = null; // { tex, w, h }
     this.target = null; // { tex, fbo, w, h }
+    this.overlay = null; // { canvas, tex, key } for styles that draw text/graphics with Canvas 2D
   }
 
   /** Upload a canvas/img as the source image. */
@@ -266,6 +267,41 @@ export class Renderer {
 
   errorFor(style) {
     return style ? this.getProgram(style).error || null : null;
+  }
+
+  /**
+   * Styles may define `overlay(ctx, { values, time, width, height, pxScale })` to draw text/graphics with
+   * Canvas 2D; the result is available to the shader as `uniform sampler2D u_overlay` (y-up, straight alpha).
+   * `overlayKey(values, time)` can add to the cache key for things that change on their own (clocks).
+   */
+  bindOverlay(style, values, time, width, height, pxScale) {
+    const gl = this.gl;
+    if (!this.overlay) {
+      const tex = gl.createTexture();
+      this.overlay = { canvas: document.createElement('canvas'), tex, key: '' };
+    }
+    const o = this.overlay;
+    const key = `${style.id}|${width}x${height}|${JSON.stringify(values)}|${style.overlayKey ? style.overlayKey(values, time) : ''}`;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, o.tex);
+    if (key !== o.key) {
+      if (o.canvas.width !== width || o.canvas.height !== height) {
+        o.canvas.width = width;
+        o.canvas.height = height;
+      }
+      const ctx = o.canvas.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
+      style.overlay(ctx, { values, time, width, height, pxScale });
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.canvas);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      o.key = key;
+    }
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   ensureTarget(w, h) {
@@ -326,8 +362,13 @@ export class Renderer {
       setUniform(gl, U.u_time, time);
       setUniform(gl, U.u_pxScale, pxScale);
       setUniform(gl, U.u_mouse, mouse);
+      if (style.overlay) {
+        this.bindOverlay(style, values, time, width, height, pxScale);
+        setUniform(gl, U.u_overlay, 1);
+      }
       const drawStyle = (flipInvert) => {
         for (const p of style.params) {
+          if (p.type === 'text') continue; // text feeds the overlay, not a uniform
           let v = values[p.id] ?? p.default;
           if (flipInvert && p.id === 'invert' && p.type === 'toggle') v = !v;
           setUniform(gl, U[p.uniform], coerce(p, v));

@@ -59,6 +59,7 @@ A shader is `{ id, name, category, tags, animated, params, fragment }`.
 | `select` | `int` | `options: [{ value, label }]` |
 | `toggle` | `bool` | |
 | `color` | `vec3` | `default: '#rrggbb'` (the control has a picker and a hex field: `ff8800`, `#f80` and `#FF8800` all work) |
+| `text` | none | `default`, `maxlength`. A text box; the value is not a uniform, it is read by the style's `overlay` function |
 
 `section` groups controls under a `/ SECTION` heading; `randomize: false` excludes a param from Shuffle.
 Compile errors are shown as a toast and logged to the console with the offending shader id.
@@ -77,9 +78,15 @@ fragment string with `${LUMA}${SOBEL}`.
 | Glitch & Stretch | Pixel Stretch (random boxes with stretched pixels, dash/dot pattern boxes, outlines, numbered labels), Pixel Dissolve (frame breaks into pixel blocks that fly away; animated), Motion Streak (linear/radial smear that drags highlights) |
 | Silhouette | Silhouette Glitch (blocky smear growing out of the subject), Silhouette Fill (flat or dotted fill), Cursor Fill (subject filled with mouse-pointer arrows) |
 | Glow & Signal | LED Matrix (round LEDs with bloom), Column Display (vertical-bar pixels with glow and detection boxes), Scan Relief (glowing scan lines lifted by brightness over a grid), Dream Glow (soft focus + haze), Hologram (animated), Chroma, CRT Signal (animated) |
+| Camera & Tape | VHS Camcorder (editable on-screen text: camera, status, timecode, tape label, device, clock, date; plus tape distortion) |
 | Color & Tone | X-Ray, Thermal Map (5-stop gradient map with banding, solarize, edge heat), Heat Scan (cool-to-hot vertical gradient with defocus, speckle and grain) |
 
 `original` is the passthrough used by "compare".
+
+**Text and graphics in a style**: a style can define `overlay(ctx, { values, time, width, height, pxScale })`, which draws
+with Canvas 2D (text, shapes) into a texture the shader reads as `uniform sampler2D u_overlay` (y-up, straight alpha). It is
+redrawn when the values change; add `overlayKey(values, time)` for things that change by themselves (a running clock).
+`vhs-camcorder.js` is the reference. Its font, VT323 (SIL OFL, see `fonts/OFL-VT323.txt`), is bundled.
 
 **Silhouette styles** need a subject mask. Pick one in *Subject Mask*: auto (nearest of the four corner colours),
 a key color, the image's alpha channel (upload a transparent PNG cut-out), or a dark/light brightness threshold.

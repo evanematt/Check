@@ -4,7 +4,7 @@
 //   Motion - playback of animated styles
 import { h } from '../dom.js';
 import { icon } from './icons.js';
-import { slider, select, toggle, color, sectionTitle } from './components.js';
+import { slider, select, toggle, color, textField, sectionTitle } from './components.js';
 import { DEFAULT_ADJUST } from '../state.js';
 import { getShader, resolveValues, defaultValues } from '../shaders/index.js';
 
@@ -61,6 +61,7 @@ export function createControlsPanel({ root, store, actions }) {
         if (p.type === 'range') sec.append(slider({ label: p.label, min: p.min, max: p.max, step: p.step, unit: p.unit, value: v, def: defs[p.id], onInput: (x) => set(p.id, x), onChange: commit }));
         else if (p.type === 'select') sec.append(select({ label: p.label, options: p.options, value: v, onChange: (x) => { set(p.id, x); commit(); } }));
         else if (p.type === 'toggle') sec.append(toggle({ label: p.label, value: v, onChange: (x) => { set(p.id, x); commit(); } }));
+        else if (p.type === 'text') sec.append(textField({ label: p.label, value: v, maxlength: p.maxlength, onInput: (x) => set(p.id, x), onChange: commit }));
         else if (p.type === 'color') sec.append(color({ label: p.label, value: v, onInput: (x) => set(p.id, x), onChange: commit }));
       }
       panel.append(sec);

@@ -389,6 +389,8 @@ addEventListener('paste', (e) => {
   if (f) loadFile(f);
 });
 
+document.fonts?.load('32px VT323').then(markDirty).catch(() => {});
+
 // --- go ----------------------------------------------------------------------------
 useImage(SAMPLES[0].canvas, SAMPLES[0].name);
 requestAnimationFrame(loop);
