@@ -210,7 +210,7 @@ window.HoverCard = (card) => {
     cardEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') later(); });
   }
   patch.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' || window.LOWPOWER) return;
     if (patch.classList.contains('is-up')) down(); else up();
   });
   // a tap anywhere else closes it on touch screens

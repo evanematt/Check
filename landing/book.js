@@ -14,13 +14,13 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
    so it always stands behind the same part of the drift whatever the screen shape.
    fx/fy = where the book's snow line sits; size = visible book height relative to the drift's width. */
 const PLACE = {
-  wide:   { fx: 0.66, fy: 0.42, size: 0.27 },
-  narrow: { fx: 0.66, fy: 0.42, size: 0.22 },
+  wide:   { fx: 0.58, fy: 0.42, size: 0.27 },
+  narrow: { fx: 0.64, fy: 0.42, size: 0.22 },
 };
 const drift = document.querySelector('.drift-right');
 
 const BOOK_SCALE = 4;        // model is ~0.31 m tall → ~1.23 units
-const BURY = 0.2;            // how far the base sits below the snow line
+const BURY = -0.02;           // how far the base sits below the snow line
 const HOP = 0.64;            // on hover it flies all the way out of the drift
 const LEAN = -0.22;          // leaning back
 const SNOW_Y = 0.02;         // anything of the book below this is clipped — it's hidden behind the drift image anyway
@@ -262,6 +262,7 @@ card.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') sc
 
 // touch: tap the book to toggle, tap elsewhere to close
 canvas.addEventListener('pointerdown', (e) => {
+  if (window.LOWPOWER) return;   // on phones the hero objects are just scenery
   if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
   if (pickBook(...window.pointerXY(e))) {
     if (open) setOpen(false); else { setOpen(true); pinned = true; }

@@ -229,7 +229,7 @@
     else if (up) downTimer = setTimeout(() => { if (!(card && card.hovered())) setUp(false); }, 280);
   }, { passive: true });
   addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' || window.LOWPOWER) return;
     if (cardEl && cardEl.contains(e.target)) return;
     setUp(overRobot(...window.pointerXY(e)) ? !up : false);   // tap the robot to toggle, anywhere else to close
   }, { passive: true });

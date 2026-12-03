@@ -207,3 +207,5 @@ Colouring game: one portrait page (`assets/coloring-page.png`, page 4 cut from t
 Maze: 11×8 on wide screens, 7×10 (portrait canvas) at ≤640px, regenerated when crossing the breakpoint.
 
 Performance (`perf.js`, loaded first): `heroOn()` is false when the hero is off screen or the tab is hidden — the hero loops (snow-dots, snowfall, boil, lynx gaze, WebGL book render) skip their work then. `HERO_DPR` caps canvas/WebGL resolution (1.25 on phones, 1.75 on desktop). `.lowpower` (phones/touch) turns off the per-frame title boil filter and thins the snowfall. The animated full-scene `#warp` SVG filter was removed — it was the main source of jank.
+
+Hero layout (latest): headline block is smaller (title clamp(40px, 5.6vw, 82px), phones clamp(32px, 9.4vw, 46px)); book placed at `PLACE.wide.fx 0.58` / `narrow.fx 0.64` with `BURY -0.02` so the cover is almost fully above the drift; patch x is `--patch-fx` (0.34 of the right drift, 0.8 on tall screens). With `window.LOWPOWER` (phones/touch) the book, robot and patch ignore taps — they are scenery only.

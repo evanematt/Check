@@ -219,7 +219,7 @@ canvas.snow-dots { display: block; height: auto; image-rendering: pixelated; }
   --size: calc(var(--dr-w) * 0.13);
   position: absolute;
   /* the drift's crest at 47% of its width is ~36.6% down the image (image height = 0.349 × width) */
-  left: calc(var(--dr-x) + var(--dr-w) * 0.465 - var(--size) / 2);
+  left: calc(var(--dr-x) + var(--dr-w) * var(--patch-fx, 0.34) - var(--size) / 2);
   top: calc(var(--dr-y) + var(--dr-w) * 0.128 - var(--size) * 0.6);
   width: var(--size);
   aspect-ratio: 1;
@@ -1069,3 +1069,21 @@ html { cursor: url("assets/cursor-pencil-yellow.png") 1 54, auto; }
   .cg-swatch { width: 100%; height: auto; aspect-ratio: 1; }
 }
 @media (max-width: 640px) { .mz-canvas { aspect-ratio: 7 / 10; } .mz-body { padding: 12px; } .rb-gpane .mz-canvas { max-height: none; } }
+
+/* ───────── Hero copy: lighter headline block; phones: hero objects are scenery only ───────── */
+.hero-kicker { margin-bottom: 10px; font-size: 12px; }
+.hero-title { font-size: clamp(40px, 5.6vw, 82px); -webkit-text-stroke-width: 2.5px; text-shadow: 4px 5px 0 #111; }
+.hero-lede { margin: 14px auto 20px; max-width: 42ch; font-size: clamp(14px, 1.1vw, 16px); }
+.hero-btn { height: 46px; padding: 0 20px; font-size: 14px; }
+.hero-price { height: 46px; }
+@media (max-aspect-ratio: 4/5) {
+  .hero-copy { top: 84px; width: min(560px, calc(100% - 40px)); }
+  .hero-kicker { font-size: 11px; padding: 4px 10px; margin-bottom: 8px; }
+  .hero-title { font-size: clamp(32px, 9.4vw, 46px); -webkit-text-stroke-width: 2px; text-shadow: 3px 4px 0 #111; }
+  .hero-lede { font-size: 13px; line-height: 1.45; margin: 10px auto 14px; max-width: 34ch; }
+  .hero-btn { height: 40px; padding: 0 16px; font-size: 13px; }
+  .hero-price { font-size: 12px; height: 40px; padding: 0 14px; }
+  .hero { --patch-fx: 0.8; }
+}
+.lowpower .patch { pointer-events: none; cursor: default; }
+.lowpower .book-scene.is-hover, .lowpower .hero.nrk-hover { cursor: default; }
