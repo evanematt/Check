@@ -93,7 +93,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .out{font-size:14px;color:var(--mute);padding:10px 4px;min-height:44px}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#000;border:2px solid var(--bg)}
 .av+.av{margin-left:-20px}
-.av.me{background:#fff}.av.fr{background:var(--yes)}.av.empty{background:var(--card2);color:var(--mute)}
+.av.me{background:#fff}.av.fr{background:var(--yes)}.av.none{background:var(--card2);color:var(--mute)}
 .show{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 8px 8px 16px;margin-bottom:12px}
 .show input{flex:1;font:600 18px "Inter Tight",sans-serif;background:none;border:0;color:var(--ink);padding:8px 0;outline:none}
 .show input::placeholder{color:var(--mute)}
@@ -240,11 +240,12 @@ async function loadAll(){
     if(r.user_id===me){if(!writing&&!dirty){mine=sp.y;mineNo=sp.n}}else others[r.user_id]={name:r.name||'',days:sp.y,no:sp.n};
   }
   if(s.data){meta.title=s.data.title||'';meta.ep=Math.max(1,s.data.ep|0)}
-  $('status').textContent=Object.keys(others).length?'Синхронізовано':'Подруга ще не відмітила жодного дня.';
+  {const f=Object.values(others)[0];$('status').textContent=!f?'Подруга ще не заходила.':(f.days.size||f.no.size)?'Синхронізовано':(f.name||'Подруга')+' зайшла, але ще не відмітила днів.'}
   render();
 }
 function start(){
-  render();loadAll();
+  render();
+  sb.from('marks').upsert({user_id:me,name:myName},{onConflict:'user_id',ignoreDuplicates:true}).then(()=>loadAll());
   chan=sb.channel('razom')
     .on('postgres_changes',{event:'*',schema:'public',table:'marks'},()=>loadAll())
     .on('postgres_changes',{event:'*',schema:'public',table:'show'},()=>loadAll())
@@ -307,7 +308,7 @@ function render(){
   const fn=friendName();$('pFr').textContent=fn||'Подруга';
   const A=$('avs');A.innerHTML='';
   const a1=document.createElement('div');a1.className='av me';a1.textContent=(myName||'Я').charAt(0).toUpperCase();
-  const a2=document.createElement('div');a2.className='av '+(fn?'fr':'empty');a2.textContent=fn?fn.charAt(0).toUpperCase():'?';
+  const a2=document.createElement('div');a2.className='av '+(fn?'fr':'none');a2.textContent=fn?fn.charAt(0).toUpperCase():'?';
   A.append(a1,a2);
 }
 
