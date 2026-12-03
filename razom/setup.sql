@@ -14,6 +14,10 @@ create table if not exists public.show (
 );
 insert into public.show (id) values (1) on conflict do nothing;
 
+-- Нові проєкти Supabase не дають доступ до таблиць автоматично.
+grant select, insert, update on public.marks to authenticated;
+grant select, update on public.show to authenticated;
+
 alter table public.marks enable row level security;
 alter table public.show enable row level security;
 
