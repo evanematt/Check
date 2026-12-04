@@ -20,6 +20,8 @@ create table if not exists public.notes (
 
 grant select, insert, update, delete on public.push_subs to authenticated;
 grant select, insert on public.notes to authenticated;
+-- Серверна функція send-push читає підписки й видаляє мертві.
+grant select, delete on public.push_subs to service_role;
 
 alter table public.push_subs enable row level security;
 alter table public.notes enable row level security;
