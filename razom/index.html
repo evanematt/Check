@@ -411,8 +411,8 @@ async function findPosters(q){
     if(r.ok)for(const x of (await r.json()).slice(0,5)){const sh=x.show;if(sh&&sh.image&&sh.image.original)out.push({img:sh.image.original,name:sh.name,year:(sh.premiered||'').slice(0,4),genre:(sh.genres||[])[0]||'',rating:sh.rating&&sh.rating.average,kind:'серіал',src:'TVmaze'})}
   }catch(e){}
   try{
-    const r=await fetch('https://itunes.apple.com/search?media=movie&limit=5&country=US&term='+encodeURIComponent(q));
-    if(r.ok)for(const m of (await r.json()).results||[]){if(m.artworkUrl100)out.push({img:m.artworkUrl100.replace(/\/\d+x\d+bb/,'/1000x1000bb'),name:m.trackName,year:(m.releaseDate||'').slice(0,4),genre:m.primaryGenreName||'',rating:null,kind:'фільм',src:'Apple TV'})}
+    const r=await fetch('https://itunes.apple.com/search?limit=50&term='+encodeURIComponent(q));
+    if(r.ok)for(const m of ((await r.json()).results||[]).filter(m=>m.kind==='feature-movie').slice(0,5)){if(m.artworkUrl100)out.push({img:m.artworkUrl100.replace(/\/\d+x\d+bb/,'/1000x1000bb'),name:m.trackName,year:(m.releaseDate||'').slice(0,4),genre:m.primaryGenreName||'',rating:null,kind:'фільм',src:'Apple TV'})}
   }catch(e){}
   // спершу точні збіги назви
   const n=q.toLowerCase();out.sort((a,b)=>(b.name.toLowerCase()===n)-(a.name.toLowerCase()===n));
