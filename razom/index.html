@@ -139,6 +139,20 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:24px;padding:22px;color:var(--mute);text-align:center}
 .status{margin:22px 4px 0;font-size:13px;color:var(--mute);text-align:center}
 .big{font-size:clamp(36px,11vw,56px);line-height:.95;letter-spacing:-.055em;font-weight:700;margin:34px 0 0}
+.nt{margin-top:34px}
+.nt h2{font-size:24px;letter-spacing:-.04em;margin:0 4px 12px}
+.nt textarea{width:100%;font:500 16px "Inter Tight",sans-serif;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:14px 16px;outline:none;resize:vertical;min-height:80px}
+.nt .row{display:flex;gap:8px;margin-top:8px}
+.nt .go{margin-top:0}
+.on{width:100%;min-height:48px;padding:8px 16px;border-radius:999px;border:1px solid var(--yes);color:var(--yes);font-weight:600;font-size:15px;margin-bottom:14px}
+.on.ok{border-color:var(--line);color:var(--mute)}
+.nmsg{font-size:14px;color:var(--mute);margin:10px 6px 0;min-height:20px}
+.notes{display:grid;gap:8px;margin-top:14px}
+.note{background:var(--card2);border-radius:20px;padding:12px 16px}
+.note b{display:block;font-size:16px;letter-spacing:-.02em}
+.note p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note small{color:var(--mute);font-size:13px}
+.note.mine{border:1px solid var(--line);background:transparent}
 </style>
 <section id="app" hidden>
   <header class="top">
@@ -173,6 +187,15 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
   <div class="nextt"><h2>Спільні вечори</h2><span id="nCount"></span></div>
   <div class="list" id="list"></div>
   <p class="big" id="big"></p>
+  <section class="card nt" aria-label="Натівка">
+    <h2>Натівка подрузі</h2>
+    <button class="on" id="pushOn">Увімкнути сповіщення на цьому телефоні</button>
+    <label class="field"><span>Заголовок</span><input id="nTitle" maxlength="80" placeholder="Сьогодні дивимось?"></label>
+    <label class="field"><span>Текст</span><textarea id="nBody" maxlength="300" placeholder="о 21:00, я з чипсами"></textarea></label>
+    <button class="go" id="nSend">Надіслати</button>
+    <p class="nmsg" id="nMsg" role="status"></p>
+    <div class="notes" id="notes"></div>
+  </section>
   <p class="status" id="status"></p>
 </section>
 
@@ -246,12 +269,14 @@ async function loadAll(){
 function start(){
   render();
   sb.from('marks').upsert({user_id:me,name:myName},{onConflict:'user_id',ignoreDuplicates:true}).then(()=>loadAll());
+  loadNotes();pushUI();subscribe(false);
   chan=sb.channel('razom')
     .on('postgres_changes',{event:'*',schema:'public',table:'marks'},()=>loadAll())
     .on('postgres_changes',{event:'*',schema:'public',table:'show'},()=>loadAll())
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'notes'},()=>loadNotes())
     .subscribe();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){todayK=key(new Date());loadAll()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){todayK=key(new Date());loadAll();loadNotes()}});
 
 async function saveMine(){
   if(writing){dirty=true;return}
@@ -267,6 +292,59 @@ function saveMeta(){
   metaT=setTimeout(async()=>{const {error}=await sb.from('show').update({title:meta.title,ep:meta.ep}).eq('id',1);if(error)$('status').textContent='Не вдалось зберегти назву.'},500);
 }
 
+
+// --- натівки
+const b64=k=>{const p='='.repeat((4-k.length%4)%4),r=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function pushUI(){
+  const b=$('pushOn');
+  if(!pushOK()){b.textContent=isIOS&&!standalone?'Щоб отримувати натівки, додай апку на головний екран':'Цей браузер не підтримує сповіщення';b.disabled=true;b.classList.add('ok');return}
+  if(Notification.permission==='granted'){b.textContent='Сповіщення увімкнені';b.classList.add('ok')}
+  else if(Notification.permission==='denied'){b.textContent='Сповіщення заборонені в налаштуваннях телефона';b.classList.add('ok')}
+}
+async function subscribe(ask){
+  if(!pushOK()||!C.VAPID_PUBLIC_KEY)return;
+  if(ask){const r=await Notification.requestPermission();if(r!=='granted'){pushUI();return}}
+  else if(Notification.permission!=='granted')return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(C.VAPID_PUBLIC_KEY)});
+    const j=sub.toJSON();
+    const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:me,sub:j});
+    if(error&&ask)$('nMsg').textContent='Не вдалось увімкнути. Перевір, чи запущено push.sql.';
+    else if(ask)$('nMsg').textContent='Готово, натівки приходитимуть на цей телефон.';
+  }catch(e){if(ask)$('nMsg').textContent='Не вдалось увімкнути сповіщення.'}
+  pushUI();
+}
+$('pushOn').onclick=()=>subscribe(true);
+$('nSend').onclick=async()=>{
+  const title=$('nTitle').value.trim(),body=$('nBody').value.trim();
+  if(!title){$('nMsg').textContent='Напиши заголовок.';$('nTitle').focus();return}
+  $('nSend').disabled=true;$('nMsg').textContent='Надсилаю…';
+  const ins=await sb.from('notes').insert({from_id:me,from_name:myName,title,body});
+  if(ins.error){$('nMsg').textContent='Не вдалось надіслати. Перевір, чи запущено push.sql.';$('nSend').disabled=false;return}
+  let msg='Надіслано.';
+  try{
+    const {data,error}=await sb.functions.invoke('send-push',{body:{title,body}});
+    if(error)msg='Збережено в апці, але пуш не пішов: перевір функцію send-push.';
+    else if(!data.devices)msg='Збережено. Подруга ще не увімкнула сповіщення, тож побачить натівку в апці.';
+    else msg='Надіслано на телефон подруги.';
+  }catch(e){msg='Збережено в апці, але пуш не пішов.'}
+  $('nMsg').textContent=msg;$('nSend').disabled=false;$('nTitle').value='';$('nBody').value='';loadNotes();
+};
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+async function loadNotes(){
+  const {data,error}=await sb.from('notes').select('from_id,from_name,title,body,created_at').order('created_at',{ascending:false}).limit(8);
+  const N=$('notes');N.innerHTML='';if(error||!data)return;
+  for(const n of data){
+    const d=new Date(n.created_at),el=document.createElement('div');el.className='note'+(n.from_id===me?' mine':'');
+    const b=document.createElement('b');b.textContent=n.title;
+    const p=document.createElement('p');p.textContent=n.body||'';if(!n.body)p.hidden=true;
+    const sm=document.createElement('small');sm.textContent=(n.from_id===me?'Ти':(n.from_name||'Подруга'))+' · '+d.getDate()+' '+MONTHS_G[d.getMonth()]+', '+hm(d);
+    el.append(b,p,sm);N.append(el);
+  }
+}
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
 const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
