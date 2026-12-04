@@ -153,6 +153,13 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .note p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .note small{color:var(--mute);font-size:13px}
 .note.mine{border:1px solid var(--line);background:transparent}
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:999px;background:#1a1a1acc;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff14;box-shadow:0 12px 40px #000a;z-index:10}
+.tabbar button{position:relative;display:flex;align-items:center;gap:8px;height:50px;padding:0 20px;border-radius:999px;color:var(--mute);font-weight:600;font-size:15px}
+.tabbar button[aria-current=page]{background:#fff;color:#000}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar i{position:absolute;top:9px;left:32px;width:9px;height:9px;border-radius:50%;background:var(--yes);box-shadow:0 0 0 2px #1a1a1a}
+#app{padding-bottom:90px}
+#pNotes .nt{margin-top:6px}
 </style>
 <section id="app" hidden>
   <header class="top">
@@ -160,6 +167,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     <div class="avs"><button class="out" id="logout">Вийти</button><div style="display:flex" id="avs"></div></div>
   </header>
   <h1>браток</h1>
+  <div id="pCal">
   <div class="show">
     <input id="title" maxlength="60" placeholder="Назва серіалу" aria-label="Назва серіалу">
     <div class="ep" aria-label="Серія">
@@ -187,6 +195,8 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
   <div class="nextt"><h2>Спільні вечори</h2><span id="nCount"></span></div>
   <div class="list" id="list"></div>
   <p class="big" id="big"></p>
+  </div>
+  <div id="pNotes" hidden>
   <section class="card nt" aria-label="Натівка">
     <h2>Натівка подрузі</h2>
     <button class="on" id="pushOn">Увімкнути сповіщення на цьому телефоні</button>
@@ -196,7 +206,12 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     <p class="nmsg" id="nMsg" role="status"></p>
     <div class="notes" id="notes"></div>
   </section>
+  </div>
   <p class="status" id="status"></p>
+  <nav class="tabbar" aria-label="Навігація">
+    <button id="navCal" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Календар</span></button>
+    <button id="navNotes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Натівки</span><i id="badge" hidden></i></button>
+  </nav>
 </section>
 
 </div>
@@ -337,6 +352,7 @@ const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padS
 async function loadNotes(){
   const {data,error}=await sb.from('notes').select('from_id,from_name,title,body,created_at').order('created_at',{ascending:false}).limit(8);
   const N=$('notes');N.innerHTML='';if(error||!data)return;
+  const f=data.find(n=>n.from_id!==me);newestFriend=f?f.created_at:'';page();
   for(const n of data){
     const d=new Date(n.created_at),el=document.createElement('div');el.className='note'+(n.from_id===me?' mine':'');
     const b=document.createElement('b');b.textContent=n.title;
@@ -345,6 +361,22 @@ async function loadNotes(){
     el.append(b,p,sm);N.append(el);
   }
 }
+
+// --- сторінки
+let seenKey='razom_seen';
+function lastSeen(){try{return localStorage.getItem(seenKey)||''}catch(e){return ''}}
+function markSeen(t){try{localStorage.setItem(seenKey,t)}catch(e){}}
+let newestFriend='';
+function page(){
+  const notes=location.hash==='#natyvky';
+  $('pCal').hidden=notes;$('pNotes').hidden=!notes;
+  notes?($('navNotes').setAttribute('aria-current','page'),$('navCal').removeAttribute('aria-current')):($('navCal').setAttribute('aria-current','page'),$('navNotes').removeAttribute('aria-current'));
+  if(notes&&newestFriend){markSeen(newestFriend)}
+  $('badge').hidden=notes||!newestFriend||newestFriend<=lastSeen();
+}
+$('navCal').onclick=()=>{history.replaceState(null,'',location.pathname);page();scrollTo(0,0)};
+$('navNotes').onclick=()=>{location.hash='natyvky';scrollTo(0,0)};
+addEventListener('hashchange',page);page();
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
 const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
