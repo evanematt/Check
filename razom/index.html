@@ -153,7 +153,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .note p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .note small{color:var(--mute);font-size:13px}
 .note.mine{border:1px solid var(--line);background:transparent}
-.hero{position:relative;height:clamp(380px,108vw,470px);border-radius:34px;overflow:hidden;background:#151515;margin-bottom:12px;isolation:isolate;border:1px solid var(--line)}
+.hero{position:relative;height:clamp(460px,128vw,560px);border-radius:34px;overflow:hidden;background:#151515;margin-bottom:12px;isolation:isolate;border:1px solid var(--line)}
 .hero .bg{position:absolute;inset:0;background-size:cover;background-position:center 20%;transform:scale(1.02);transition:opacity .5s;opacity:0}
 .hero .bg.vis{opacity:1}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 0%,#0000 35%,#050505cc 72%,#050505 100%);z-index:1}
@@ -166,6 +166,15 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .hero .alt{position:absolute;top:14px;right:14px;z-index:2;height:36px;padding:0 14px;border-radius:999px;background:#0006;border:1px solid #ffffff26;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;font-weight:600}
 .hero .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;z-index:0;padding:0 30px 160px;text-align:center}
 .src{font-size:11px;color:var(--mute);text-align:right;margin:-6px 8px 10px}
+.hero .htop{position:absolute;top:14px;left:14px;right:14px;z-index:2;display:flex;justify-content:space-between;align-items:center}
+.hero .htop .alt{position:static}
+.hero .in{padding:0 12px 12px}
+.hero .show{width:100%;margin:0;background:#0d0d0db3;border-color:#ffffff1f;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.hero .show input{font-size:16px}
+.seasons{display:flex;gap:6px;overflow-x:auto;max-width:100%;margin-bottom:10px;scrollbar-width:none;padding:0 2px}
+.seasons button{flex:none;height:34px;padding:0 13px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff26;font-size:13px;font-weight:600;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.seasons button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#pCal{padding-top:4px}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:999px;background:#1a1a1acc;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff14;box-shadow:0 12px 40px #000a;z-index:10}
 .tabbar button{position:relative;display:flex;align-items:center;gap:8px;height:50px;padding:0 20px;border-radius:999px;color:var(--mute);font-weight:600;font-size:15px}
 .tabbar button[aria-current=page]{background:#fff;color:#000}
@@ -175,30 +184,26 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 #pNotes .nt{margin-top:6px}
 </style>
 <section id="app" hidden>
-  <header class="top">
-    <div class="kicker">кд чд</div>
-    <div class="avs"><button class="out" id="logout">Вийти</button><div style="display:flex" id="avs"></div></div>
-  </header>
-  <h1>браток</h1>
   <div id="pCal">
   <div class="hero" id="hero">
-    <div class="ph" id="heroPh">Впиши назву серіалу нижче, і тут зʼявиться обкладинка</div>
+    <div class="ph" id="heroPh">Впиши назву внизу, і тут зʼявиться обкладинка</div>
     <div class="bg" id="heroBg"></div>
-    <button class="alt" id="heroAlt" hidden>Не та обкладинка</button>
+    <div class="htop"><div style="display:flex" id="avs"></div><button class="alt" id="heroAlt" hidden>Не та обкладинка</button></div>
     <div class="in">
       <h2 class="ttl empty" id="heroT">що дивимось?</h2>
       <div class="chips" id="heroChips"></div>
+      <div class="seasons" id="heroSeasons" hidden></div>
+      <div class="show">
+        <input id="title" maxlength="60" placeholder="Назва англійською" aria-label="Назва серіалу або фільму">
+        <div class="ep" aria-label="Серія">
+          <button id="epm" aria-label="Попередня серія">−</button>
+          <span id="ep">серія 1</span>
+          <button id="epp" aria-label="Наступна серія">+</button>
+        </div>
+      </div>
     </div>
   </div>
   <p class="src" id="heroSrc"></p>
-  <div class="show">
-    <input id="title" maxlength="60" placeholder="Назва серіалу" aria-label="Назва серіалу">
-    <div class="ep" aria-label="Серія">
-      <button id="epm" aria-label="Попередня серія">−</button>
-      <span id="ep">серія 1</span>
-      <button id="epp" aria-label="Наступна серія">+</button>
-    </div>
-  </div>
   <div class="pills">
     <div class="pill"><span class="dot" style="background:var(--yes)"></span>Так</div>
     <div class="pill"><span class="dot" style="background:var(--no)"></span>Ні</div>
@@ -229,6 +234,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     <p class="nmsg" id="nMsg" role="status"></p>
     <div class="notes" id="notes"></div>
   </section>
+  <button class="out" id="logout" style="display:block;margin:18px auto 0">Вийти з акаунта</button>
   </div>
   <p class="status" id="status"></p>
   <nav class="tabbar" aria-label="Навігація">
@@ -252,7 +258,7 @@ const okDay=x=>typeof x==='string'&&/^!?\d{4}-\d\d-\d\d$/.test(x);
 const split=arr=>{const y=new Set(),n=new Set();for(const x of (arr||[]).filter(okDay))x[0]==='!'?n.add(x.slice(1)):y.add(x);return{y,n}};
 let todayK=key(new Date());
 let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
-let me=null,myName='',mine=new Set(),mineNo=new Set(),others={},meta={title:'',ep:1};
+let me=null,myName='',mine=new Set(),mineNo=new Set(),others={},meta={title:'',ep:1,season:1};
 let writing=false,dirty=false,chan=null;
 
 // --- інструкція встановлення
@@ -300,7 +306,7 @@ async function loadAll(){
     const sp=split(r.days);
     if(r.user_id===me){if(!writing&&!dirty){mine=sp.y;mineNo=sp.n}}else others[r.user_id]={name:r.name||'',days:sp.y,no:sp.n};
   }
-  if(s.data){meta.title=s.data.title||'';meta.ep=Math.max(1,s.data.ep|0)}
+  if(s.data){meta.title=s.data.title||'';const v=Math.max(1,s.data.ep|0);meta.season=v>=1000?Math.floor(v/1000):1;meta.ep=Math.max(1,v%1000||1)}
   {const f=Object.values(others)[0];$('status').textContent=!f?'Подруга ще не заходила.':(f.days.size||f.no.size)?'Синхронізовано':(f.name||'Подруга')+' зайшла, але ще не відмітила днів.'}
   render();
 }
@@ -327,7 +333,7 @@ async function saveMine(){
 let metaT=null;
 function saveMeta(){
   clearTimeout(metaT);
-  metaT=setTimeout(async()=>{const {error}=await sb.from('show').update({title:meta.title,ep:meta.ep}).eq('id',1);if(error)$('status').textContent='Не вдалось зберегти назву.'},500);
+  metaT=setTimeout(async()=>{const {error}=await sb.from('show').update({title:meta.title,ep:meta.season>1?meta.season*1000+meta.ep:meta.ep}).eq('id',1);if(error)$('status').textContent='Не вдалось зберегти назву.'},500);
 }
 
 
@@ -408,7 +414,7 @@ async function findPosters(q){
   const out=[];
   try{
     const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));
-    if(r.ok)for(const x of (await r.json()).slice(0,5)){const sh=x.show;if(sh&&sh.image&&sh.image.original)out.push({img:sh.image.original,name:sh.name,year:(sh.premiered||'').slice(0,4),genre:(sh.genres||[])[0]||'',rating:sh.rating&&sh.rating.average,kind:'серіал',src:'TVmaze'})}
+    if(r.ok)for(const x of (await r.json()).slice(0,5)){const sh=x.show;if(sh&&sh.image&&sh.image.original)out.push({id:sh.id,img:sh.image.original,name:sh.name,year:(sh.premiered||'').slice(0,4),genre:(sh.genres||[])[0]||'',rating:sh.rating&&sh.rating.average,kind:'серіал',src:'TVmaze'})}
   }catch(e){}
   try{
     const r=await fetch('https://itunes.apple.com/search?limit=50&term='+encodeURIComponent(q));
@@ -421,15 +427,14 @@ async function findPosters(q){
 function showPoster(){
   const p=posterList[posterI],bg=$('heroBg');
   $('heroAlt').hidden=posterList.length<2;
-  if(!p){bg.classList.remove('vis');$('heroSrc').textContent='';$('heroPh').textContent=meta.title?'Обкладинку не знайдено. Спробуй назву англійською.':'Впиши назву серіалу нижче, і тут зʼявиться обкладинка';$('heroPh').hidden=false;posterInfo=null;heroText();return}
+  if(!p){loadSeasons(null);bg.classList.remove('vis');$('heroSrc').textContent='';$('heroPh').textContent=meta.title?'Обкладинку не знайдено. Спробуй назву англійською.':'Впиши назву внизу, і тут зʼявиться обкладинка';$('heroPh').hidden=false;posterInfo=null;heroText();return}
   const img=new Image();img.onload=()=>{bg.style.backgroundImage='url("'+p.img.replace(/"/g,'%22')+'")';bg.classList.add('vis');$('heroPh').hidden=true};img.src=p.img;
-  posterInfo=p;$('heroSrc').textContent='Обкладинка: '+p.src;heroText();
+  posterInfo=p;$('heroSrc').textContent='Обкладинка: '+p.src;heroText();loadSeasons(p);
 }
 function heroText(){
   const t=$('heroT');t.textContent=meta.title||'що дивимось?';t.classList.toggle('empty',!meta.title);
   const C=$('heroChips');C.innerHTML='';
   const add=(txt,g)=>{const c=document.createElement('span');c.className='chip'+(g?' g':'');c.textContent=txt;C.append(c)};
-  if(meta.title)add('серія '+meta.ep);
   if(posterInfo){if(posterInfo.year)add(posterInfo.year);if(posterInfo.genre)add(posterInfo.genre);if(posterInfo.rating)add('★ '+posterInfo.rating)}
   const fr=friendDays(),nx=[...mine].filter(k=>fr.has(k)&&k>=todayK).sort()[0];
   if(nx)add(nx===todayK?'дивимось сьогодні':'разом '+parse(nx).getDate()+' '+MONTHS_G[parse(nx).getMonth()],true);
@@ -445,6 +450,25 @@ function updatePoster(){
   },700);
 }
 $('heroAlt').onclick=()=>{posterI=(posterI+1)%posterList.length;try{localStorage.setItem(altKey(posterQ),posterI)}catch(e){};showPoster()};
+
+// --- сезони
+let seasons=[],seasonsFor=null;
+const epMax=()=>{const x=seasons.find(z=>z.number===meta.season);return x&&x.episodeOrder||0};
+async function loadSeasons(p){
+  const id=p&&p.id;if(id===seasonsFor)return;seasonsFor=id;seasons=[];renderSeasons();
+  if(!id)return;
+  try{const r=await fetch('https://api.tvmaze.com/shows/'+id+'/seasons');if(r.ok&&seasonsFor===id){seasons=(await r.json()).filter(x=>x.number>0).map(x=>({number:x.number,episodeOrder:x.episodeOrder||0}));renderSeasons();render()}}catch(e){}
+}
+function renderSeasons(){
+  const S=$('heroSeasons');S.innerHTML='';S.hidden=seasons.length<1;
+  for(const x of seasons){
+    const b=document.createElement('button');b.textContent='Сезон '+x.number+(x.episodeOrder?' · '+x.episodeOrder+' сер.':'');
+    b.setAttribute('aria-pressed',x.number===meta.season);
+    b.onclick=()=>{if(meta.season===x.number)return;meta.season=x.number;meta.ep=1;renderSeasons();render();saveMeta()};
+    S.append(b);
+  }
+  const on=S.querySelector('[aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+}
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
 const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
@@ -477,13 +501,13 @@ function render(){
     const t=document.createElement('div');t.className='tile';t.textContent=d.getDate();
     const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
     b.textContent=(k===todayK?'Сьогодні · ':'')+WD[d.getDay()];
-    s.textContent=d.getDate()+' '+MONTHS_G[d.getMonth()]+' · серія '+(meta.ep+i);
+    s.textContent=d.getDate()+' '+MONTHS_G[d.getMonth()]+' · '+(seasons.length?'S'+meta.season+' ':'')+'серія '+(meta.ep+i);
     tx.append(b,s);m.append(t,tx);L.append(m);
   });
   $('big').textContent=upcoming.length?(upcoming[0]===todayK?'Сьогодні дивимось.':'Наступний раз: '+parse(upcoming[0]).getDate()+' '+MONTHS_G[parse(upcoming[0]).getMonth()]+'.'):'';
   if(document.activeElement!==$('title'))$('title').value=meta.title;
-  $('ep').textContent='серія '+meta.ep;
-  heroText();updatePoster();
+  $('ep').textContent=(seasons.length?'S'+meta.season+' · ':'')+'серія '+meta.ep;
+  heroText();updatePoster();if(seasons.length)for(const b of $('heroSeasons').children)b.setAttribute('aria-pressed',b.textContent.startsWith('Сезон '+meta.season+' ')||b.textContent==='Сезон '+meta.season);
   const fn=friendName();$('pFr').textContent=fn||'Подруга';
   const A=$('avs');A.innerHTML='';
   const a1=document.createElement('div');a1.className='av me';a1.textContent=(myName||'Я').charAt(0).toUpperCase();
@@ -499,7 +523,7 @@ $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);ren
 $('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
 $('title').addEventListener('input',e=>{meta.title=e.target.value;saveMeta()});
 $('epm').onclick=()=>{meta.ep=Math.max(1,meta.ep-1);render();saveMeta()};
-$('epp').onclick=()=>{meta.ep++;render();saveMeta()};
+$('epp').onclick=()=>{const mx=epMax();if(mx&&meta.ep>=mx)return;meta.ep++;render();saveMeta()};
 }
 </script>
 </body>
