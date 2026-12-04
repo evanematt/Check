@@ -371,7 +371,8 @@ $('nSend').onclick=async()=>{
   let msg='Надіслано.';
   try{
     const {data,error}=await sb.functions.invoke('send-push',{body:{title,body}});
-    if(error)msg='Збережено в апці, але пуш не пішов: перевір функцію send-push.';
+    if(error){let why='';try{const j=await error.context.json();why=j.error||''}catch(e){}msg='Збережено в апці, але пуш не пішов'+(why?': '+why:'.')}
+    else if(data.devices&&!data.sent)msg='Збережено, але пуш не дійшов ('+((data.errors||[]).join(', ')||'невідома причина')+').';
     else if(!data.devices)msg='Збережено. Подруга ще не увімкнула сповіщення, тож побачить натівку в апці.';
     else msg='Надіслано на телефон подруги.';
   }catch(e){msg='Збережено в апці, але пуш не пішов.'}
