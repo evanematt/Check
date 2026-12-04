@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#050505;--card:#141414;--card2:#1d1d1d;--ink:#fff;--mute:#8a8a8a;--line:#2a2a2a;--yes:#c6ff00;--no:#ff3b3b;--both:#c6ff00}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -153,6 +153,19 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .note p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .note small{color:var(--mute);font-size:13px}
 .note.mine{border:1px solid var(--line);background:transparent}
+.hero{position:relative;height:clamp(380px,108vw,470px);border-radius:34px;overflow:hidden;background:#151515;margin-bottom:12px;isolation:isolate;border:1px solid var(--line)}
+.hero .bg{position:absolute;inset:0;background-size:cover;background-position:center 20%;transform:scale(1.02);transition:opacity .5s;opacity:0}
+.hero .bg.vis{opacity:1}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 0%,#0000 35%,#050505cc 72%,#050505 100%);z-index:1}
+.hero .in{position:absolute;inset:auto 0 0 0;z-index:2;padding:0 18px 20px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.hero .ttl{font:400 clamp(44px,15vw,72px)/.9 Anton,"Inter Tight",sans-serif;text-transform:uppercase;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance;text-shadow:0 4px 30px #0009;overflow-wrap:anywhere}
+.hero .ttl.empty{color:#ffffff55}
+.hero .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}
+.hero .chip{font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff26;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
+.hero .chip.g{background:var(--yes);color:#000;border-color:var(--yes);font-weight:700}
+.hero .alt{position:absolute;top:14px;right:14px;z-index:2;height:36px;padding:0 14px;border-radius:999px;background:#0006;border:1px solid #ffffff26;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;font-weight:600}
+.hero .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;z-index:0;padding:0 30px 160px;text-align:center}
+.src{font-size:11px;color:var(--mute);text-align:right;margin:-6px 8px 10px}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:999px;background:#1a1a1acc;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff14;box-shadow:0 12px 40px #000a;z-index:10}
 .tabbar button{position:relative;display:flex;align-items:center;gap:8px;height:50px;padding:0 20px;border-radius:999px;color:var(--mute);font-weight:600;font-size:15px}
 .tabbar button[aria-current=page]{background:#fff;color:#000}
@@ -168,6 +181,16 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
   </header>
   <h1>браток</h1>
   <div id="pCal">
+  <div class="hero" id="hero">
+    <div class="ph" id="heroPh">Впиши назву серіалу нижче, і тут зʼявиться обкладинка</div>
+    <div class="bg" id="heroBg"></div>
+    <button class="alt" id="heroAlt" hidden>Не та обкладинка</button>
+    <div class="in">
+      <h2 class="ttl empty" id="heroT">що дивимось?</h2>
+      <div class="chips" id="heroChips"></div>
+    </div>
+  </div>
+  <p class="src" id="heroSrc"></p>
   <div class="show">
     <input id="title" maxlength="60" placeholder="Назва серіалу" aria-label="Назва серіалу">
     <div class="ep" aria-label="Серія">
@@ -377,6 +400,51 @@ function page(){
 $('navCal').onclick=()=>{history.replaceState(null,'',location.pathname);page();scrollTo(0,0)};
 $('navNotes').onclick=()=>{location.hash='natyvky';scrollTo(0,0)};
 addEventListener('hashchange',page);page();
+
+// --- обкладинка
+let posterQ='',posterList=[],posterI=0,posterT=null,posterInfo=null;
+const altKey=q=>'razom_alt_'+q.toLowerCase();
+async function findPosters(q){
+  const out=[];
+  try{
+    const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));
+    if(r.ok)for(const x of (await r.json()).slice(0,5)){const sh=x.show;if(sh&&sh.image&&sh.image.original)out.push({img:sh.image.original,name:sh.name,year:(sh.premiered||'').slice(0,4),genre:(sh.genres||[])[0]||'',rating:sh.rating&&sh.rating.average,kind:'серіал',src:'TVmaze'})}
+  }catch(e){}
+  try{
+    const r=await fetch('https://itunes.apple.com/search?media=movie&limit=5&country=US&term='+encodeURIComponent(q));
+    if(r.ok)for(const m of (await r.json()).results||[]){if(m.artworkUrl100)out.push({img:m.artworkUrl100.replace(/\/\d+x\d+bb/,'/1000x1000bb'),name:m.trackName,year:(m.releaseDate||'').slice(0,4),genre:m.primaryGenreName||'',rating:null,kind:'фільм',src:'Apple TV'})}
+  }catch(e){}
+  // спершу точні збіги назви
+  const n=q.toLowerCase();out.sort((a,b)=>(b.name.toLowerCase()===n)-(a.name.toLowerCase()===n));
+  return out;
+}
+function showPoster(){
+  const p=posterList[posterI],bg=$('heroBg');
+  $('heroAlt').hidden=posterList.length<2;
+  if(!p){bg.classList.remove('vis');$('heroSrc').textContent='';$('heroPh').textContent=meta.title?'Обкладинку не знайдено. Спробуй назву англійською.':'Впиши назву серіалу нижче, і тут зʼявиться обкладинка';$('heroPh').hidden=false;posterInfo=null;heroText();return}
+  const img=new Image();img.onload=()=>{bg.style.backgroundImage='url("'+p.img.replace(/"/g,'%22')+'")';bg.classList.add('vis');$('heroPh').hidden=true};img.src=p.img;
+  posterInfo=p;$('heroSrc').textContent='Обкладинка: '+p.src;heroText();
+}
+function heroText(){
+  const t=$('heroT');t.textContent=meta.title||'що дивимось?';t.classList.toggle('empty',!meta.title);
+  const C=$('heroChips');C.innerHTML='';
+  const add=(txt,g)=>{const c=document.createElement('span');c.className='chip'+(g?' g':'');c.textContent=txt;C.append(c)};
+  if(meta.title)add('серія '+meta.ep);
+  if(posterInfo){if(posterInfo.year)add(posterInfo.year);if(posterInfo.genre)add(posterInfo.genre);if(posterInfo.rating)add('★ '+posterInfo.rating)}
+  const fr=friendDays(),nx=[...mine].filter(k=>fr.has(k)&&k>=todayK).sort()[0];
+  if(nx)add(nx===todayK?'дивимось сьогодні':'разом '+parse(nx).getDate()+' '+MONTHS_G[parse(nx).getMonth()],true);
+}
+function updatePoster(){
+  const q=(meta.title||'').trim();
+  if(q===posterQ)return;posterQ=q;clearTimeout(posterT);
+  if(!q){posterList=[];showPoster();return}
+  posterT=setTimeout(async()=>{
+    const list=await findPosters(q);if(q!==posterQ)return;
+    posterList=list;let i=0;try{i=+localStorage.getItem(altKey(q))||0}catch(e){}
+    posterI=i<list.length?i:0;showPoster();
+  },700);
+}
+$('heroAlt').onclick=()=>{posterI=(posterI+1)%posterList.length;try{localStorage.setItem(altKey(posterQ),posterI)}catch(e){};showPoster()};
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
 const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
@@ -415,6 +483,7 @@ function render(){
   $('big').textContent=upcoming.length?(upcoming[0]===todayK?'Сьогодні дивимось.':'Наступний раз: '+parse(upcoming[0]).getDate()+' '+MONTHS_G[parse(upcoming[0]).getMonth()]+'.'):'';
   if(document.activeElement!==$('title'))$('title').value=meta.title;
   $('ep').textContent='серія '+meta.ep;
+  heroText();updatePoster();
   const fn=friendName();$('pFr').textContent=fn||'Подруга';
   const A=$('avs');A.innerHTML='';
   const a1=document.createElement('div');a1.className='av me';a1.textContent=(myName||'Я').charAt(0).toUpperCase();
