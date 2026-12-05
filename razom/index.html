@@ -184,9 +184,9 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .cbox{display:flex;align-items:flex-end;gap:6px;background:#1a1a1aee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff1a;border-radius:26px;padding:5px}
 .cbox textarea{flex:1;resize:none;border:0;outline:none;background:none;color:var(--ink);font:500 16px/1.35 "Inter Tight",sans-serif;padding:10px 6px;max-height:120px;min-height:42px}
 .cbox label,.cbox .send{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer}
-.cbox label{color:var(--mute)}
+.cbox label{color:var(--mute);position:relative;overflow:hidden}
 .cbox label:focus-within{outline:2px solid var(--yes)}
-.cbox input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.cbox input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .cbox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cbox .send{background:var(--yes);color:#000}
 .cbox .send:disabled{opacity:.4}
@@ -230,7 +230,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .voice .wave i{flex:1;border-radius:2px;background:currentColor;opacity:.35}
 .voice .wave i.lit{opacity:1}
 .voice .vd{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75;min-width:30px;text-align:right}
-.cbox .stb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mute)}
+.cbox .stb{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mute)}
 .cbox .stb[aria-expanded=true]{color:var(--yes)}
 .stp{margin-bottom:8px;background:#161616f5;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff1a;border-radius:26px;overflow:hidden;animation:stin .2s ease-out}
 .stp[hidden]{display:none}
