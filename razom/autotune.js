@@ -66,8 +66,44 @@
     return 440 * Math.pow(2, (best - 69) / 12);
   }
 
+
+  // Ноти по кадрах: виправлення октавних помилок, гістерезис і мінімальна тривалість ноти,
+  // щоб автотюн не «смикався» між сусідніми нотами.
+  function targets(p) {
+    const f = p.f0, n = f.length, midi = new Float32Array(n), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) midi[i] = f[i] ? 69 + 12 * Math.log2(f[i] / 440) : 0;
+    for (let i = 0; i < n; i++) {
+      if (!midi[i]) continue;
+      const w = []; for (let k = i - 6; k <= i + 6; k++) if (k >= 0 && k < n && midi[k]) w.push(midi[k]);
+      w.sort((a, b) => a - b); const med = w[w.length >> 1];
+      while (midi[i] - med > 7) midi[i] -= 12;
+      while (med - midi[i] > 7) midi[i] += 12;
+    }
+    // згладжування ~150 мс: прибирає вібрато й тремтіння, лишає саму мелодію інтонації
+    const sm = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (!midi[i]) continue; let s = 0, c = 0;
+      for (let k = i - 7; k <= i + 7; k++) if (k >= 0 && k < n && midi[k]) { s += midi[k]; c++; }
+      sm[i] = s / c;
+    }
+    const inScale = k => SCALE.includes(((k - ROOT) % 12 + 12) % 12);
+    const nearest = m => { let b = Math.round(m), bd = 99; for (let k = Math.floor(m) - 2; k <= Math.ceil(m) + 2; k++) if (inScale(k) && Math.abs(k - m) < bd) { bd = Math.abs(k - m); b = k; } return b; };
+    let cur = 0, held = 0;
+    const HOLD = 10, HYST = 0.6; // ≥100 мс на ноту; перемикання лише при явному відході
+    for (let i = 0; i < n; i++) {
+      if (!sm[i]) { cur = 0; continue; }
+      const cand = nearest(sm[i]);
+      if (!cur) { cur = cand; held = 0; }
+      else if (cand !== cur && held >= HOLD && Math.abs(sm[i] - cand) + HYST < Math.abs(sm[i] - cur)) { cur = cand; held = 0; }
+      held++;
+      out[i] = 440 * Math.pow(2, (cur - 69) / 12);
+    }
+    return out;
+  }
+
   function psola(x, p) {
-    const N = x.length, y = new Float32Array(N), uv = Math.round(SR * 0.01);
+    const N = x.length, y = new Float32Array(N), uv = Math.round(SR * 0.01), tg = targets(p);
+    const tgt = s => { const i = Math.min(tg.length - 1, Math.max(0, Math.round((s - p.W / 2) / p.hop))); return tg.length ? tg[i] : 0; };
     const per = s => { const i = Math.min(p.f0.length - 1, Math.max(0, Math.round((s - p.W / 2) / p.hop))); return p.f0.length && p.f0[i] ? SR / p.f0[i] : 0; };
     const marks = [];
     for (let m = 0; m < N;) {
@@ -82,7 +118,8 @@
       while (k + 1 < marks.length && Math.abs(marks[k + 1] - t) <= Math.abs(marks[k] - t)) k++;
       const am = marks[k], P = per(am);
       let L, step;
-      if (P) { L = Math.round(P); step = Math.max(8, Math.round(SR / snap(SR / P))); }
+      const T = P ? tgt(am) : 0;
+      if (P && T) { L = Math.round(P); step = Math.max(8, Math.round(SR / T)); }
       else { L = uv; step = uv; }
       const g = step / L;
       for (let j = -L; j < L; j++) {
@@ -114,6 +151,6 @@
       const tuned = normalize(psola(x, yin(x)), 0.9);
       return { tuned: wav(tuned), plain: wav(x), dur: x.length / SR, tunedPcm: tuned, pcm: x };
     },
-    _yin: yin, _snap: snap, _psola: psola,
+    _yin: yin, _snap: snap, _psola: psola, _targets: targets,
   };
 })();
