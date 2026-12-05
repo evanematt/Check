@@ -174,6 +174,13 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .cbox .send:disabled{opacity:.4}
 .cbox .send[hidden]{display:none}
 .cbox .mic{background:var(--card2);color:var(--ink)}
+.rin{flex:1;display:flex;align-items:center;gap:10px;padding:0 8px;min-height:42px}
+.rin[hidden]{display:none}
+.cbox.recording label,.cbox.recording textarea{display:none}
+.cbox .mic{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s,background .15s}
+.cbox.recording .mic{background:var(--no);color:#fff;transform:scale(1.35)}
+.cbox.recording.cancel .mic{background:var(--card2);color:var(--mute)}
+.cbox.recording.cancel .vh{color:var(--no)}
 .vbar{display:flex;align-items:center;gap:8px;background:#1a1a1aee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff1a;border-radius:26px;padding:5px 5px 5px 8px}
 .vbar[hidden]{display:none}
 .vbar .send{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--yes);color:#000;margin-left:auto}
@@ -193,7 +200,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .voice .pb svg{width:18px;height:18px;fill:currentColor}
 .voice .wave{flex:1;height:26px;display:flex;align-items:center;gap:2px}
 .voice .wave i{flex:1;border-radius:2px;background:currentColor;opacity:.35}
-.voice .wave i.on{opacity:1}
+.voice .wave i.lit{opacity:1}
 .voice .vd{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75;min-width:30px;text-align:right}
 .prev{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;margin:0 0 6px 8px}
 .prev img{width:100%;height:100%;object-fit:cover}
@@ -356,13 +363,9 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
       <div class="cbox">
         <label aria-label="Прикріпити фото"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="4"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg><input type="file" id="nFile" accept="image/*"></label>
         <textarea id="nBody" rows="1" maxlength="300" placeholder="Повідомлення" aria-label="Повідомлення"></textarea>
+        <span class="rin" id="vInline" hidden><span class="rdot"></span><span class="vt" id="vTime2">0:00</span><span class="vh" id="vHint">‹ свайп вліво — скасувати</span></span>
         <button class="send mic" id="nMic" aria-label="Записати голосове"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
         <button class="send" id="nSend" hidden aria-label="Надіслати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
-      </div>
-      <div class="vbar" id="vRec" hidden>
-        <button class="vx" id="vCancel" aria-label="Скасувати запис">×</button>
-        <span class="rdot"></span><span class="vt" id="vTime">0:00</span><span class="vh">запис… до 60 с</span>
-        <button class="send" id="vStop" aria-label="Закінчити запис"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       </div>
       <div class="vbar" id="vPrev" hidden>
         <button class="vx" id="vDel" aria-label="Видалити голосове">×</button>
@@ -705,8 +708,10 @@ async function startRec(){
   proc.onaudioprocess=e=>{chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
   src.connect(proc);proc.connect(ctx.destination);
   const t0=Date.now();
-  rec={ctx,stream,src,proc,chunks,t0,timer:setInterval(()=>{const t=(Date.now()-t0)/1000;$('vTime').textContent=mmss(t);if(t>=60)stopRec(true)},250)};
-  $('nMsg').textContent='';document.querySelector('.cbox').hidden=true;$('vRec').hidden=false;$('vTime').textContent='0:00';
+  rec={ctx,stream,src,proc,chunks,t0,timer:setInterval(()=>{const t=(Date.now()-t0)/1000;$('vTime2').textContent=mmss(t);if(t>=60)release(false)},250)};
+  $('nMsg').textContent='';$('vTime2').textContent='0:00';
+  if(!holding){stopRec(false);return}
+  $('vInline').hidden=false;document.querySelector('.cbox').classList.add('recording');
 }
 function endRec(){
   if(!rec)return null;const r=rec;rec=null;clearInterval(r.timer);
@@ -716,14 +721,39 @@ function endRec(){
   return {raw,rate};
 }
 function stopRec(keep){
-  const r=endRec();$('vRec').hidden=true;
-  if(!keep||!r||r.raw.length<r.rate*0.4){document.querySelector('.cbox').hidden=false;if(keep&&r)$('nMsg').textContent='Занадто коротко.';return}
+  const r=endRec();$('vInline').hidden=true;document.querySelector('.cbox').classList.remove('recording','cancel');
+  if(!keep||!r)return;
+  if(r.raw.length<r.rate*0.5){$('nMsg').textContent='Занадто коротко.';return}
   $('nMsg').textContent='Автотюню…';
-  setTimeout(()=>{
-    try{const out=Autotune.process(r.raw,r.rate);voice={...out,useTune:true,url:{}};showPreview()}
-    catch(e){$('nMsg').textContent='Не вдалось обробити запис.';document.querySelector('.cbox').hidden=false}
+  setTimeout(async()=>{
+    try{const out=Autotune.process(r.raw,r.rate);voice={...out,useTune:true,url:{}}}
+    catch(e){$('nMsg').textContent='Не вдалось обробити запис.';return}
+    await sendVoice();
   },30);
 }
+// утримуй кнопку, щоб записати (як у Telegram); відпустила — надіслано; свайп вліво — скасовано
+let holding=false,downX=0,canceled=false,downAt=0;
+const mic=$('nMic');
+mic.addEventListener('contextmenu',e=>e.preventDefault());
+mic.addEventListener('pointerdown',e=>{
+  e.preventDefault();if(holding||rec)return;
+  holding=true;canceled=false;downX=e.clientX;downAt=Date.now();
+  try{mic.setPointerCapture(e.pointerId)}catch(_){}
+  startRec();
+});
+mic.addEventListener('pointermove',e=>{
+  if(!holding)return;const dx=e.clientX-downX;canceled=dx<-80;
+  document.querySelector('.cbox').classList.toggle('cancel',canceled);
+  $('vHint').textContent=canceled?'відпусти, щоб скасувати':'‹ свайп вліво — скасувати';
+});
+function release(byUser){
+  if(!holding&&!rec)return;holding=false;
+  if(byUser&&Date.now()-downAt<350&&rec){stopRec(false);$('nMsg').textContent='Утримуй кнопку, щоб записати голосове.';return}
+  if(byUser&&!rec){if(Date.now()-downAt<350)$('nMsg').textContent='Утримуй кнопку, щоб записати голосове.';return}
+  stopRec(!canceled);
+}
+mic.addEventListener('pointerup',()=>release(true));
+mic.addEventListener('pointercancel',()=>{holding=false;stopRec(false)});
 function voiceBlob(){return voice.useTune?voice.tuned:voice.plain}
 function stopPreview(){if(vAudio){vAudio.pause();vAudio=null}$('vPlay').innerHTML=PLAY}
 function showPreview(){
@@ -731,9 +761,6 @@ function showPreview(){
   $('vTune').setAttribute('aria-pressed',voice.useTune);stopPreview();
 }
 function closePreview(){stopPreview();voice=null;$('vPrev').hidden=true;document.querySelector('.cbox').hidden=false;micMode()}
-$('nMic').onclick=startRec;
-$('vStop').onclick=()=>stopRec(true);
-$('vCancel').onclick=()=>stopRec(false);
 $('vDel').onclick=closePreview;
 $('vTune').onclick=()=>{voice.useTune=!voice.useTune;showPreview()};
 $('vPlay').onclick=()=>{
@@ -741,7 +768,8 @@ $('vPlay').onclick=()=>{
   const k=voice.useTune?'t':'p';if(!voice.url[k])voice.url[k]=URL.createObjectURL(voiceBlob());
   vAudio=new Audio(voice.url[k]);vAudio.onended=stopPreview;vAudio.play().catch(()=>stopPreview());$('vPlay').innerHTML=PAUSE;
 };
-$('vSend').onclick=async()=>{
+$('vSend').onclick=()=>sendVoice();
+async function sendVoice(){
   if(!voice)return;const b=$('vSend');b.disabled=true;stopPreview();$('nMsg').textContent='Надсилаю голосове…';
   const path=me+'/'+Date.now()+'.wav';
   const up=await sb.storage.from('photos').upload(path,voiceBlob(),{contentType:'audio/wav'});
@@ -752,7 +780,7 @@ $('vSend').onclick=async()=>{
   for(const u of Object.values(voice.url))URL.revokeObjectURL(u);
   closePreview();$('nMsg').textContent='';loadNotes(true);
   try{await sb.functions.invoke('send-push',{body:{title:myName,body:'надіслала голосове'}})}catch(e){}
-};
+}
 // плеєр у бульбашці
 let curVoice=null;
 function voiceEl(n){
@@ -770,8 +798,8 @@ function voiceEl(n){
     if(!url){try{const {data}=await sb.storage.from('photos').createSignedUrl(n.audio,3600*6);url=voiceUrls[n.audio]=data&&data.signedUrl}catch(e){}}
     if(!url){vd.textContent='помилка';return}
     const a=new Audio(url);curVoice={a,n:n.id};pb.innerHTML=PAUSE;
-    a.ontimeupdate=()=>{const d=a.duration||n.dur||1,p=a.currentTime/d;bars.forEach((b,i)=>b.classList.toggle('on',i/bars.length<p));vd.textContent=mmss(a.currentTime)};
-    const done=()=>{pb.innerHTML=PLAY;bars.forEach(b=>b.classList.remove('on'));vd.textContent=mmss(n.dur||a.duration||0);if(curVoice&&curVoice.a===a)curVoice=null};
+    a.ontimeupdate=()=>{const d=a.duration||n.dur||1,p=a.currentTime/d;bars.forEach((b,i)=>b.classList.toggle('lit',i/bars.length<p));vd.textContent=mmss(a.currentTime)};
+    const done=()=>{pb.innerHTML=PLAY;bars.forEach(b=>b.classList.remove('lit'));vd.textContent=mmss(n.dur||a.duration||0);if(curVoice&&curVoice.a===a)curVoice=null};
     a.onpause=done;a.onended=done;
     a.play().catch(done);
   };
