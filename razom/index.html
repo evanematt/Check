@@ -251,6 +251,24 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .soon .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .soon .g div{border:1px dashed var(--line);border-radius:20px;padding:14px;color:var(--mute);font-size:14px}
 .soon .g b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.rename{margin:0 4px 14px}
+.rn{height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+#rnForm{display:flex;gap:8px}
+#rnForm[hidden]{display:none}
+#rnForm input{flex:1;font:500 16px "Inter Tight",sans-serif;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:0 16px;height:48px;outline:none}
+#rnForm .go{width:auto;height:48px;padding:0 18px;font-size:15px}
+.rnst{color:var(--mute);font-size:14px;margin:8px 2px 0}
+.rnst:empty{display:none}
+.prop{align-self:center;width:min(320px,90%);background:var(--card);border:1px solid var(--yes);border-radius:24px;padding:14px 16px;text-align:center;margin:6px 0}
+.prop small{display:block;color:var(--mute);font-size:13px}
+.prop b{display:block;font-size:26px;letter-spacing:-.04em;margin:4px 0 10px;overflow-wrap:anywhere}
+.prop .acts{display:flex;gap:8px}
+.prop .acts button{flex:1;height:42px;border-radius:999px;font-weight:700;font-size:15px}
+.prop .ok{background:var(--yes);color:#000}
+.prop .no{background:var(--card2);border:1px solid var(--line)}
+.prop .res{font-size:14px;font-weight:600}
+.prop .res.y{color:var(--yes)}.prop .res.n{color:var(--no)}
+.sys{align-self:center;color:var(--mute);font-size:13px;margin:4px 0;text-align:center}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:999px;background:#1a1a1acc;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff14;box-shadow:0 12px 40px #000a;z-index:10}
 .tabbar button{position:relative;display:flex;align-items:center;gap:7px;height:50px;padding:0 15px;border-radius:999px;color:var(--mute);font-weight:600;font-size:15px}
 .tabbar button[aria-current=page]{background:#fff;color:#000}
@@ -321,7 +339,12 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
   </div>
   <div id="pPet" hidden>
     <section class="pet" aria-label="Наш персонаж">
-      <h2>малий</h2>
+      <h2 id="petName">малий</h2>
+      <div class="rename">
+        <button class="rn" id="rnOpen">Придумати імʼя</button>
+        <form id="rnForm" hidden><input id="rnIn" maxlength="24" placeholder="Як назвемо пиздюка?" aria-label="Нове імʼя" autocomplete="off"><button class="go" type="submit">Запропонувати</button></form>
+        <p class="rnst" id="rnSt"></p>
+      </div>
       <p class="sub">Ваш спільний персонаж. Росте, коли ви дивитесь разом і пишете одна одній.</p>
       <div class="stage">
         <span class="lvl" id="petLvl">рівень 1</span><span class="mood" id="petMood">чекає</span>
@@ -531,7 +554,7 @@ $('nBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iph
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 let photoUrls={};
 async function loadNotes(toBottom){
-  const cols='from_id,from_name,title,body,created_at';
+  const cols='id,from_id,from_name,title,body,created_at';
   let r=await sb.from('notes').select(cols+',photo').order('created_at',{ascending:false}).limit(60);
   if(r.error)r=await sb.from('notes').select(cols).order('created_at',{ascending:false}).limit(60);
   const {data,error}=r;if(error||!data)return;
@@ -543,7 +566,9 @@ async function loadNotes(toBottom){
   N.innerHTML='';
   if(!data.length){const e=document.createElement('p');e.className='cempty';e.textContent='Тут поки тихо. Напиши першою.';N.append(e)}
   let lastDay='',lastFrom='';
+  await loadNames();
   for(const n of data.slice().reverse()){
+    if(typeof n.body==='string'&&n.body.startsWith('#name')){const el=nameBubble(n);if(el){N.append(el);lastFrom=''}continue}
     const d=new Date(n.created_at),dk=key(d);
     if(dk!==lastDay){lastDay=dk;lastFrom='';const sep=document.createElement('div');sep.className='day';sep.textContent=dk===key(new Date())?'сьогодні':d.getDate()+' '+MONTHS_G[d.getMonth()];N.append(sep)}
     const mine=n.from_id===me,el=document.createElement('div');
@@ -560,6 +585,64 @@ async function loadNotes(toBottom){
   if((toBottom||nearBottom)&&!$('pNotes').hidden)scrollTo(0,document.body.scrollHeight);
 }
 
+
+// --- імʼя малого: пропозиція в чаті, друга відповідає
+// #name:<імʼя> — пропозиція, #nameok:<id> / #nameno:<id> — відповідь
+let names={props:{},resp:{},current:'',pendingMine:null};
+async function loadNames(){
+  const {data,error}=await sb.from('notes').select('id,from_id,body,created_at').like('body','#name%').order('created_at',{ascending:true}).limit(500);
+  if(error||!data)return;
+  const props={},resp={};let current='';
+  for(const n of data){
+    const b=n.body||'';
+    if(b.startsWith('#name:'))props[n.id]={id:n.id,from:n.from_id,name:b.slice(6).trim().slice(0,24),at:n.created_at};
+    else{const m=b.match(/^#name(ok|no):(\d+)$/);if(m&&props[m[2]]&&props[m[2]].from!==n.from_id&&!resp[m[2]]){resp[m[2]]={ok:m[1]==='ok',from:n.from_id};if(m[1]==='ok')current=props[m[2]].name}}
+  }
+  const mineOpen=Object.values(props).filter(p=>p.from===me&&!resp[p.id]).pop()||null;
+  names={props,resp,current,pendingMine:mineOpen};
+  renderName();
+}
+function renderName(){
+  $('petName').textContent=names.current||'малий';
+  const theirs=Object.values(names.props).filter(p=>p.from!==me&&!names.resp[p.id]).pop();
+  $('rnSt').textContent=names.pendingMine?'Чекаємо, поки дура погодиться на «'+names.pendingMine.name+'».':theirs?'Дура пропонує «'+theirs.name+'». Відповідь у чаті.':'';
+}
+function nameBubble(n){
+  const b=n.body,mine=n.from_id===me;
+  if(b.startsWith('#name:')){
+    const p=names.props[n.id];if(!p)return null;
+    const r=names.resp[n.id],el=document.createElement('div');el.className='prop';
+    const sm=document.createElement('small');sm.textContent=(mine?'Ти пропонуєш':'Дура пропонує')+' назвати малого';
+    const nm=document.createElement('b');nm.textContent=p.name;el.append(sm,nm);
+    if(r){const x=document.createElement('div');x.className='res '+(r.ok?'y':'n');x.textContent=r.ok?'погоджено':'відмовлено';el.append(x)}
+    else if(mine){const x=document.createElement('div');x.className='res';x.textContent='чекаємо відповідь';el.append(x)}
+    else{
+      const acts=document.createElement('div');acts.className='acts';
+      const ok=document.createElement('button');ok.className='ok';ok.textContent='Погодитись';ok.onclick=()=>answerName(p,true,acts);
+      const no=document.createElement('button');no.className='no';no.textContent='Відмовитись';no.onclick=()=>answerName(p,false,acts);
+      acts.append(ok,no);el.append(acts);
+    }
+    return el;
+  }
+  return null; // відповіді показуються в самій картці
+}
+async function proposeName(name){
+  name=name.trim().slice(0,24);if(!name)return;
+  const {error}=await sb.from('notes').insert({from_id:me,from_name:myName,title:myName,body:'#name:'+name});
+  if(error){$('rnSt').textContent='Не вдалось надіслати.';return}
+  $('rnForm').hidden=true;$('rnOpen').hidden=false;$('rnIn').value='';
+  await loadNotes();
+  try{await sb.functions.invoke('send-push',{body:{title:myName,body:'пропонує назвати малого «'+name+'»'}})}catch(e){}
+}
+async function answerName(p,ok,acts){
+  for(const b of acts.querySelectorAll('button'))b.disabled=true;
+  const {error}=await sb.from('notes').insert({from_id:me,from_name:myName,title:myName,body:'#name'+(ok?'ok':'no')+':'+p.id});
+  if(error){for(const b of acts.querySelectorAll('button'))b.disabled=false;return}
+  await loadNotes();
+  try{await sb.functions.invoke('send-push',{body:{title:myName,body:ok?'погодилась: малого тепер звати «'+p.name+'»':'відмовилась від імені «'+p.name+'»'}})}catch(e){}
+}
+$('rnOpen').onclick=()=>{$('rnOpen').hidden=true;$('rnForm').hidden=false;$('rnIn').focus()};
+$('rnForm').addEventListener('submit',e=>{e.preventDefault();proposeName($('rnIn').value)});
 // --- сторінки
 let seenKey='razom_seen';
 function lastSeen(){try{return localStorage.getItem(seenKey)||''}catch(e){return ''}}
