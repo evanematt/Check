@@ -9,8 +9,8 @@ self.addEventListener('push', e => {
   const title = d.title || 'браток';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
+    icon: 'logo-192.png',
+    badge: 'logo-192.png',
     tag: 'razom-' + Date.now(),
   }));
 });
