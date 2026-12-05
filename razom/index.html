@@ -216,6 +216,22 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .stage{position:relative;height:380px;border-radius:34px;overflow:hidden;background:radial-gradient(circle at 50% 70%,#c6ff0026,#0000 60%),var(--card);border:1px solid var(--line);display:grid;place-items:center}
 .stage .hero-pet{height:300px;width:auto;position:relative;z-index:1;transition:filter .4s,transform .4s}
 .stage .hero-pet.sad{filter:saturate(.35) brightness(.8);animation-duration:4s}
+.petwrap{position:relative;z-index:1;padding:0;border:0;background:none;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.petshake{position:relative;display:block}
+.petshake .hero-pet{display:block}
+.angry{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;transition:opacity .15s;pointer-events:none}
+.angry path{stroke:#000;stroke-width:16;stroke-linecap:round;fill:none}
+.angry .vein path{stroke:#ff3b3b;stroke-width:7}
+.angry .fr{stroke-width:7}
+.mad .angry{opacity:1}
+.mad .petshake{filter:sepia(.5) saturate(3) hue-rotate(-50deg) brightness(.95)}
+.hit{animation:hit .35s ease}
+@keyframes hit{0%{transform:scale(1)}15%{transform:translateX(-14px) rotate(-8deg) scale(.92,1.04)}35%{transform:translateX(12px) rotate(6deg)}55%{transform:translateX(-8px) rotate(-4deg)}75%{transform:translateX(5px) rotate(2deg)}100%{transform:none}}
+.rage .hero-pet,.rage .angry{animation:rage .12s linear infinite}
+@keyframes rage{0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,-1px)}}
+.say{position:absolute;bottom:64px;left:50%;transform:translateX(-50%) scale(.6);z-index:3;background:#fff;color:#000;font-weight:700;font-size:16px;padding:8px 14px;border-radius:18px;white-space:nowrap;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none}
+.say.show{opacity:1;transform:translateX(-50%) scale(1)}
+.stage .hero-pet.sad{filter:saturate(.35) brightness(.8)}
 .stage .shadow{position:absolute;bottom:26px;left:50%;width:150px;height:16px;margin-left:-75px;border-radius:50%;background:#000;opacity:.5;filter:blur(4px)}
 .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:50% 100%}
 @keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-10px) scale(.97,1.03)}}
@@ -309,7 +325,16 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
       <p class="sub">Ваш спільний персонаж. Росте, коли ви дивитесь разом і пишете одна одній.</p>
       <div class="stage">
         <span class="lvl" id="petLvl">рівень 1</span><span class="mood" id="petMood">чекає</span>
-        <img class="hero-pet bob" id="petImg" src="malyi.png" alt="Персонаж малий" width="372" height="600">
+        <button class="petwrap bob" id="petBtn" aria-label="Вдарити малого">
+          <span class="petshake" id="petShake">
+            <img class="hero-pet" id="petImg" src="malyi.png" alt="" width="372" height="600">
+            <svg class="angry" viewBox="0 0 372 600" aria-hidden="true">
+              <ellipse cx="181" cy="213" rx="28" ry="13" fill="#fcf6e2"/><path class="fr" d="M162 224 Q181 206 200 224"/><path d="M60 88 L160 128" /><path d="M312 92 L214 132" />
+              <g class="vein" transform="translate(300 40)"><path d="M-14-4c6-2 8-6 6-12M4-14c2 6 6 8 12 6M14 4c-6 2-8 6-6 12M-4 14c-2-6-6-8-12-6"/></g>
+            </svg>
+          </span>
+        </button>
+        <span class="say" id="petSay" aria-live="polite"></span>
         <span class="shadow" aria-hidden="true"></span>
       </div>
       <div class="xp"><div class="bar"><i id="petBar"></i></div><div class="row"><span id="petXp">0 XP</span><span id="petNext">до рівня 2</span></div></div>
@@ -644,6 +669,24 @@ function streak(){
   $('stT').textContent=both.size;
   $('stFl').classList.toggle('off',n===0);
   stEv=both.size;stDays=n;if(!$('pPet').hidden)petRender();
+}
+
+// --- вдарити малого
+{
+  const lines=[['ай!','ей!','шо ти робиш','за шо?','боляче вообщето'],['я все запамʼятав','ще раз — і я піду','ти нормальна?','я скажу дурі'],['А А А А А','Я ТЕБЕ ЗНАЙДУ','ВСЕ. ВСЕ. ВСЕ.','ПОЛІЦІЯ']];
+  let rage=0,calm=null,sayT=null;
+  $('petBtn').addEventListener('click',()=>{
+    rage=Math.min(rage+1,12);
+    const sh=$('petShake'),w=$('petBtn');
+    sh.classList.remove('hit');void sh.offsetWidth;sh.classList.add('hit');
+    w.classList.add('mad');w.classList.toggle('rage',rage>=6);
+    const tier=rage<3?0:rage<6?1:2,pool=lines[tier];
+    const say=$('petSay');say.textContent=pool[Math.floor(Math.random()*pool.length)];say.classList.add('show');
+    $('petMood').textContent=tier===2?'в люті':'злиться';
+    try{navigator.vibrate&&navigator.vibrate(tier===2?[30,30,60]:40)}catch(e){}
+    clearTimeout(sayT);sayT=setTimeout(()=>say.classList.remove('show'),1400);
+    clearTimeout(calm);calm=setTimeout(()=>{rage=0;w.classList.remove('mad','rage');petRender()},2600+rage*250);
+  });
 }
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
