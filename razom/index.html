@@ -154,7 +154,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .day{align-self:center;font-size:12px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:12px 0 6px}
 .bub{max-width:80%;align-self:flex-start;background:var(--card2);border-radius:22px 22px 22px 8px;padding:8px 14px 6px;position:relative}
 .bub.me{align-self:flex-end;background:var(--yes);color:#000;border-radius:22px 22px 8px 22px}
-.bub.cont{margin-top:-6px}
+.bub.cont{margin-top:-4px}
 .bub b{display:block;font-size:15px}
 .bub p{margin:0;font-size:16px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
 .bub time{display:block;text-align:right;font-size:11px;opacity:.6;margin-top:2px}
@@ -166,11 +166,13 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .pop{animation:pop .32s cubic-bezier(.2,.9,.3,1.2) both}
 .bub.me.pop{transform-origin:100% 100%}.bub.pop{transform-origin:0 100%}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
-.rxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.rx{height:26px;padding:0 8px;border-radius:999px;background:#0000002e;font-size:14px;line-height:26px}
+.foot{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:4px}
+.foot time{margin:0 0 1px;position:static!important}
+.rxs{display:flex;flex-wrap:wrap;gap:4px}
+.rx{height:24px;padding:0 7px;border-radius:999px;background:#00000024;font-size:13px;line-height:24px}
 .bub:not(.me) .rx{background:#ffffff14}
-.rx.mine{outline:1.5px solid currentColor}
-.bub.vc.hasrx time{position:static;margin-top:2px}
+.bub:not(.me) .rx.mine{background:#ffffff2e}.bub.me .rx.mine{background:#00000040}
+.bub.vc.hasrx .foot{margin:2px 2px 0 6px}
 .rpick{position:fixed;z-index:60;display:flex;gap:2px;padding:6px;border-radius:999px;background:#1d1d1df2;border:1px solid #ffffff1f;box-shadow:0 12px 30px #000a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:pk .18s ease-out}
 .rpick[hidden]{display:none}
 .rpick button{width:42px;height:42px;border-radius:50%;font-size:24px;transition:transform .12s}
@@ -714,8 +716,8 @@ function bubble(n,d,cont,stick){
   if(n.photo&&photoUrls[n.photo]){const im=document.createElement('img');im.src=photoUrls[n.photo];im.alt='Фото';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};im.onload=()=>{if(stick&&!$('pNotes').hidden)scrollTo({top:document.body.scrollHeight,behavior:'smooth'})};el.append(im);if(!n.body&&!legacy)el.classList.add('ph')}
   if(typeof n.audio==='string'&&n.audio){el.append(voiceEl(n));if(!n.body)el.classList.add('vc')}
   if(n.body){const p=document.createElement('p');p.textContent=n.body;el.append(p)}
-  const rr=reactRow(n.id);if(rr){el.append(rr);el.classList.add('hasrx')}
-  const t=document.createElement('time');t.textContent=hm(d);el.append(t);
+  const rr=reactRow(n.id),t=document.createElement('time');t.textContent=hm(d);
+  if(rr){const f=document.createElement('div');f.className='foot';f.append(rr,t);el.append(f);el.classList.add('hasrx')}else el.append(t);
   return el;
 }
 // довге натискання — меню реакцій, подвійний тап — ❤️
