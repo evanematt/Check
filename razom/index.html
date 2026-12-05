@@ -213,8 +213,10 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .pet{padding-top:8px}
 .pet h2{font-size:clamp(40px,12vw,56px);letter-spacing:-.06em;line-height:.9;margin:8px 4px 4px}
 .pet .sub{color:var(--mute);margin:0 4px 16px;font-size:15px}
-.stage{position:relative;height:340px;border-radius:34px;overflow:hidden;background:radial-gradient(circle at 50% 70%,#c6ff0026,#0000 60%),var(--card);border:1px solid var(--line);display:grid;place-items:center}
-.stage svg{width:230px;height:230px;overflow:visible}
+.stage{position:relative;height:380px;border-radius:34px;overflow:hidden;background:radial-gradient(circle at 50% 70%,#c6ff0026,#0000 60%),var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.stage .hero-pet{height:300px;width:auto;position:relative;z-index:1;transition:filter .4s,transform .4s}
+.stage .hero-pet.sad{filter:saturate(.35) brightness(.8);animation-duration:4s}
+.stage .shadow{position:absolute;bottom:26px;left:50%;width:150px;height:16px;margin-left:-75px;border-radius:50%;background:#000;opacity:.5;filter:blur(4px)}
 .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:50% 100%}
 @keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-10px) scale(.97,1.03)}}
 .blink{animation:blink 4.5s infinite;transform-origin:center;transform-box:fill-box}
@@ -307,19 +309,8 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
       <p class="sub">Ваш спільний персонаж. Росте, коли ви дивитесь разом і пишете одна одній.</p>
       <div class="stage">
         <span class="lvl" id="petLvl">рівень 1</span><span class="mood" id="petMood">чекає</span>
-        <svg viewBox="0 0 200 200" aria-label="Персонаж" role="img">
-          <ellipse cx="100" cy="186" rx="58" ry="9" fill="#000" opacity=".45"/>
-          <g class="bob">
-            <path d="M100 30c40 0 66 34 66 82 0 44-28 70-66 70s-66-26-66-70c0-48 26-82 66-82z" fill="#c6ff00"/>
-            <path d="M58 60c10-16 24-24 40-26" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round" fill="none"/>
-            <path d="M80 38 72 14M120 38l8-24" stroke="#c6ff00" stroke-width="8" stroke-linecap="round"/>
-            <circle cx="72" cy="14" r="7" fill="#c6ff00"/><circle cx="128" cy="14" r="7" fill="#c6ff00"/>
-            <g class="blink"><ellipse cx="78" cy="104" rx="11" ry="15" fill="#000"/><ellipse cx="122" cy="104" rx="11" ry="15" fill="#000"/><circle cx="82" cy="98" r="4" fill="#fff"/><circle cx="126" cy="98" r="4" fill="#fff"/></g>
-            <path id="petMouth" d="M86 136q14 12 28 0" stroke="#000" stroke-width="6" stroke-linecap="round" fill="none"/>
-            <ellipse cx="62" cy="132" rx="10" ry="6" fill="#ff4fb3" opacity=".5"/><ellipse cx="138" cy="132" rx="10" ry="6" fill="#ff4fb3" opacity=".5"/>
-            <ellipse cx="76" cy="182" rx="16" ry="8" fill="#a8d900"/><ellipse cx="124" cy="182" rx="16" ry="8" fill="#a8d900"/>
-          </g>
-        </svg>
+        <img class="hero-pet bob" id="petImg" src="malyi.png" alt="Персонаж малий" width="372" height="600">
+        <span class="shadow" aria-hidden="true"></span>
       </div>
       <div class="xp"><div class="bar"><i id="petBar"></i></div><div class="row"><span id="petXp">0 XP</span><span id="petNext">до рівня 2</span></div></div>
       <div class="gain">
@@ -574,7 +565,7 @@ function petRender(){
   $('petBar').style.width=Math.round((xp-from)/(to-from)*100)+'%';
   $('gEv').textContent=stEv;$('gSt').textContent=stDays;$('gMs').textContent=msgCount;
   const happy=stDays>0;$('petMood').textContent=happy?'щасливий':'сумує без вас';
-  $('petMouth').setAttribute('d',happy?'M86 136q14 12 28 0':'M88 142q12-9 24 0');
+  $('petImg').classList.toggle('sad',!happy);
 }
 addEventListener('hashchange',page);page();
 
