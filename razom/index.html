@@ -161,6 +161,22 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .bub img{display:block;max-width:100%;max-height:320px;border-radius:16px;margin:2px -8px 4px;cursor:zoom-in;background:#0003}
 .bub.ph{padding:6px 6px 6px}.bub.ph img{margin:0 0 2px}.bub.ph time{padding:0 8px 2px}
 .more{align-self:center;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:13px;font-weight:600;margin:4px 0 8px}
+.bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+.bub.held{transform:scale(.97)}
+.pop{animation:pop .32s cubic-bezier(.2,.9,.3,1.2) both}
+.bub.me.pop{transform-origin:100% 100%}.bub.pop{transform-origin:0 100%}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rx{height:26px;padding:0 8px;border-radius:999px;background:#0000002e;font-size:14px;line-height:26px}
+.bub:not(.me) .rx{background:#ffffff14}
+.rx.mine{outline:1.5px solid currentColor}
+.bub.vc.hasrx time{position:static;margin-top:2px}
+.rpick{position:fixed;z-index:60;display:flex;gap:2px;padding:6px;border-radius:999px;background:#1d1d1df2;border:1px solid #ffffff1f;box-shadow:0 12px 30px #000a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:pk .18s ease-out}
+.rpick[hidden]{display:none}
+.rpick button{width:42px;height:42px;border-radius:50%;font-size:24px;transition:transform .12s}
+.rpick button:active{transform:scale(1.3)}
+.rpick button.on1{background:#ffffff26}
+@keyframes pk{from{opacity:0;transform:scale(.85)}}
 .cempty{color:var(--mute);text-align:center;margin:40px 20px}
 .comp{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,100%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);padding:0 12px;z-index:9}
 .cbox{display:flex;align-items:flex-end;gap:6px;background:#1a1a1aee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff1a;border-radius:26px;padding:5px}
@@ -606,43 +622,133 @@ $('nBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iph
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 let photoUrls={};
 let chatLimit=150;
-async function loadNotes(toBottom,keepFrom){
-  const cols='id,from_id,from_name,title,body,created_at';
-  let r=await sb.from('notes').select(cols+',photo,audio,dur').order('created_at',{ascending:false}).limit(chatLimit);
-  if(r.error)r=await sb.from('notes').select(cols+',photo').order('created_at',{ascending:false}).limit(chatLimit);
-  if(r.error)r=await sb.from('notes').select(cols).order('created_at',{ascending:false}).limit(chatLimit);
-  const {data,error}=r;if(error||!data)return;
-  const N=$('notes');
-  const nearBottom=innerHeight+scrollY>=document.body.scrollHeight-200;
-  const f=data.find(n=>n.from_id!==me);newestFriend=f?f.created_at:'';page();
-  const need=data.map(n=>n.photo).filter(x=>typeof x==='string'&&x&&!photoUrls[x]);
-  if(need.length){try{const {data:su}=await sb.storage.from('photos').createSignedUrls(need,3600*6);for(const x of su||[])if(x.signedUrl&&!x.error)photoUrls[x.path]=x.signedUrl}catch(e){}}
-  const oldH=document.body.scrollHeight,oldY=scrollY;
-  N.innerHTML='';
-  if(data.length>=chatLimit){const mb=document.createElement('button');mb.className='more';mb.textContent='Показати раніші повідомлення';mb.onclick=()=>{mb.disabled=true;mb.textContent='Завантажую…';chatLimit+=150;loadNotes(false,true)};N.append(mb)}
-  if(!data.length){const e=document.createElement('p');e.className='cempty';e.textContent='Тут поки тихо. Напиши першою.';N.append(e)}
-  let lastDay='',lastFrom='';
-  await loadNames();
-  for(const n of data.slice().reverse()){
-    if(typeof n.body==='string'&&n.body.startsWith('#name')){const el=nameBubble(n);if(el){N.append(el);lastFrom=''}continue}
-    const d=new Date(n.created_at),dk=key(d);
-    if(dk!==lastDay){lastDay=dk;lastFrom='';const sep=document.createElement('div');sep.className='day';sep.textContent=dk===key(new Date())?'сьогодні':d.getDate()+' '+MONTHS_G[d.getMonth()];N.append(sep)}
-    const mine=n.from_id===me,el=document.createElement('div');
-    el.className='bub'+(mine?' me':'')+(lastFrom===n.from_id?' cont':'');lastFrom=n.from_id;
-    // старі натівки мали окремий заголовок
-    const legacy=n.title&&n.title!==n.from_name&&n.title!=='Фото';
-    if(legacy){const b=document.createElement('b');b.textContent=n.title;el.append(b)}
-    if(n.photo&&photoUrls[n.photo]){const im=document.createElement('img');im.src=photoUrls[n.photo];im.alt='Фото';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};im.onload=()=>{if(toBottom||nearBottom)scrollTo(0,document.body.scrollHeight)};el.append(im);if(!n.body&&!legacy)el.classList.add('ph')}
-    if(typeof n.audio==='string'&&n.audio){el.append(voiceEl(n));if(!n.body)el.classList.add('vc')}
-    if(n.body){const p=document.createElement('p');p.textContent=n.body;el.append(p)}
-    const t=document.createElement('time');t.textContent=hm(d);el.append(t);
-    N.append(el);
+// --- реакції: #react:<id>:<емодзі> (порожнє — прибрати), діє остання від кожної
+const REACTS=['❤️','😂','😭','🔥','💀','🤡','👍'];
+let reacts={};
+async function loadReacts(){
+  const {data,error}=await sb.from('notes').select('from_id,body').like('body','#react:%').order('created_at',{ascending:true}).limit(3000);
+  if(error||!data)return;
+  const m={};
+  for(const n of data){const x=/^#react:(\d+):(.*)$/.exec(n.body||'');if(!x)continue;const id=x[1],e=x[2];(m[id]=m[id]||{});if(e&&REACTS.includes(e))m[id][n.from_id]=e;else delete m[id][n.from_id]}
+  reacts=m;
+}
+async function react(id,emoji){
+  const cur=(reacts[id]||{})[me];const e=cur===emoji?'':emoji;
+  (reacts[id]=reacts[id]||{});if(e)reacts[id][me]=e;else delete reacts[id][me];
+  renderChat(lastNotes,{});
+  const {error}=await sb.from('notes').insert({from_id:me,from_name:myName,title:myName,body:'#react:'+id+':'+e});
+  if(error){$('nMsg').textContent='Не вдалось поставити реакцію.';return}
+  const msg=lastNotes.find(n=>String(n.id)===String(id));
+  if(e&&msg&&msg.from_id!==me){try{await sb.functions.invoke('send-push',{body:{title:myName,body:'відреагувала '+e+(msg.body?' на «'+msg.body.slice(0,40)+'»':'')}})}catch(_){}}
+}
+function reactRow(id){
+  const r=reacts[id];if(!r)return null;const vals=Object.entries(r);if(!vals.length)return null;
+  const cnt={};for(const [,e] of vals)cnt[e]=(cnt[e]||0)+1;
+  const row=document.createElement('div');row.className='rxs';
+  for(const [e,c] of Object.entries(cnt)){
+    const b=document.createElement('button');b.className='rx'+(r[me]===e?' mine':'');b.textContent=e+(c>1?' '+c:'');
+    b.setAttribute('aria-label','Реакція '+e);b.onclick=ev=>{ev.stopPropagation();react(id,e)};row.append(b);
   }
-  const fn=friendName();$('chName').textContent=fn||'Подруга';$('chAv').textContent=fn?fn.charAt(0).toUpperCase():'?';
-  if(keepFrom)scrollTo(0,oldY+document.body.scrollHeight-oldH);
-  else if((toBottom||nearBottom)&&!$('pNotes').hidden)scrollTo(0,document.body.scrollHeight);
+  return row;
 }
 
+let lastNotes=[],rendered=new Map(),chatReady=false;
+async function loadNotes(toBottom,keepFrom){
+  const cols='id,from_id,from_name,title,body,created_at';
+  const q=c=>sb.from('notes').select(c).not('body','like','#react:%').order('created_at',{ascending:false}).limit(chatLimit);
+  let r=await q(cols+',photo,audio,dur');
+  if(r.error)r=await q(cols+',photo');
+  if(r.error)r=await q(cols);
+  const {data,error}=r;if(error||!data)return;
+  const f=data.find(n=>n.from_id!==me&&!(n.body||'').startsWith('#'));newestFriend=f?f.created_at:'';page();
+  const need=data.map(n=>n.photo).filter(x=>typeof x==='string'&&x&&!photoUrls[x]);
+  if(need.length){try{const {data:su}=await sb.storage.from('photos').createSignedUrls(need,3600*6);for(const x of su||[])if(x.signedUrl&&!x.error)photoUrls[x.path]=x.signedUrl}catch(e){}}
+  await Promise.all([loadNames(),loadReacts()]);
+  lastNotes=data;
+  renderChat(data,{toBottom,keepFrom});
+}
+// Перемальовує лише те, що змінилось; нові повідомлення плавно зʼявляються.
+function renderChat(data,{toBottom,keepFrom}){
+  const N=$('notes');
+  const nearBottom=innerHeight+scrollY>=document.body.scrollHeight-200;
+  const oldH=document.body.scrollHeight,oldY=scrollY;
+  const items=[];
+  if(data.length>=chatLimit)items.push({key:'more',sig:'more',make:()=>{const mb=document.createElement('button');mb.className='more';mb.textContent='Показати раніші повідомлення';mb.onclick=()=>{mb.disabled=true;mb.textContent='Завантажую…';chatLimit+=150;loadNotes(false,true)};return mb}});
+  if(!data.length)items.push({key:'empty',sig:'empty',make:()=>{const e=document.createElement('p');e.className='cempty';e.textContent='Тут поки тихо. Напиши першою.';return e}});
+  let lastDay='',lastFrom='';
+  for(const n of data.slice().reverse()){
+    const body=typeof n.body==='string'?n.body:'';
+    if(body.startsWith('#name')){
+      if(body.startsWith('#name:')){const rs=names.resp[n.id];items.push({key:'m'+n.id,sig:'n'+(rs?rs.ok:'-'),make:()=>nameBubble(n)});lastFrom=''}
+      continue;
+    }
+    const d=new Date(n.created_at),dk=key(d);
+    if(dk!==lastDay){lastDay=dk;lastFrom='';const label=dk===key(new Date())?'сьогодні':d.getDate()+' '+MONTHS_G[d.getMonth()];items.push({key:'d'+dk,sig:label,make:()=>{const sep=document.createElement('div');sep.className='day';sep.textContent=label;return sep}})}
+    const cont=lastFrom===n.from_id;lastFrom=n.from_id;
+    const rsig=JSON.stringify(reacts[n.id]||{});
+    items.push({key:'m'+n.id,sig:[cont,!!(n.photo&&photoUrls[n.photo]),rsig].join('|'),make:()=>bubble(n,d,cont,toBottom||nearBottom)});
+  }
+  const keep=new Set(items.map(i=>i.key));
+  for(const [k,el] of rendered)if(!keep.has(k)){el.remove();rendered.delete(k)}
+  let added=0;
+  items.forEach((it,i)=>{
+    let el=rendered.get(it.key);
+    if(!el||el.dataset.sig!==it.sig){
+      const fresh=it.make();if(!fresh)return;fresh.dataset.sig=it.sig;
+      if(el)el.replaceWith(fresh);else if(chatReady&&it.key[0]==='m'){fresh.classList.add('pop');added++}
+      el=fresh;rendered.set(it.key,el);
+    }
+    const at=N.children[i];if(at!==el)N.insertBefore(el,at||null);
+  });
+  const fn=friendName();$('chName').textContent=fn||'Подруга';$('chAv').textContent=fn?fn.charAt(0).toUpperCase():'?';
+  if(keepFrom)scrollTo(0,oldY+document.body.scrollHeight-oldH);
+  else if((toBottom||nearBottom)&&!$('pNotes').hidden)scrollTo({top:document.body.scrollHeight,behavior:chatReady&&added?'smooth':'auto'});
+  chatReady=true;
+}
+function bubble(n,d,cont,stick){
+  const mine=n.from_id===me,el=document.createElement('div');el.dataset.id=n.id;
+  el.className='bub'+(mine?' me':'')+(cont?' cont':'');
+  // старі натівки мали окремий заголовок
+  const legacy=n.title&&n.title!==n.from_name&&n.title!=='Фото';
+  if(legacy){const b=document.createElement('b');b.textContent=n.title;el.append(b)}
+  if(n.photo&&photoUrls[n.photo]){const im=document.createElement('img');im.src=photoUrls[n.photo];im.alt='Фото';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};im.onload=()=>{if(stick&&!$('pNotes').hidden)scrollTo({top:document.body.scrollHeight,behavior:'smooth'})};el.append(im);if(!n.body&&!legacy)el.classList.add('ph')}
+  if(typeof n.audio==='string'&&n.audio){el.append(voiceEl(n));if(!n.body)el.classList.add('vc')}
+  if(n.body){const p=document.createElement('p');p.textContent=n.body;el.append(p)}
+  const rr=reactRow(n.id);if(rr){el.append(rr);el.classList.add('hasrx')}
+  const t=document.createElement('time');t.textContent=hm(d);el.append(t);
+  return el;
+}
+// довге натискання — меню реакцій, подвійний тап — ❤️
+{
+  const N=$('notes');let lt=null,sx=0,sy=0,lastTap={id:null,t:0},openY=0;
+  const pick=document.createElement('div');pick.className='rpick';pick.hidden=true;pick.setAttribute('role','menu');document.body.append(pick);
+  const close=()=>{pick.hidden=true;document.querySelectorAll('.bub.held').forEach(b=>b.classList.remove('held'))};
+  function open(b){
+    close();b.classList.add('held');const id=b.dataset.id,mineR=(reacts[id]||{})[me];
+    pick.innerHTML='';
+    for(const e of REACTS){const x=document.createElement('button');x.textContent=e;x.className=mineR===e?'on1':'';x.setAttribute('aria-label','Реакція '+e);x.onclick=ev=>{ev.stopPropagation();close();react(id,e)};pick.append(x)}
+    pick.hidden=false;openY=scrollY;
+    const r=b.getBoundingClientRect(),w=pick.offsetWidth,h=pick.offsetHeight;
+    let top=r.top-h-8;if(top<80)top=r.bottom+8;
+    const left=Math.max(8,Math.min(innerWidth-w-8,b.classList.contains('me')?r.right-w:r.left));
+    pick.style.top=top+'px';pick.style.left=left+'px';
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  }
+  N.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('.bub[data-id]');if(!b||e.target.closest('button'))return;
+    sx=e.clientX;sy=e.clientY;clearTimeout(lt);lt=setTimeout(()=>open(b),430);
+  });
+  N.addEventListener('pointermove',e=>{if(lt&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(lt);lt=null}});
+  ['pointerup','pointercancel'].forEach(t=>N.addEventListener(t,()=>{clearTimeout(lt);lt=null}));
+  N.addEventListener('click',e=>{
+    const b=e.target.closest('.bub[data-id]');if(!b||e.target.closest('button,img'))return;
+    const now=Date.now();
+    if(lastTap.id===b.dataset.id&&now-lastTap.t<320){lastTap={id:null,t:0};react(b.dataset.id,'❤️')}else lastTap={id:b.dataset.id,t:now};
+  });
+  N.addEventListener('contextmenu',e=>{if(e.target.closest('.bub'))e.preventDefault()});
+  document.addEventListener('pointerdown',e=>{if(!pick.hidden&&!e.target.closest('.rpick'))close()},true);
+  addEventListener('scroll',()=>{if(!pick.hidden&&Math.abs(scrollY-openY)>40)close()},{passive:true});
+}
 
 // --- імʼя малого: пропозиція в чаті, друга відповідає
 // #name:<імʼя> — пропозиція, #nameok:<id> / #nameno:<id> — відповідь
