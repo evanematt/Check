@@ -153,6 +153,17 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .note p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .note small{color:var(--mute);font-size:13px}
 .note.mine{border:1px solid var(--line);background:transparent}
+.note img{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin:8px 0 6px;background:var(--card);cursor:zoom-in}
+.att{display:flex;align-items:center;gap:10px;margin:-2px 0 12px}
+.att label{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:15px;cursor:pointer}
+.att label svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.att input{position:absolute;width:1px;height:1px;opacity:0}
+.att label:focus-within{outline:2px solid var(--yes);outline-offset:2px}
+.prev{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;flex:none}
+.prev img{width:100%;height:100%;object-fit:cover}
+.prev button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#000c;color:#fff;font-size:15px;line-height:1}
+.lb{position:fixed;inset:0;z-index:50;background:#000e;display:grid;place-items:center;padding:20px}
+.lb img{max-width:100%;max-height:100%;border-radius:16px}
 .hero{position:relative;height:clamp(460px,128vw,560px);border-radius:34px;overflow:hidden;background:#151515;margin-bottom:12px;isolation:isolate;border:1px solid var(--line)}
 .hero .bg{position:absolute;inset:0;background-size:cover;background-position:center 20%;transform:scale(1.02);transition:opacity .5s;opacity:0}
 .hero .bg.vis{opacity:1}
@@ -228,8 +239,12 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
   <section class="card nt" aria-label="Натівка">
     <h2>Натівка подрузі</h2>
     <button class="on" id="pushOn">Увімкнути сповіщення на цьому телефоні</button>
-    <label class="field"><span>Заголовок</span><input id="nTitle" maxlength="80" placeholder="Сьогодні дивимось?"></label>
+    <label class="field"><span>Заголовок (можна без нього, якщо є фото)</span><input id="nTitle" maxlength="80" placeholder="Сьогодні дивимось?"></label>
     <label class="field"><span>Текст</span><textarea id="nBody" maxlength="300" placeholder="о 21:00, я з чипсами"></textarea></label>
+    <div class="att">
+      <label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="4"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg>Фото<input type="file" id="nFile" accept="image/*"></label>
+      <div class="prev" id="nPrev" hidden><img id="nPrevImg" alt="Вибране фото"><button id="nPrevX" aria-label="Прибрати фото">×</button></div>
+    </div>
     <button class="go" id="nSend">Надіслати</button>
     <p class="nmsg" id="nMsg" role="status"></p>
     <div class="notes" id="notes"></div>
@@ -242,6 +257,7 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     <button id="navNotes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Натівки</span><i id="badge" hidden></i></button>
   </nav>
 </section>
+<div class="lb" id="lb" hidden><img id="lbImg" alt="Фото"></div>
 
 </div>
 <script src="config.js"></script>
@@ -362,33 +378,64 @@ async function subscribe(ask){
   pushUI();
 }
 $('pushOn').onclick=()=>subscribe(true);
+// --- фото
+let photoBlob=null,photoURL='';
+function shrink(file){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.84)};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u;
+})}
+function clearPhoto(){photoBlob=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL='';$('nPrev').hidden=true;$('nFile').value=''}
+$('nFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{photoBlob=await shrink(f);if(photoURL)URL.revokeObjectURL(photoURL);photoURL=URL.createObjectURL(photoBlob);$('nPrevImg').src=photoURL;$('nPrev').hidden=false;$('nMsg').textContent=''}
+  catch(err){clearPhoto();$('nMsg').textContent='Не вдалось відкрити це фото. Спробуй інше.'}
+};
+$('nPrevX').onclick=e=>{e.preventDefault();clearPhoto()};
+$('lb').onclick=()=>{$('lb').hidden=true;$('lbImg').removeAttribute('src')};
+
 $('nSend').onclick=async()=>{
-  const title=$('nTitle').value.trim(),body=$('nBody').value.trim();
-  if(!title){$('nMsg').textContent='Напиши заголовок.';$('nTitle').focus();return}
-  $('nSend').disabled=true;$('nMsg').textContent='Надсилаю…';
-  const ins=await sb.from('notes').insert({from_id:me,from_name:myName,title,body});
-  if(ins.error){$('nMsg').textContent='Не вдалось надіслати. Перевір, чи запущено push.sql.';$('nSend').disabled=false;return}
+  let title=$('nTitle').value.trim();const body=$('nBody').value.trim();
+  if(!title&&!photoBlob){$('nMsg').textContent='Напиши заголовок або додай фото.';$('nTitle').focus();return}
+  if(!title)title='Фото';
+  $('nSend').disabled=true;$('nMsg').textContent=photoBlob?'Завантажую фото…':'Надсилаю…';
+  const row={from_id:me,from_name:myName,title,body};
+  if(photoBlob){
+    const path=me+'/'+Date.now()+'.jpg';
+    const up=await sb.storage.from('photos').upload(path,photoBlob,{contentType:'image/jpeg'});
+    if(up.error){$('nMsg').textContent='Не вдалось завантажити фото. Перевір, чи запущено photos.sql.';$('nSend').disabled=false;return}
+    row.photo=path;
+  }
+  const ins=await sb.from('notes').insert(row);
+  if(ins.error){$('nMsg').textContent='Не вдалось надіслати'+(row.photo?'. Перевір, чи запущено photos.sql.':'.');$('nSend').disabled=false;return}
+  const pushBody=body||(row.photo?'Надіслала фото':'');
   let msg='Надіслано.';
   try{
-    const {data,error}=await sb.functions.invoke('send-push',{body:{title,body}});
+    const {data,error}=await sb.functions.invoke('send-push',{body:{title,body:pushBody}});
     if(error){let why='';try{const j=await error.context.json();why=j.error||''}catch(e){}msg='Збережено в апці, але пуш не пішов'+(why?': '+why:'.')}
     else if(data.devices&&!data.sent)msg='Збережено, але пуш не дійшов ('+((data.errors||[]).join(', ')||'невідома причина')+').';
     else if(!data.devices)msg='Збережено. Подруга ще не увімкнула сповіщення, тож побачить натівку в апці.';
     else msg='Надіслано на телефон подруги.';
   }catch(e){msg='Збережено в апці, але пуш не пішов.'}
-  $('nMsg').textContent=msg;$('nSend').disabled=false;$('nTitle').value='';$('nBody').value='';loadNotes();
+  $('nMsg').textContent=msg;$('nSend').disabled=false;$('nTitle').value='';$('nBody').value='';clearPhoto();loadNotes();
 };
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 async function loadNotes(){
-  const {data,error}=await sb.from('notes').select('from_id,from_name,title,body,created_at').order('created_at',{ascending:false}).limit(8);
-  const N=$('notes');N.innerHTML='';if(error||!data)return;
+  let r=await sb.from('notes').select('from_id,from_name,title,body,created_at,photo').order('created_at',{ascending:false}).limit(8);
+  if(r.error)r=await sb.from('notes').select('from_id,from_name,title,body,created_at').order('created_at',{ascending:false}).limit(8);
+  const {data,error}=r;
+  const N=$('notes');if(error||!data)return;N.innerHTML='';
   const f=data.find(n=>n.from_id!==me);newestFriend=f?f.created_at:'';page();
+  const paths=data.map(n=>n.photo).filter(x=>typeof x==='string'&&x);
+  let urls={};
+  if(paths.length){try{const {data:su}=await sb.storage.from('photos').createSignedUrls(paths,3600);for(const x of su||[])if(x.signedUrl&&!x.error)urls[x.path]=x.signedUrl}catch(e){}}
   for(const n of data){
     const d=new Date(n.created_at),el=document.createElement('div');el.className='note'+(n.from_id===me?' mine':'');
-    const b=document.createElement('b');b.textContent=n.title;
+    const b=document.createElement('b');b.textContent=n.title;el.append(b);
+    if(n.photo&&urls[n.photo]){const im=document.createElement('img');im.src=urls[n.photo];im.alt='Фото';im.loading='lazy';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};el.append(im)}
     const p=document.createElement('p');p.textContent=n.body||'';if(!n.body)p.hidden=true;
     const sm=document.createElement('small');sm.textContent=(n.from_id===me?'Ти':(n.from_name||'Подруга'))+' · '+d.getDate()+' '+MONTHS_G[d.getMonth()]+', '+hm(d);
-    el.append(b,p,sm);N.append(el);
+    el.append(p,sm);N.append(el);
   }
 }
 
