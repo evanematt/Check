@@ -134,6 +134,8 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .list{display:grid;gap:10px}
 .m{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 16px 10px 10px}
 .m .tile{width:58px;height:58px;border-radius:18px;background:var(--both);color:#000;display:grid;place-items:center;font-size:26px;font-weight:700;letter-spacing:-.05em;flex:none}
+.m.was{order:2;opacity:.55}.m.was .tile{background:var(--card2);color:var(--ink)}
+.list>*{order:1}
 .m b{display:block;font-size:17px;letter-spacing:-.02em}
 .m small{color:var(--mute);font-size:14px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:24px;padding:22px;color:var(--mute);text-align:center}
@@ -272,7 +274,9 @@ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const okDay=x=>typeof x==='string'&&/^!?\d{4}-\d\d-\d\d$/.test(x);
 const split=arr=>{const y=new Set(),n=new Set();for(const x of (arr||[]).filter(okDay))x[0]==='!'?n.add(x.slice(1)):y.add(x);return{y,n}};
-let todayK=key(new Date());
+// Вечір триває до 5 ранку: о 2 ночі «сьогодні» — це ще вчорашній вечір.
+const nowDay=()=>key(new Date(Date.now()-5*3600e3));
+let todayK=nowDay();
 let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
 let me=null,myName='',mine=new Set(),mineNo=new Set(),others={},meta={title:'',ep:1,season:1};
 let writing=false,dirty=false,chan=null;
@@ -336,7 +340,7 @@ function start(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'notes'},()=>loadNotes())
     .subscribe();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){todayK=key(new Date());loadAll();loadNotes()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){todayK=nowDay();loadAll();loadNotes()}});
 
 async function saveMine(){
   if(writing){dirty=true;return}
@@ -542,9 +546,18 @@ function render(){
   const L=$('list');L.innerHTML='';
   if(!upcoming.length){
     const e=document.createElement('div');e.className='empty';
-    e.textContent=fr.size?'Поки жодного спільного дня. Зелені крапки — дні, коли може подруга.':'Відміть свої дні. Коли подруга відмітить свої, тут зʼявляться спільні вечори.';
+    e.textContent=fr.size?'Наступного спільного вечора ще немає. Зелені крапки — дні, коли може подруга.':'Відміть свої дні. Коли подруга відмітить свої, тут зʼявляться спільні вечори.';
     L.append(e);
-  } else upcoming.slice(0,6).forEach((k,i)=>{
+  }
+  const past=[...mine].filter(k=>fr.has(k)&&k<todayK).sort().reverse().slice(0,3);
+  for(const k of past){
+    const d=parse(k),m=document.createElement('div');m.className='m was';
+    const t=document.createElement('div');t.className='tile';t.textContent=d.getDate();
+    const tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
+    b.textContent='Були разом · '+WD[d.getDay()];sm.textContent=d.getDate()+' '+MONTHS_G[d.getMonth()];
+    tx.append(b,sm);m.append(t,tx);L.append(m);
+  }
+  if(upcoming.length)upcoming.slice(0,6).forEach((k,i)=>{
     const d=parse(k),m=document.createElement('div');m.className='m';
     const t=document.createElement('div');t.className='tile';t.textContent=d.getDate();
     const tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
