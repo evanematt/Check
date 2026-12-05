@@ -673,15 +673,16 @@ function streak(){
 
 // --- вдарити малого
 {
-  const lines=[['ай!','ей!','шо ти робиш','за шо?','боляче вообщето'],['я все запамʼятав','ще раз — і я піду','ти нормальна?','я скажу дурі'],['А А А А А','Я ТЕБЕ ЗНАЙДУ','ВСЕ. ВСЕ. ВСЕ.','ПОЛІЦІЯ']];
+  const lines=['оу шит больна','дура кінчена!!!','лярво що ти робиш?!'];let lastLine=-1;
   let rage=0,calm=null,sayT=null;
   $('petBtn').addEventListener('click',()=>{
     rage=Math.min(rage+1,12);
     const sh=$('petShake'),w=$('petBtn');
     sh.classList.remove('hit');void sh.offsetWidth;sh.classList.add('hit');
     w.classList.add('mad');w.classList.toggle('rage',rage>=6);
-    const tier=rage<3?0:rage<6?1:2,pool=lines[tier];
-    const say=$('petSay');say.textContent=pool[Math.floor(Math.random()*pool.length)];say.classList.add('show');
+    const tier=rage<3?0:rage<6?1:2;
+    let i;do{i=Math.floor(Math.random()*lines.length)}while(i===lastLine);lastLine=i;
+    const say=$('petSay');say.textContent=lines[i];say.classList.add('show');
     $('petMood').textContent=tier===2?'в люті':'злиться';
     try{navigator.vibrate&&navigator.vibrate(tier===2?[30,30,60]:40)}catch(e){}
     clearTimeout(sayT);sayT=setTimeout(()=>say.classList.remove('show'),1400);
