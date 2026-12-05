@@ -188,6 +188,16 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .seasons button{flex:none;height:34px;padding:0 13px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff26;font-size:13px;font-weight:600;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .seasons button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 #pCal{padding-top:4px}
+.streak{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:12px 18px 12px 12px;margin-bottom:12px}
+.streak .fl{width:58px;height:58px;border-radius:18px;background:var(--yes);display:grid;place-items:center;flex:none}
+.streak .fl.off{background:var(--card2)}
+.streak .fl svg{width:30px;height:30px;fill:#000}
+.streak .fl.off svg{fill:var(--mute)}
+.streak .n{font-size:34px;font-weight:700;letter-spacing:-.05em;line-height:1}
+.streak .t{display:flex;flex-direction:column;gap:3px}
+.streak small{color:var(--mute);font-size:14px}
+.streak .tot{margin-left:auto;text-align:right}
+.streak .tot b{display:block;font-size:22px;letter-spacing:-.04em;line-height:1}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:999px;background:#1a1a1acc;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff14;box-shadow:0 12px 40px #000a;z-index:10}
 .tabbar button{position:relative;display:flex;align-items:center;gap:8px;height:50px;padding:0 20px;border-radius:999px;color:var(--mute);font-weight:600;font-size:15px}
 .tabbar button[aria-current=page]{background:#fff;color:#000}
@@ -217,6 +227,11 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     </div>
   </div>
   <p class="src" id="heroSrc"></p>
+  <div class="streak" aria-live="polite">
+    <div class="fl" id="stFl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.2-1.1 5-2.7 6.7C7.7 10.4 6 12.2 6 15a6 6 0 0 0 12 0c0-2.6-1.3-4.6-2.6-6-.3 1.6-1 2.7-2.1 3.3.4-3.6-.5-7.5-1.3-10.3z"/></svg></div>
+    <div class="t"><span class="n" id="stN">0</span><small id="stL">днів поспіль</small></div>
+    <div class="tot"><b id="stT">0</b><small>усього разом</small></div>
+  </div>
   <div class="pills">
     <div class="pill"><span class="dot" style="background:var(--yes)"></span>Так</div>
     <div class="pill"><span class="dot" style="background:var(--no)"></span>Ні</div>
@@ -521,6 +536,19 @@ function renderSeasons(){
   }
   const on=S.querySelector('[aria-pressed=true]');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
 }
+
+// --- стрік
+const plural=(n,a,b,c)=>{const m10=n%10,m100=n%100;return m10===1&&m100!==11?a:m10>=2&&m10<=4&&(m100<12||m100>14)?b:c};
+function streak(){
+  const fr=friendDays(),both=new Set([...mine].filter(k=>fr.has(k)&&k<=todayK));
+  const prev=k=>{const d=parse(k);d.setDate(d.getDate()-1);return key(d)};
+  let k=both.has(todayK)?todayK:prev(todayK),n=0;
+  while(both.has(k)){n++;k=prev(k)}
+  $('stN').textContent=n;
+  $('stL').textContent=plural(n,'день','дні','днів')+' поспіль';
+  $('stT').textContent=both.size;
+  $('stFl').classList.toggle('off',n===0);
+}
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
 const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
@@ -568,7 +596,7 @@ function render(){
   $('big').textContent=upcoming.length?(upcoming[0]===todayK?'Сьогодні дивимось.':'Наступний раз: '+parse(upcoming[0]).getDate()+' '+MONTHS_G[parse(upcoming[0]).getMonth()]+'.'):'';
   if(document.activeElement!==$('title'))$('title').value=meta.title;
   $('ep').textContent=(seasons.length?'S'+meta.season+' · ':'')+'серія '+meta.ep;
-  heroText();updatePoster();if(seasons.length)for(const b of $('heroSeasons').children)b.setAttribute('aria-pressed',b.textContent.startsWith('Сезон '+meta.season+' ')||b.textContent==='Сезон '+meta.season);
+  streak();  heroText();updatePoster();if(seasons.length)for(const b of $('heroSeasons').children)b.setAttribute('aria-pressed',b.textContent.startsWith('Сезон '+meta.season+' ')||b.textContent==='Сезон '+meta.season);
   const fn=friendName();$('pFr').textContent=fn||'Подруга';
   const A=$('avs');A.innerHTML='';
   const a1=document.createElement('div');a1.className='av me';a1.textContent=(myName||'Я').charAt(0).toUpperCase();
