@@ -298,6 +298,8 @@ const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const okDay=x=>typeof x==='string'&&/^!?\d{4}-\d\d-\d\d$/.test(x);
 const split=arr=>{const y=new Set(),n=new Set();for(const x of (arr||[]).filter(okDay))x[0]==='!'?n.add(x.slice(1)):y.add(x);return{y,n}};
 // Вечір триває до 5 ранку: о 2 ночі «сьогодні» — це ще вчорашній вечір.
+// В апці обидві підписані однаково.
+const NICK='дура';
 const nowDay=()=>key(new Date(Date.now()-5*3600e3));
 let todayK=nowDay();
 let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
@@ -332,7 +334,7 @@ sb.auth.onAuthStateChange((ev,session)=>{
   $('boot').hidden=true;
   if(session&&session.user){
     if(me===session.user.id)return;
-    me=session.user.id;myName=(session.user.email||'').split('@')[0];
+    me=session.user.id;myName=NICK;
     $('login').hidden=true;$('app').hidden=false;start();
   } else {
     me=null;mine=new Set();mineNo=new Set();others={};if(chan){sb.removeChannel(chan);chan=null}
@@ -350,12 +352,12 @@ async function loadAll(){
     if(r.user_id===me){if(!writing&&!dirty){mine=sp.y;mineNo=sp.n}}else others[r.user_id]={name:r.name||'',days:sp.y,no:sp.n};
   }
   if(s.data){meta.title=s.data.title||'';const v=Math.max(1,s.data.ep|0);meta.season=v>=1000?Math.floor(v/1000):1;meta.ep=Math.max(1,v%1000||1)}
-  {const f=Object.values(others)[0];$('status').textContent=!f?'Подруга ще не заходила.':(f.days.size||f.no.size)?'Синхронізовано':(f.name||'Подруга')+' зайшла, але ще не відмітила днів.'}
+  {const f=Object.values(others)[0];$('status').textContent=!f?'Подруга ще не заходила.':(f.days.size||f.no.size)?'Синхронізовано':NICK+' зайшла, але ще не відмітила днів.'}
   render();
 }
 function start(){
   render();
-  sb.from('marks').upsert({user_id:me,name:myName},{onConflict:'user_id',ignoreDuplicates:true}).then(()=>loadAll());
+  sb.from('marks').upsert({user_id:me,name:myName},{onConflict:'user_id',ignoreDuplicates:true}).then(()=>sb.from('marks').update({name:myName}).eq('user_id',me)).then(()=>loadAll());
   loadNotes();pushUI();subscribe(false);
   chan=sb.channel('razom')
     .on('postgres_changes',{event:'*',schema:'public',table:'marks'},()=>loadAll())
@@ -575,7 +577,7 @@ function streak(){
 // --- рендер
 const friendDays=()=>{const s=new Set();for(const id in others)for(const d of others[id].days)s.add(d);return s};
 const friendNo=()=>{const s=new Set();for(const id in others)for(const d of others[id].no)s.add(d);return s};
-const friendName=()=>{const f=Object.values(others)[0];return f&&f.name?f.name:''};
+const friendName=()=>Object.keys(others).length?NICK:'';
 function render(){
   const fr=friendDays(),frn=friendNo();
   $('mon').textContent=MONTHS[view.getMonth()];$('yr').textContent=view.getFullYear();
