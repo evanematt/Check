@@ -141,29 +141,40 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:24px;padding:22px;color:var(--mute);text-align:center}
 .status{margin:22px 4px 0;font-size:13px;color:var(--mute);text-align:center}
 .big{font-size:clamp(36px,11vw,56px);line-height:.95;letter-spacing:-.055em;font-weight:700;margin:34px 0 0}
-.nt{margin-top:34px}
-.nt h2{font-size:24px;letter-spacing:-.04em;margin:0 4px 12px}
-.nt textarea{width:100%;font:500 16px "Inter Tight",sans-serif;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:14px 16px;outline:none;resize:vertical;min-height:80px}
-.nt .row{display:flex;gap:8px;margin-top:8px}
-.nt .go{margin-top:0}
-.on{width:100%;min-height:48px;padding:8px 16px;border-radius:999px;border:1px solid var(--yes);color:var(--yes);font-weight:600;font-size:15px;margin-bottom:14px}
-.on.ok{border-color:var(--line);color:var(--mute)}
-.nmsg{font-size:14px;color:var(--mute);margin:10px 6px 0;min-height:20px}
-.notes{display:grid;gap:8px;margin-top:14px}
-.note{background:var(--card2);border-radius:20px;padding:12px 16px}
-.note b{display:block;font-size:16px;letter-spacing:-.02em}
-.note p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-.note small{color:var(--mute);font-size:13px}
-.note.mine{border:1px solid var(--line);background:transparent}
-.note img{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin:8px 0 6px;background:var(--card);cursor:zoom-in}
-.att{display:flex;align-items:center;gap:10px;margin:-2px 0 12px}
-.att label{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:15px;cursor:pointer}
-.att label svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.att input{position:absolute;width:1px;height:1px;opacity:0}
-.att label:focus-within{outline:2px solid var(--yes);outline-offset:2px}
-.prev{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;flex:none}
+.chead{display:flex;align-items:center;gap:12px;padding:6px 4px 14px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,#0000)}
+.chead .av{width:44px;height:44px;margin:0}
+.chead b{display:block;font-size:20px;letter-spacing:-.03em;line-height:1.1}
+.chead small{color:var(--mute);font-size:13px}
+.chead .out{margin-left:auto;font-size:13px}
+.on{width:100%;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--yes);color:var(--yes);font-weight:600;font-size:14px;margin-bottom:12px}
+.on.ok{display:none}
+.on.warn{border-color:var(--line);color:var(--mute)}
+.chat{display:flex;flex-direction:column;gap:4px;padding-bottom:150px;min-height:50vh}
+.day{align-self:center;font-size:12px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:12px 0 6px}
+.bub{max-width:80%;align-self:flex-start;background:var(--card2);border-radius:22px 22px 22px 8px;padding:8px 14px 6px;position:relative}
+.bub.me{align-self:flex-end;background:var(--yes);color:#000;border-radius:22px 22px 8px 22px}
+.bub.cont{margin-top:-1px}
+.bub b{display:block;font-size:15px}
+.bub p{margin:0;font-size:16px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub time{display:block;text-align:right;font-size:11px;opacity:.6;margin-top:2px}
+.bub img{display:block;max-width:100%;max-height:320px;border-radius:16px;margin:2px -8px 4px;cursor:zoom-in;background:#0003}
+.bub.ph{padding:6px 6px 6px}.bub.ph img{margin:0 0 2px}.bub.ph time{padding:0 8px 2px}
+.cempty{color:var(--mute);text-align:center;margin:40px 20px}
+.comp{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,100%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);padding:0 12px;z-index:9}
+.cbox{display:flex;align-items:flex-end;gap:6px;background:#1a1a1aee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff1a;border-radius:26px;padding:5px}
+.cbox textarea{flex:1;resize:none;border:0;outline:none;background:none;color:var(--ink);font:500 16px/1.35 "Inter Tight",sans-serif;padding:10px 6px;max-height:120px;min-height:42px}
+.cbox label,.cbox .send{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer}
+.cbox label{color:var(--mute)}
+.cbox label:focus-within{outline:2px solid var(--yes)}
+.cbox input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.cbox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cbox .send{background:var(--yes);color:#000}
+.cbox .send:disabled{opacity:.4}
+.prev{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;margin:0 0 6px 8px}
 .prev img{width:100%;height:100%;object-fit:cover}
 .prev button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#000c;color:#fff;font-size:15px;line-height:1}
+.nmsg{font-size:13px;color:var(--mute);margin:6px 14px 0;min-height:0}
+.nmsg:empty{display:none}
 .lb{position:fixed;inset:0;z-index:50;background:#000e;display:grid;place-items:center;padding:20px}
 .lb img{max-width:100%;max-height:100%;border-radius:16px}
 .hero{position:relative;height:clamp(460px,128vw,560px);border-radius:34px;overflow:hidden;background:#151515;margin-bottom:12px;isolation:isolate;border:1px solid var(--line)}
@@ -204,7 +215,6 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar i{position:absolute;top:9px;left:32px;width:9px;height:9px;border-radius:50%;background:var(--yes);box-shadow:0 0 0 2px #1a1a1a}
 #app{padding-bottom:90px}
-#pNotes .nt{margin-top:6px}
 </style>
 <section id="app" hidden>
   <div id="pCal">
@@ -253,25 +263,23 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
   <p class="big" id="big"></p>
   </div>
   <div id="pNotes" hidden>
-  <section class="card nt" aria-label="Натівка">
-    <h2>Натівка подрузі</h2>
+    <header class="chead"><div class="av fr" id="chAv">?</div><div><b id="chName">Подруга</b><small id="chSub">ваш чат</small></div><button class="out" id="logout">Вийти</button></header>
     <button class="on" id="pushOn">Увімкнути сповіщення на цьому телефоні</button>
-    <label class="field"><span>Заголовок (можна без нього, якщо є фото)</span><input id="nTitle" maxlength="80" placeholder="Сьогодні дивимось?"></label>
-    <label class="field"><span>Текст</span><textarea id="nBody" maxlength="300" placeholder="о 21:00, я з чипсами"></textarea></label>
-    <div class="att">
-      <label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="4"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg>Фото<input type="file" id="nFile" accept="image/*"></label>
+    <div class="chat" id="notes" aria-live="polite"></div>
+    <div class="comp">
       <div class="prev" id="nPrev" hidden><img id="nPrevImg" alt="Вибране фото"><button id="nPrevX" aria-label="Прибрати фото">×</button></div>
+      <div class="cbox">
+        <label aria-label="Прикріпити фото"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="4"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg><input type="file" id="nFile" accept="image/*"></label>
+        <textarea id="nBody" rows="1" maxlength="300" placeholder="Повідомлення" aria-label="Повідомлення"></textarea>
+        <button class="send" id="nSend" aria-label="Надіслати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+      </div>
+      <p class="nmsg" id="nMsg" role="status"></p>
     </div>
-    <button class="go" id="nSend">Надіслати</button>
-    <p class="nmsg" id="nMsg" role="status"></p>
-    <div class="notes" id="notes"></div>
-  </section>
-  <button class="out" id="logout" style="display:block;margin:18px auto 0">Вийти з акаунта</button>
   </div>
   <p class="status" id="status"></p>
   <nav class="tabbar" aria-label="Навігація">
     <button id="navCal" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Календар</span></button>
-    <button id="navNotes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Натівки</span><i id="badge" hidden></i></button>
+    <button id="navNotes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 7.5 0 1 1 4.2 6.6L4 20l1.2-3.6A7.2 7.2 0 0 1 4 12z"/></svg><span>Чат</span><i id="badge" hidden></i></button>
   </nav>
 </section>
 <div class="lb" id="lb" hidden><img id="lbImg" alt="Фото"></div>
@@ -378,9 +386,9 @@ const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notific
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 function pushUI(){
   const b=$('pushOn');
-  if(!pushOK()){b.textContent=isIOS&&!standalone?'Щоб отримувати натівки, додай апку на головний екран':'Цей браузер не підтримує сповіщення';b.disabled=true;b.classList.add('ok');return}
+  if(!pushOK()){b.textContent=isIOS&&!standalone?'Щоб отримувати натівки, додай апку на головний екран':'Цей браузер не підтримує сповіщення';b.disabled=true;b.classList.add('warn');return}
   if(Notification.permission==='granted'){b.textContent='Сповіщення увімкнені';b.classList.add('ok')}
-  else if(Notification.permission==='denied'){b.textContent='Сповіщення заборонені в налаштуваннях телефона';b.classList.add('ok')}
+  else if(Notification.permission==='denied'){b.textContent='Сповіщення заборонені в налаштуваннях телефона';b.classList.add('warn')}
 }
 async function subscribe(ask){
   if(!pushOK()||!C.VAPID_PUBLIC_KEY)return;
@@ -413,12 +421,12 @@ $('nFile').onchange=async e=>{
 $('nPrevX').onclick=e=>{e.preventDefault();clearPhoto()};
 $('lb').onclick=()=>{$('lb').hidden=true;$('lbImg').removeAttribute('src')};
 
-$('nSend').onclick=async()=>{
-  let title=$('nTitle').value.trim();const body=$('nBody').value.trim();
-  if(!title&&!photoBlob){$('nMsg').textContent='Напиши заголовок або додай фото.';$('nTitle').focus();return}
-  if(!title)title='Фото';
-  $('nSend').disabled=true;$('nMsg').textContent=photoBlob?'Завантажую фото…':'Надсилаю…';
-  const row={from_id:me,from_name:myName,title,body};
+async function sendMsg(){
+  const text=$('nBody').value.trim();
+  if(!text&&!photoBlob){$('nBody').focus();return}
+  $('nSend').disabled=true;$('nMsg').textContent=photoBlob?'Завантажую фото…':'';
+  // у чаті title = імʼя відправниці, body = текст
+  const row={from_id:me,from_name:myName,title:(myName||'я').slice(0,80),body:text};
   if(photoBlob){
     const path=me+'/'+Date.now()+'.jpg';
     const up=await sb.storage.from('photos').upload(path,photoBlob,{contentType:'image/jpeg'});
@@ -426,36 +434,49 @@ $('nSend').onclick=async()=>{
     row.photo=path;
   }
   const ins=await sb.from('notes').insert(row);
-  if(ins.error){$('nMsg').textContent='Не вдалось надіслати'+(row.photo?'. Перевір, чи запущено photos.sql.':'.');$('nSend').disabled=false;return}
-  const pushBody=body||(row.photo?'Надіслала фото':'');
-  let msg='Надіслано.';
+  if(ins.error){$('nMsg').textContent='Не вдалось надіслати.';$('nSend').disabled=false;return}
+  $('nBody').value='';grow();clearPhoto();$('nSend').disabled=false;$('nMsg').textContent='';loadNotes(true);
   try{
-    const {data,error}=await sb.functions.invoke('send-push',{body:{title,body:pushBody}});
-    if(error){let why='';try{const j=await error.context.json();why=j.error||''}catch(e){}msg='Збережено в апці, але пуш не пішов'+(why?': '+why:'.')}
-    else if(data.devices&&!data.sent)msg='Збережено, але пуш не дійшов ('+((data.errors||[]).join(', ')||'невідома причина')+').';
-    else if(!data.devices)msg='Збережено. Подруга ще не увімкнула сповіщення, тож побачить натівку в апці.';
-    else msg='Надіслано на телефон подруги.';
-  }catch(e){msg='Збережено в апці, але пуш не пішов.'}
-  $('nMsg').textContent=msg;$('nSend').disabled=false;$('nTitle').value='';$('nBody').value='';clearPhoto();loadNotes();
-};
+    const {data,error}=await sb.functions.invoke('send-push',{body:{title:row.title,body:text||'надіслала фото'}});
+    if(error){let why='';try{const j=await error.context.json();why=j.error||''}catch(e){}$('nMsg').textContent='Пуш не пішов'+(why?': '+why:'.')}
+    else if(data.devices&&!data.sent)$('nMsg').textContent='Пуш не дійшов ('+((data.errors||[]).join(', ')||'невідома причина')+').';
+    else if(!data.devices)$('nMsg').textContent='Подруга ще не увімкнула сповіщення, побачить у чаті.';
+  }catch(e){$('nMsg').textContent='Пуш не пішов.'}
+}
+$('nSend').onclick=sendMsg;
+function grow(){const t=$('nBody');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'}
+$('nBody').addEventListener('input',grow);
+$('nBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iphone|ipad|android/i.test(navigator.userAgent)){e.preventDefault();sendMsg()}});
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-async function loadNotes(){
-  let r=await sb.from('notes').select('from_id,from_name,title,body,created_at,photo').order('created_at',{ascending:false}).limit(8);
-  if(r.error)r=await sb.from('notes').select('from_id,from_name,title,body,created_at').order('created_at',{ascending:false}).limit(8);
-  const {data,error}=r;
-  const N=$('notes');if(error||!data)return;N.innerHTML='';
+let photoUrls={};
+async function loadNotes(toBottom){
+  const cols='from_id,from_name,title,body,created_at';
+  let r=await sb.from('notes').select(cols+',photo').order('created_at',{ascending:false}).limit(60);
+  if(r.error)r=await sb.from('notes').select(cols).order('created_at',{ascending:false}).limit(60);
+  const {data,error}=r;if(error||!data)return;
+  const N=$('notes');
+  const nearBottom=innerHeight+scrollY>=document.body.scrollHeight-200;
   const f=data.find(n=>n.from_id!==me);newestFriend=f?f.created_at:'';page();
-  const paths=data.map(n=>n.photo).filter(x=>typeof x==='string'&&x);
-  let urls={};
-  if(paths.length){try{const {data:su}=await sb.storage.from('photos').createSignedUrls(paths,3600);for(const x of su||[])if(x.signedUrl&&!x.error)urls[x.path]=x.signedUrl}catch(e){}}
-  for(const n of data){
-    const d=new Date(n.created_at),el=document.createElement('div');el.className='note'+(n.from_id===me?' mine':'');
-    const b=document.createElement('b');b.textContent=n.title;el.append(b);
-    if(n.photo&&urls[n.photo]){const im=document.createElement('img');im.src=urls[n.photo];im.alt='Фото';im.loading='lazy';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};el.append(im)}
-    const p=document.createElement('p');p.textContent=n.body||'';if(!n.body)p.hidden=true;
-    const sm=document.createElement('small');sm.textContent=(n.from_id===me?'Ти':(n.from_name||'Подруга'))+' · '+d.getDate()+' '+MONTHS_G[d.getMonth()]+', '+hm(d);
-    el.append(p,sm);N.append(el);
+  const need=data.map(n=>n.photo).filter(x=>typeof x==='string'&&x&&!photoUrls[x]);
+  if(need.length){try{const {data:su}=await sb.storage.from('photos').createSignedUrls(need,3600*6);for(const x of su||[])if(x.signedUrl&&!x.error)photoUrls[x.path]=x.signedUrl}catch(e){}}
+  N.innerHTML='';
+  if(!data.length){const e=document.createElement('p');e.className='cempty';e.textContent='Тут поки тихо. Напиши першою.';N.append(e)}
+  let lastDay='',lastFrom='';
+  for(const n of data.slice().reverse()){
+    const d=new Date(n.created_at),dk=key(d);
+    if(dk!==lastDay){lastDay=dk;lastFrom='';const sep=document.createElement('div');sep.className='day';sep.textContent=dk===key(new Date())?'сьогодні':d.getDate()+' '+MONTHS_G[d.getMonth()];N.append(sep)}
+    const mine=n.from_id===me,el=document.createElement('div');
+    el.className='bub'+(mine?' me':'')+(lastFrom===n.from_id?' cont':'');lastFrom=n.from_id;
+    // старі натівки мали окремий заголовок
+    const legacy=n.title&&n.title!==n.from_name&&n.title!=='Фото';
+    if(legacy){const b=document.createElement('b');b.textContent=n.title;el.append(b)}
+    if(n.photo&&photoUrls[n.photo]){const im=document.createElement('img');im.src=photoUrls[n.photo];im.alt='Фото';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};im.onload=()=>{if(toBottom||nearBottom)scrollTo(0,document.body.scrollHeight)};el.append(im);if(!n.body&&!legacy)el.classList.add('ph')}
+    if(n.body){const p=document.createElement('p');p.textContent=n.body;el.append(p)}
+    const t=document.createElement('time');t.textContent=hm(d);el.append(t);
+    N.append(el);
   }
+  const fn=friendName();$('chName').textContent=fn||'Подруга';$('chAv').textContent=fn?fn.charAt(0).toUpperCase():'?';
+  if((toBottom||nearBottom)&&!$('pNotes').hidden)scrollTo(0,document.body.scrollHeight);
 }
 
 // --- сторінки
@@ -468,10 +489,12 @@ function page(){
   $('pCal').hidden=notes;$('pNotes').hidden=!notes;
   notes?($('navNotes').setAttribute('aria-current','page'),$('navCal').removeAttribute('aria-current')):($('navCal').setAttribute('aria-current','page'),$('navNotes').removeAttribute('aria-current'));
   if(notes&&newestFriend){markSeen(newestFriend)}
+  $('status').hidden=notes;
+  if(notes)requestAnimationFrame(()=>scrollTo(0,document.body.scrollHeight));
   $('badge').hidden=notes||!newestFriend||newestFriend<=lastSeen();
 }
 $('navCal').onclick=()=>{history.replaceState(null,'',location.pathname);page();scrollTo(0,0)};
-$('navNotes').onclick=()=>{location.hash='natyvky';scrollTo(0,0)};
+$('navNotes').onclick=()=>{location.hash='natyvky'};
 addEventListener('hashchange',page);page();
 
 // --- обкладинка
@@ -597,7 +620,7 @@ function render(){
   if(document.activeElement!==$('title'))$('title').value=meta.title;
   $('ep').textContent=(seasons.length?'S'+meta.season+' · ':'')+'серія '+meta.ep;
   streak();  heroText();updatePoster();if(seasons.length)for(const b of $('heroSeasons').children)b.setAttribute('aria-pressed',b.textContent.startsWith('Сезон '+meta.season+' ')||b.textContent==='Сезон '+meta.season);
-  const fn=friendName();$('pFr').textContent=fn||'Подруга';
+  const fn=friendName();$('pFr').textContent=fn||'Подруга';$('chName').textContent=fn||'Подруга';$('chAv').textContent=fn?fn.charAt(0).toUpperCase():'?';
   const A=$('avs');A.innerHTML='';
   const a1=document.createElement('div');a1.className='av me';a1.textContent=(myName||'Я').charAt(0).toUpperCase();
   const a2=document.createElement('div');a2.className='av '+(fn?'fr':'none');a2.textContent=fn?fn.charAt(0).toUpperCase():'?';
