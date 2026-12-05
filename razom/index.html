@@ -230,6 +230,41 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
 .voice .wave i{flex:1;border-radius:2px;background:currentColor;opacity:.35}
 .voice .wave i.lit{opacity:1}
 .voice .vd{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75;min-width:30px;text-align:right}
+.cbox .stb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mute)}
+.cbox .stb[aria-expanded=true]{color:var(--yes)}
+.stp{margin-bottom:8px;background:#161616f5;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff1a;border-radius:26px;overflow:hidden;animation:stin .2s ease-out}
+.stp[hidden]{display:none}
+@keyframes stin{from{opacity:0;transform:translateY(12px)}}
+.sttabs{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 6px;scrollbar-width:none}
+.sttabs button{flex:none;height:44px;min-width:44px;padding:0 6px;border-radius:14px;background:var(--card2);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);max-width:150px}
+.sttabs button img{width:32px;height:32px;object-fit:contain}
+.sttabs button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px}
+.sttabs button[aria-pressed=true]{background:#fff;color:#000}
+.sttabs .add{font-size:22px;font-weight:400;color:var(--yes);border:1px dashed #c6ff0066;background:none;padding:0 12px}
+.stbody{height:min(300px,40vh);overflow-y:auto;padding:4px 10px 12px}
+.sthead{display:flex;align-items:center;gap:8px;margin:4px 2px 8px}
+.sthead b{font-size:17px;letter-spacing:-.02em;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sthead button{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mute)}
+.sthead button.on{border-color:var(--no);color:var(--no)}
+.stgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stgrid .st{position:relative;aspect-ratio:1;border-radius:14px;display:grid;place-items:center;padding:4px;transition:transform .12s,background .12s}
+.stgrid .st:active{transform:scale(.9);background:#ffffff12}
+.stgrid .st img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.stgrid .st .del{position:absolute;top:0;right:0;width:24px;height:24px;border-radius:50%;background:var(--no);color:#fff;font-size:15px;line-height:24px;text-align:center}
+.stgrid label.st{border:1.5px dashed var(--line);color:var(--mute);font-size:12px;text-align:center;cursor:pointer;line-height:1.2}
+.stgrid label.st b{display:block;font-size:24px;color:var(--yes);font-weight:400}
+.stgrid label.st input{position:absolute;width:1px;height:1px;opacity:0}
+.stform{display:flex;flex-direction:column;gap:10px;padding:8px 2px}
+.stform p{margin:0;color:var(--mute);font-size:14px}
+.stform .row{display:flex;gap:8px}
+.stform input{flex:1;font:500 16px "Inter Tight",sans-serif;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:0 16px;height:46px;outline:none}
+.stform .go{width:auto;height:46px;padding:0 18px;font-size:15px;margin:0}
+.stempty{color:var(--mute);font-size:14px;text-align:center;padding:30px 10px}
+.bub.stk{background:none!important;padding:0;max-width:170px}
+.bub.stk img{display:block;width:160px;height:160px;object-fit:contain;margin:0;background:none;cursor:default}
+.bub.stk time{position:static;display:block;width:max-content;margin:2px 4px 0 auto;padding:1px 8px;border-radius:999px;background:#0008;color:#fff;opacity:.85}
+.bub.stk .foot{padding:0 2px}
+.bub.stk.me{text-align:right}
 .prev{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;margin:0 0 6px 8px}
 .prev img{width:100%;height:100%;object-fit:cover}
 .prev button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#000c;color:#fff;font-size:15px;line-height:1}
@@ -387,9 +422,14 @@ h1{font-size:clamp(64px,22vw,118px);line-height:.86;letter-spacing:-.065em;font-
     <button class="on" id="pushOn">Увімкнути сповіщення на цьому телефоні</button>
     <div class="chat" id="notes" aria-live="polite"></div>
     <div class="comp">
+      <section class="stp" id="stPanel" hidden aria-label="Стікери">
+        <div class="sttabs" id="stTabs"></div>
+        <div class="stbody" id="stBody"></div>
+      </section>
       <div class="prev" id="nPrev" hidden><img id="nPrevImg" alt="Вибране фото"><button id="nPrevX" aria-label="Прибрати фото">×</button></div>
       <div class="cbox">
         <label aria-label="Прикріпити фото"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="4"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg><input type="file" id="nFile" accept="image/*"></label>
+        <button class="stb" id="stBtn" aria-label="Стікери" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h4.5z"/><path d="M12.5 20c0-4 3.5-7.5 7.5-7.5"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg></button>
         <textarea id="nBody" rows="1" maxlength="300" placeholder="Повідомлення" aria-label="Повідомлення"></textarea>
         <span class="rin" id="vInline" hidden><button class="vx" id="vLockX" hidden aria-label="Скасувати запис">×</button><span class="rdot"></span><span class="vt" id="vTime2">0:00</span><span class="vh" id="vHint">‹ свайп вліво — скасувати</span></span>
         <span class="lockp" id="vLock" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><svg class="up" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></span>
@@ -658,14 +698,15 @@ let lastNotes=[],rendered=new Map(),chatReady=false;
 async function loadNotes(toBottom,keepFrom){
   const cols='id,from_id,from_name,title,body,created_at';
   const q=c=>sb.from('notes').select(c).not('body','like','#react:%').order('created_at',{ascending:false}).limit(chatLimit);
-  let r=await q(cols+',photo,audio,dur');
+  let r=await q(cols+',photo,audio,dur,sticker');
+  if(r.error)r=await q(cols+',photo,audio,dur');
   if(r.error)r=await q(cols+',photo');
   if(r.error)r=await q(cols);
   const {data,error}=r;if(error||!data)return;
   const f=data.find(n=>n.from_id!==me&&!(n.body||'').startsWith('#'));newestFriend=f?f.created_at:'';page();
   const need=data.map(n=>n.photo).filter(x=>typeof x==='string'&&x&&!photoUrls[x]);
   if(need.length){try{const {data:su}=await sb.storage.from('photos').createSignedUrls(need,3600*6);for(const x of su||[])if(x.signedUrl&&!x.error)photoUrls[x.path]=x.signedUrl}catch(e){}}
-  await Promise.all([loadNames(),loadReacts()]);
+  await Promise.all([loadNames(),loadReacts(),stUrl(data.map(n=>n.sticker).filter(x=>typeof x==='string'))]);
   lastNotes=data;
   renderChat(data,{toBottom,keepFrom});
 }
@@ -688,7 +729,7 @@ function renderChat(data,{toBottom,keepFrom}){
     if(dk!==lastDay){lastDay=dk;lastFrom='';const label=dk===key(new Date())?'сьогодні':d.getDate()+' '+MONTHS_G[d.getMonth()];items.push({key:'d'+dk,sig:label,make:()=>{const sep=document.createElement('div');sep.className='day';sep.textContent=label;return sep}})}
     const cont=lastFrom===n.from_id;lastFrom=n.from_id;
     const rsig=JSON.stringify(reacts[n.id]||{});
-    items.push({key:'m'+n.id,sig:[cont,!!(n.photo&&photoUrls[n.photo]),rsig].join('|'),make:()=>bubble(n,d,cont,toBottom||nearBottom)});
+    items.push({key:'m'+n.id,sig:[cont,!!(n.photo&&photoUrls[n.photo]),!!(n.sticker&&stUrls[n.sticker]),rsig].join('|'),make:()=>bubble(n,d,cont,toBottom||nearBottom)});
   }
   const keep=new Set(items.map(i=>i.key));
   for(const [k,el] of rendered)if(!keep.has(k)){el.remove();rendered.delete(k)}
@@ -714,6 +755,7 @@ function bubble(n,d,cont,stick){
   const legacy=n.title&&n.title!==n.from_name&&n.title!=='Фото';
   if(legacy){const b=document.createElement('b');b.textContent=n.title;el.append(b)}
   if(n.photo&&photoUrls[n.photo]){const im=document.createElement('img');im.src=photoUrls[n.photo];im.alt='Фото';im.onclick=()=>{$('lbImg').src=im.src;$('lb').hidden=false};im.onload=()=>{if(stick&&!$('pNotes').hidden)scrollTo({top:document.body.scrollHeight,behavior:'smooth'})};el.append(im);if(!n.body&&!legacy)el.classList.add('ph')}
+  if(typeof n.sticker==='string'&&n.sticker){el.classList.add('stk');if(stUrls[n.sticker]){const im=document.createElement('img');im.src=stUrls[n.sticker];im.alt='Стікер';el.append(im)}}
   if(typeof n.audio==='string'&&n.audio){el.append(voiceEl(n));if(!n.body)el.classList.add('vc')}
   if(n.body){const p=document.createElement('p');p.textContent=n.body;el.append(p)}
   const rr=reactRow(n.id),t=document.createElement('time');t.textContent=hm(d);
@@ -940,6 +982,113 @@ function voiceEl(n){
   return w;
 }
 let voiceUrls={};
+
+// --- стікер-паки
+let packs=[],stickers=[],curPack=null,stEdit=false,stLoaded=false;const stUrls={};
+async function stUrl(paths){
+  const need=paths.filter(p=>p&&!stUrls[p]);
+  if(need.length){try{const {data}=await sb.storage.from('photos').createSignedUrls(need,3600*12);for(const x of data||[])if(x.signedUrl&&!x.error)stUrls[x.path]=x.signedUrl}catch(e){}}
+}
+async function loadPacks(){
+  const [a,b]=await Promise.all([sb.from('sticker_packs').select('id,name,owner,created_at').order('created_at'),sb.from('stickers').select('id,pack_id,path,owner,created_at').order('created_at')]);
+  if(a.error||b.error){$('stBody').innerHTML='';const e=document.createElement('p');e.className='stempty';e.textContent='Не вдалось завантажити стікери.';$('stBody').append(e);return}
+  packs=a.data;stickers=b.data;stLoaded=true;
+  if(curPack!=='new'&&!packs.some(p=>p.id===curPack))curPack=packs.length?packs[packs.length-1].id:'new';
+  await stUrl(stickers.map(x=>x.path));
+  renderStickers();
+}
+function renderStickers(){
+  const T=$('stTabs'),B=$('stBody');T.innerHTML='';B.innerHTML='';
+  for(const p of packs){
+    const b=document.createElement('button');b.setAttribute('aria-pressed',p.id===curPack);b.setAttribute('aria-label','Пак '+p.name);
+    const first=stickers.find(x=>x.pack_id===p.id);
+    if(first&&stUrls[first.path]){const im=document.createElement('img');im.src=stUrls[first.path];im.alt='';b.append(im)}
+    const sp=document.createElement('span');sp.textContent=p.name;b.append(sp);
+    b.onclick=()=>{curPack=p.id;stEdit=false;renderStickers()};T.append(b);
+  }
+  const add=document.createElement('button');add.className='add';add.textContent='+';add.setAttribute('aria-label','Новий стікер-пак');add.setAttribute('aria-pressed',curPack==='new');
+  add.onclick=()=>{curPack='new';renderStickers()};T.append(add);
+  if(curPack==='new'||!packs.length){
+    const f=document.createElement('form');f.className='stform';
+    const p=document.createElement('p');p.textContent=packs.length?'Новий стікер-пак. Придумай назву, а потім додаси стікери.':'Ще немає жодного паку. Створи перший: дай назву, а потім завантаж картинки.';
+    const row=document.createElement('div');row.className='row';
+    const inp=document.createElement('input');inp.maxLength=40;inp.placeholder='Назва паку';inp.setAttribute('aria-label','Назва стікер-паку');
+    const go=document.createElement('button');go.className='go';go.type='submit';go.textContent='Створити';
+    row.append(inp,go);f.append(p,row);B.append(f);
+    f.onsubmit=async e=>{e.preventDefault();const name=inp.value.trim().slice(0,40);if(!name){inp.focus();return}
+      go.disabled=true;const {data,error}=await sb.from('sticker_packs').insert({name,owner:me}).select('id').single();
+      go.disabled=false;if(error){p.textContent='Не вдалось створити пак.';return}
+      curPack=data.id;await loadPacks()};
+    return;
+  }
+  const pack=packs.find(p=>p.id===curPack);const list=stickers.filter(x=>x.pack_id===curPack);
+  const h=document.createElement('div');h.className='sthead';
+  const nm=document.createElement('b');nm.textContent=pack.name;h.append(nm);
+  if(list.some(x=>x.owner===me)||pack.owner===me){
+    const ed=document.createElement('button');ed.textContent=stEdit?'Готово':'Редагувати';if(stEdit)ed.className='on';
+    ed.onclick=()=>{stEdit=!stEdit;renderStickers()};h.append(ed);
+  }
+  if(stEdit&&pack.owner===me){const dp=document.createElement('button');dp.className='on';dp.textContent='Видалити пак';dp.onclick=()=>delPack(pack,dp);h.append(dp)}
+  B.append(h);
+  const g=document.createElement('div');g.className='stgrid';
+  for(const x of list){
+    const c=document.createElement('button');c.className='st';c.setAttribute('aria-label','Надіслати стікер');
+    if(stUrls[x.path]){const im=document.createElement('img');im.src=stUrls[x.path];im.alt='';c.append(im)}
+    if(stEdit&&x.owner===me){const d=document.createElement('span');d.className='del';d.textContent='×';c.append(d);c.setAttribute('aria-label','Видалити стікер');c.onclick=()=>delSticker(x)}
+    else c.onclick=()=>sendSticker(x);
+    g.append(c);
+  }
+  const up=document.createElement('label');up.className='st';
+  up.innerHTML='<b>+</b>додати';const fi=document.createElement('input');fi.type='file';fi.accept='image/png,image/webp,image/gif,image/jpeg';fi.multiple=true;fi.setAttribute('aria-label','Завантажити стікери');
+  fi.onchange=()=>uploadStickers([...fi.files],pack,up);up.append(fi);g.append(up);
+  B.append(g);
+  if(!list.length){const e=document.createElement('p');e.className='stempty';e.textContent='Тут поки порожньо. Найкраще підходять PNG з прозорим фоном.';B.append(e)}
+}
+// стікер: до 512 px, прозорість зберігається (PNG); GIF лишаємо як є, щоб не зламати анімацію
+function stickerBlob(file){
+  if(file.type==='image/gif')return Promise.resolve(file.size<=1.5e6?file:null);
+  return new Promise(res=>{const u=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{const k=Math.min(1,512/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b),'image/png')};
+    img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u});
+}
+async function uploadStickers(files,pack,up){
+  if(!files.length)return;let ok=0,bad=0;
+  for(let i=0;i<files.length;i++){
+    up.firstChild.nextSibling.textContent=(i+1)+'/'+files.length;
+    const b=await stickerBlob(files[i]);if(!b){bad++;continue}
+    const ext=b.type==='image/gif'?'gif':'png',path=me+'/stickers/'+pack.id+'/'+Date.now()+'-'+i+'.'+ext;
+    const r=await sb.storage.from('photos').upload(path,b,{contentType:b.type});
+    if(r.error){bad++;continue}
+    const ins=await sb.from('stickers').insert({pack_id:pack.id,path,owner:me});
+    if(ins.error)bad++;else ok++;
+  }
+  await loadPacks();
+  if(bad)$('nMsg').textContent='Не вдалось додати '+bad+' '+plural(bad,'файл','файли','файлів')+(ok?', решта додана.':'.');
+}
+async function delSticker(x){
+  stickers=stickers.filter(s=>s.id!==x.id);renderStickers();
+  await sb.from('stickers').delete().eq('id',x.id);
+  // файл лишаємо: він може бути в уже надісланих повідомленнях
+  loadPacks();
+}
+let delArm=null;
+async function delPack(pack,btn){
+  if(delArm!==pack.id){delArm=pack.id;btn.textContent='Точно видалити?';setTimeout(()=>{if(delArm===pack.id){delArm=null;btn.textContent='Видалити пак'}},3000);return}
+  delArm=null;await sb.from('sticker_packs').delete().eq('id',pack.id);curPack=null;stEdit=false;loadPacks();
+}
+async function sendSticker(x){
+  const {error}=await sb.from('notes').insert({from_id:me,from_name:myName,title:myName,body:'',sticker:x.path});
+  if(error){$('nMsg').textContent='Не вдалось надіслати стікер.';return}
+  loadNotes(true);
+  try{await sb.functions.invoke('send-push',{body:{title:myName,body:'надіслала стікер'}})}catch(e){}
+}
+function toggleStickers(force){
+  const open=force!==undefined?force:$('stPanel').hidden;
+  $('stPanel').hidden=!open;$('stBtn').setAttribute('aria-expanded',open);
+  if(open){if(!stLoaded){const e=document.createElement('p');e.className='stempty';e.textContent='Завантажую…';$('stBody').replaceChildren(e)}loadPacks()}
+}
+$('stBtn').onclick=()=>toggleStickers();
+$('nBody').addEventListener('focus',()=>toggleStickers(false));
 // --- сторінки
 let seenKey='razom_seen';
 function lastSeen(){try{return localStorage.getItem(seenKey)||''}catch(e){return ''}}
