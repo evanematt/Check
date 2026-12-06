@@ -323,7 +323,7 @@ body.stopen .chat{padding-bottom:calc(min(46vh,420px) + 90px)}
 .angry{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;transition:opacity .15s;pointer-events:none}
 .angry path{stroke:#000;stroke-width:16;stroke-linecap:round;fill:none}
 .angry .vein path{stroke:#ff3b3b;stroke-width:7}
-.angry .fr{stroke-width:7}
+
 .mad .angry{opacity:1}
 .mad .petshake{filter:sepia(.5) saturate(3) hue-rotate(-50deg) brightness(.95)}
 .hit{animation:hit .35s ease}
@@ -352,6 +352,13 @@ body.stopen .chat{padding-bottom:calc(min(46vh,420px) + 90px)}
 .xp .bar{height:14px;border-radius:999px;background:var(--card2);overflow:hidden}
 .xp .bar i{display:block;height:100%;width:0;background:var(--yes);border-radius:999px;transition:width .6s}
 .xp .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.wr h3{font-size:20px;letter-spacing:-.03em;margin:0 4px 10px}
+.wrl{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;scrollbar-width:none}
+.wrl button{flex:none;width:112px;border-radius:22px;background:var(--card);border:1.5px solid var(--line);padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.wrl button img{height:110px;width:auto;max-width:100%;object-fit:contain}
+.wrl button[aria-pressed=true]{border-color:var(--yes);color:var(--ink)}
+.wrl button small{font-size:11px;color:var(--yes);font-weight:600}
+.stage .hero-pet{height:310px!important}
 .gain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:22px}
 .gain div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px}
 .gain b{display:block;font-size:24px;letter-spacing:-.04em}
@@ -477,16 +484,17 @@ body.stopen .chat{padding-bottom:calc(min(46vh,420px) + 90px)}
         <button class="petwrap bob" id="petBtn" aria-label="Вдарити малого">
           <span class="petshake" id="petShake">
             <img class="hero-pet" id="petImg" src="malyi.png?v=2" alt="" width="372" height="600">
-            <svg class="angry" viewBox="0 0 372 600" aria-hidden="true">
-              <ellipse cx="181" cy="213" rx="28" ry="13" fill="#fcf6e2"/><path class="fr" d="M162 224 Q181 206 200 224"/><path d="M60 88 L160 128" /><path d="M312 92 L214 132" />
-              <g class="vein" transform="translate(300 40)"><path d="M-14-4c6-2 8-6 6-12M4-14c2 6 6 8 12 6M14 4c-6 2-8 6-6 12M-4 14c-2-6-6-8-12-6"/></g>
-            </svg>
+            <svg class="angry" id="angry" viewBox="0 0 372 600" aria-hidden="true"></svg>
           </span>
         </button>
         <span class="say" id="petSay" aria-live="polite"></span>
         <span class="shadow" aria-hidden="true"></span>
       </div>
       <div class="xp"><div class="bar"><i id="petBar"></i></div><div class="row"><span id="petXp">0 XP</span><span id="petNext">до рівня 2</span></div></div>
+      <div class="wr">
+        <h3>Гардероб</h3>
+        <div class="wrl" id="wardrobe"></div>
+      </div>
       <div class="gain">
         <div><b id="gEv">0</b><small>вечорів разом · 10 XP</small></div>
         <div><b id="gSt">0</b><small>днів стріку · 5 XP</small></div>
@@ -496,7 +504,7 @@ body.stopen .chat{padding-bottom:calc(min(46vh,420px) + 90px)}
         <h3>Скоро</h3>
         <div class="g">
           <div><b>Імʼя</b>придумаєте разом</div>
-          <div><b>Одяг</b>шапки, худі, окуляри</div>
+          <div><b>Більше луків</b>нові образи в гардеробі</div>
           <div><b>Еволюції</b>нова форма кожні 5 рівнів</div>
           <div><b>Ігри</b>годувати, гладити, міні-ігри</div>
         </div>
@@ -587,11 +595,11 @@ async function loadAll(){
 function start(){
   render();
   sb.from('marks').upsert({user_id:me,name:myName},{onConflict:'user_id',ignoreDuplicates:true}).then(()=>sb.from('marks').update({name:myName}).eq('user_id',me)).then(()=>loadAll());
-  loadNotes();pushUI();subscribe(false);petCount();loadBg();
+  loadNotes();pushUI();subscribe(false);petCount();loadBg();loadLook();
   chan=sb.channel('razom')
     .on('postgres_changes',{event:'*',schema:'public',table:'marks'},()=>loadAll())
     .on('postgres_changes',{event:'*',schema:'public',table:'show'},()=>loadAll())
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'notes'},()=>{loadNotes();petCount();loadBg()})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'notes'},()=>{loadNotes();petCount();loadBg();loadLook()})
     .subscribe();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){todayK=nowDay();loadAll();loadNotes()}});
@@ -738,7 +746,7 @@ function renderChat(data,{toBottom,keepFrom}){
   let lastDay='',lastFrom='';
   for(const n of data.slice().reverse()){
     const body=typeof n.body==='string'?n.body:'';
-    if(body.startsWith('#bg:'))continue;
+    if(body.startsWith('#bg:')||body.startsWith('#look:'))continue;
     if(body.startsWith('#name')){
       if(body.startsWith('#name:')){const rs=names.resp[n.id];items.push({key:'m'+n.id,sig:'n'+(rs?rs.ok:'-'),make:()=>nameBubble(n)});lastFrom=''}
       continue;
@@ -1152,6 +1160,44 @@ $('bgFile').onchange=async e=>{
   lab.textContent='фон';
 };
 $('bgReset').onclick=async()=>{bgPath='';applyBg();await sb.from('notes').insert({from_id:me,from_name:myName,title:myName,body:'#bg:'})};
+
+// --- гардероб: #look:<id>, спільний для обох
+const LOOKS=[
+  {id:'base',name:'Без одягу',src:'malyi.png?v=2',w:372,h:600,L:[105,133],R:[261,149],r:61,M:[181,213]},
+  {id:'skate',name:'Скейтер',src:'look-skate.png',w:364,h:760,L:[106.9, 200.4],R:[243.9, 212.5],r:54.2,M:[163.2, 254.6]},
+];
+let lookId='base';
+function faceSvg(k){
+  const {L,R,r,M}=k,f=v=>Math.round(v*10)/10;
+  const sw=f(r*.26),fw=f(r*.115),vs=f(r/61);
+  return `<ellipse cx="${f(M[0])}" cy="${f(M[1])}" rx="${f(r*.46)}" ry="${f(r*.21)}" fill="#fcf6e2"/>`+
+    `<path class="fr" style="stroke-width:${fw}" d="M${f(M[0]-r*.31)} ${f(M[1]+r*.18)} Q${f(M[0])} ${f(M[1]-r*.12)} ${f(M[0]+r*.31)} ${f(M[1]+r*.18)}"/>`+
+    `<path style="stroke-width:${sw}" d="M${f(L[0]-r*.75)} ${f(L[1]-r*.8)} L${f(L[0]+r*.88)} ${f(L[1]-r*.15)}"/>`+
+    `<path style="stroke-width:${sw}" d="M${f(R[0]+r*.8)} ${f(R[1]-r*.85)} L${f(R[0]-r*.78)} ${f(R[1]-r*.25)}"/>`+
+    `<g class="vein" transform="translate(${f(R[0]+r*.65)} ${f(R[1]-r*1.75)}) scale(${vs})"><path d="M-14-4c6-2 8-6 6-12M4-14c2 6 6 8 12 6M14 4c-6 2-8 6-6 12M-4 14c-2-6-6-8-12-6"/></g>`;
+}
+function wearLook(id){
+  const k=LOOKS.find(x=>x.id===id)||LOOKS[0];lookId=k.id;
+  const im=$('petImg');if(im.getAttribute('src')!==k.src){im.src=k.src;im.width=k.w;im.height=k.h}
+  const sv=$('angry');sv.setAttribute('viewBox','0 0 '+k.w+' '+k.h);sv.innerHTML=faceSvg(k);
+  renderWardrobe();
+}
+function renderWardrobe(){
+  const W=$('wardrobe');W.innerHTML='';
+  for(const k of LOOKS){
+    const b=document.createElement('button');b.setAttribute('aria-pressed',k.id===lookId);b.setAttribute('aria-label','Одягнути: '+k.name);
+    const im=document.createElement('img');im.src=k.src;im.alt='';im.loading='lazy';
+    const t=document.createElement('span');t.textContent=k.name;b.append(im,t);
+    if(k.id===lookId){const sm=document.createElement('small');sm.textContent='одягнено';b.append(sm)}
+    b.onclick=async()=>{if(k.id===lookId)return;wearLook(k.id);await sb.from('notes').insert({from_id:me,from_name:myName,title:myName,body:'#look:'+k.id})};
+    W.append(b);
+  }
+}
+async function loadLook(){
+  const {data,error}=await sb.from('notes').select('body').like('body','#look:%').order('created_at',{ascending:false}).limit(1);
+  if(error||!data)return;const id=data.length?data[0].body.slice(6):'base';if(id!==lookId)wearLook(id);
+}
+wearLook('base');
 // --- сторінки
 let seenKey='razom_seen';
 function lastSeen(){try{return localStorage.getItem(seenKey)||''}catch(e){return ''}}
