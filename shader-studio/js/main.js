@@ -11,6 +11,8 @@ import { createControlsPanel } from './ui/controls-panel.js';
 import { createDock } from './ui/dock.js';
 import { createVideoBar } from './ui/video-bar.js';
 import { createGenerativePanel } from './ui/generative-panel.js';
+import { createMusicPanel } from './ui/music-panel.js';
+import { Montage } from './music/montage.js';
 import { openLibrary, openHelp } from './ui/modals.js';
 import { toast } from './ui/components.js';
 
@@ -39,6 +41,7 @@ const store = createStore({
 let image = null; // { name }
 let video = null; // HTMLVideoElement when the working source is a video
 let disposeVideo = null;
+let videoListeners = []; // [target, event, fn] added by useVideo, removed by releaseVideo
 let videoDirty = false; // a new frame (seek, first frame) must be uploaded while paused
 let base = { w: 1, h: 1 }; // preview render size
 let dirty = true;
@@ -86,7 +89,8 @@ function loop(now) {
   const style = getShader(s.styleId);
   if (video) {
     if (video.readyState >= 2 && (!video.paused || videoDirty)) {
-      renderer.updateImage(video);
+      video.tick?.(); // a montage draws its current frame into its canvas first
+      renderer.updateImage(video.frameSource || video);
       videoDirty = false;
       dirty = true;
     }
@@ -122,10 +126,13 @@ function releaseVideo() {
   if (recorder) recorder.stop();
   if (!video) return;
   video.pause();
+  videoListeners.forEach(([t, ev, fn]) => t.removeEventListener(ev, fn));
+  videoListeners = [];
   disposeVideo?.();
   video = null;
   disposeVideo = null;
   videoBar.hide();
+  stage.setBottomPad(92);
 }
 
 function useImage(source, name, meta = {}) {
@@ -133,7 +140,7 @@ function useImage(source, name, meta = {}) {
   applySource(source, source.width, source.height, name, meta);
 }
 
-async function useVideo(el, name, dispose) {
+async function useVideo(el, name, dispose, { autoplay = true } = {}) {
   releaseVideo();
   const ready = new Promise((resolve, reject) => {
     if (el.readyState >= 2) return resolve();
@@ -143,11 +150,16 @@ async function useVideo(el, name, dispose) {
   await ready;
   video = el;
   disposeVideo = dispose;
-  el.addEventListener('seeked', () => { videoDirty = true; });
+  const listen = (ev, fn) => { el.addEventListener(ev, fn); videoListeners.push([el, ev, fn]); };
+  listen('seeked', () => { videoDirty = true; });
+  // a montage can change its picture size (format): load the new size as the source
+  listen('format', () => { el.tick?.(); applySource(el.frameSource || el, el.videoWidth, el.videoHeight, name, { video: true }); });
   time = 0;
-  await el.play().catch(() => {});
-  applySource(el, el.videoWidth, el.videoHeight, name, { video: true });
+  el.tick?.();
+  if (autoplay) await el.play().catch(() => {});
+  applySource(el.frameSource || el, el.videoWidth, el.videoHeight, name, { video: true });
   videoBar.show(el);
+  stage.setBottomPad(146);
 }
 
 function loadVideoFile(file) {
@@ -192,19 +204,26 @@ function toggleVideo() {
   else video.pause();
 }
 
-const pickRecorderType = () =>
+const pickRecorderType = (withAudio) =>
   typeof MediaRecorder === 'undefined'
     ? null
-    : ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || null;
+    : (withAudio
+      ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+    ).find((t) => MediaRecorder.isTypeSupported(t)) || null;
 
 /** Record the rendered canvas in real time while the video plays once from the start. */
 async function toggleRecord() {
   if (recorder) { recorder.stop(); return; }
   if (!video) { toast('Load a video first (Upload or Library)'); return; }
-  const type = pickRecorderType();
+  // a montage with a song also records its sound (the stream must exist before playback restarts)
+  const audioTracks = video.isMontage && video.song ? video.audioStream.getAudioTracks() : [];
+  const type = pickRecorderType(audioTracks.length > 0);
   if (!type) { toast('This browser can’t record video', { error: true }); return; }
 
-  const rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 10_000_000 });
+  const stream = canvas.captureStream(30);
+  audioTracks.forEach((t) => stream.addTrack(t));
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10_000_000 });
   const chunks = [];
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   const stopped = new Promise((res) => { rec.onstop = res; });
@@ -214,6 +233,8 @@ async function toggleRecord() {
   if (finite && video.currentTime > 0) {
     video.currentTime = 0;
     await new Promise((res) => video.addEventListener('seeked', res, { once: true }));
+  } else if (video.isMontage && !video.paused) {
+    video.seek(0); // restart so the audio is routed into the recording
   }
   recorder = rec;
   videoBar.setRecording(true);
@@ -265,6 +286,8 @@ const actions = {
   },
   library: () => openLibrary({ samples: SAMPLES, uploads, onPick: useImage, onUpload: actions.upload, onDemo: loadDemoVideo }),
   hasVideo: () => !!video,
+  // a montage waits for you to press play (it has sound)
+  useMontage: (m) => { if (video !== m) return useVideo(m, 'Music video', () => m.pause(), { autoplay: false }); },
   toggleVideo,
   help: openHelp,
   fit: () => stage.fit(),
@@ -342,7 +365,9 @@ const videoBar = createVideoBar({
   onRecord: toggleRecord,
 });
 const topbar = createTopbar({ root: $('#topbar'), actions });
-createStylesPanel({ root: $('#stylesPanel'), store, shaders: SHADERS, thumbs, actions, generative: createGenerativePanel({ actions }) });
+const montage = new Montage();
+window.__montage = montage; // debug handle (used by the tests)
+createStylesPanel({ root: $('#stylesPanel'), store, shaders: SHADERS, thumbs, actions, generative: createGenerativePanel({ actions }), music: createMusicPanel({ actions, montage }) });
 createControlsPanel({ root: $('#controlsPanel'), store, actions });
 createDock({ root: $('#dock'), actions });
 

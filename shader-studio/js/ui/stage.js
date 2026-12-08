@@ -1,7 +1,7 @@
 // Centre stage: pan / zoom / pinch around the canvas. Zoom 1 === "fit to window".
 import { clamp } from '../dom.js';
 
-const PAD = { x: 40, top: 28, bottom: 92 }; // keep the image clear of the dock
+const PAD = { x: 40, top: 28, bottom: 92 }; // keep the image clear of the dock (and the video bar when shown)
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 40;
 
@@ -110,6 +110,7 @@ export function createStage({ stage, wrap, canvas, onZoom, onPointer }) {
       fit();
     },
     fit,
+    setBottomPad(px) { if (PAD.bottom !== px) { PAD.bottom = px; fit(); } },
     zoomBy: (k) => zoomAt(zoom * k),
     get zoom() { return zoom; },
   };
