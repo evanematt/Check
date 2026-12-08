@@ -94,6 +94,24 @@ Person cut-outs from busy photos need real segmentation, which isn't included.
 
 `lib.js` also has a 3×5 digit font (`FONT3X5`), `bspRect` (random rectangles), `subjectMask` + `maskParams()` and `h11`/`h22` hashes.
 
+## Music video (Music tab)
+
+Left panel → **Music** builds a vertical (or 4:5 / 1:1 / 16:9) music video: a song, a stretch of it, and background clips cut on the beat.
+Every shader style, the Adjust tab and Dual View then apply on top, and **Record** (video bar) exports the result **with the song's audio**.
+
+- **Song**: upload MP3/WAV/M4A/OGG. The browser decodes it, finds the tempo and the beat grid (`js/music/beats.js`, tested in `tests/beats.test.mjs`)
+  and picks the loudest stretch (a chorus or drop) starting on a bar line. Drag the highlighted window on the waveform to choose another part,
+  or change its length (15-60 s). Gold markers are the beats. Fix a wrong tempo with ÷2 / ×2 or type a BPM; nudge the grid with *Beat offset*.
+  Without a song you can still build a silent montage at a tempo you set.
+- **Cuts**: cut every beat / 2 / 4 / 8 beats, clips in order or shuffled, hard cut or a flash on the beat.
+- **Backgrounds** (library): **Bundled** (12 excerpts of NASA footage in `assets/clips`, sources and licence in `assets/clips/CREDITS.md`),
+  **My clips** (your own videos, kept in the browser's IndexedDB) and **Stock** (search Pexels or Pixabay with your own free API key and add clips to
+  My clips; credit and licence are saved with each clip). Tick the clips to use; the montage updates immediately.
+- Add your own bundled clips by dropping files in `assets/clips` and listing them in `assets/clips/manifest.json` (`file`, `poster`, `duration`, `tags`).
+- Clips are read into memory before use, so seeking works even on servers without Range support (e.g. `python3 -m http.server`).
+- Stock requests go straight from the browser with your key (kept in `localStorage`). If a provider blocks browser requests, put them behind your
+  own proxy and set it as *Base URL*. Tested against local mocks of both APIs, not the live ones.
+
 ## Video
 
 Upload (or drop / paste) an MP4, WebM or MOV: the video plays in a loop and **every shader style is applied to each frame in real time**.

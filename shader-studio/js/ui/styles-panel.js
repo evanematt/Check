@@ -7,7 +7,7 @@ import { clone, DEFAULT_ADJUST } from '../state.js';
 import { resolveValues, getShader } from '../shaders/index.js';
 import { toast } from './components.js';
 
-export function createStylesPanel({ root, store, shaders, thumbs, actions, generative }) {
+export function createStylesPanel({ root, store, shaders, thumbs, actions, generative, music }) {
   let mode = 'realtime';
   let tab = 'explore';
   let query = '';
@@ -24,10 +24,11 @@ export function createStylesPanel({ root, store, shaders, thumbs, actions, gener
   );
   const searchBox = h('div', { class: 'search' }, icon('search', 14), search);
   const tabsNav = h('nav', { class: 'tabs', role: 'tablist' }, tabs);
-  const modeBtns = [['realtime', 'Realtime'], ['generative', 'Generative']].map(([id, label]) =>
-    h('button', { class: 'seg-btn', type: 'button', role: 'tab', dataset: { mode: id }, onClick: () => { mode = id; render(); } }, label));
+  const modeBtns = [['realtime', 'Realtime'], ['music', 'Music'], ['generative', 'Generative']].map(([id, label]) =>
+    h('button', { class: 'seg-btn', type: 'button', role: 'tab', dataset: { mode: id }, onClick: () => { mode = id; render(); if (id === 'music') music.activate(); } }, label));
   const modeBar = h('div', { class: 'seg modes', role: 'tablist' }, modeBtns);
   const genEl = h('div', { class: 'gen-wrap' }, generative);
+  const musicEl = h('div', { class: 'gen-wrap' }, music.el);
 
   root.append(
     h(
@@ -46,6 +47,7 @@ export function createStylesPanel({ root, store, shaders, thumbs, actions, gener
     tabsNav,
     body,
     genEl,
+    musicEl,
   );
 
   // --- tiles -----------------------------------------------------------------
@@ -189,7 +191,8 @@ export function createStylesPanel({ root, store, shaders, thumbs, actions, gener
     searchBox.hidden = !real || tab !== 'explore';
     tabsNav.hidden = !real;
     body.hidden = !real;
-    genEl.hidden = real;
+    genEl.hidden = mode !== 'generative';
+    musicEl.hidden = mode !== 'music';
     body.replaceChildren();
     ({ explore: renderExplore, favorites: renderFavorites, recipes: renderRecipes })[tab]();
     syncState();

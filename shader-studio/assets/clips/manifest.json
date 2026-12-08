@@ -1,0 +1,230 @@
+[
+ {
+  "id": "cosmic-web",
+  "title": "Cosmic web",
+  "file": "cosmic-web.mp4",
+  "poster": "cosmic-web.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "space",
+   "galaxy",
+   "blue",
+   "dark",
+   "electronic"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/Evolution_of_Galaxies_H264"
+ },
+ {
+  "id": "protostar-disk",
+  "title": "Protostar disk",
+  "file": "protostar-disk.mp4",
+  "poster": "protostar-disk.jpg",
+  "duration": 4.2,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "space",
+   "orange",
+   "warm",
+   "ambient"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/Evolution_of_Galaxies_H264"
+ },
+ {
+  "id": "nebula-drift",
+  "title": "Nebula drift",
+  "file": "nebula-drift.mp4",
+  "poster": "nebula-drift.jpg",
+  "duration": 7.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "space",
+   "nebula",
+   "purple",
+   "dark",
+   "ambient"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/Evolution_of_Galaxies_H264"
+ },
+ {
+  "id": "gold-galaxies",
+  "title": "Gold galaxies",
+  "file": "gold-galaxies.mp4",
+  "poster": "gold-galaxies.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "space",
+   "galaxy",
+   "gold",
+   "warm",
+   "cinematic"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/Evolution_of_Galaxies_H264"
+ },
+ {
+  "id": "sun-gold-closeup",
+  "title": "Sun, golden close-up",
+  "file": "sun-gold-closeup.mp4",
+  "poster": "sun-gold-closeup.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "gold",
+   "fire",
+   "warm",
+   "electronic"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20141222_SDO_m11721_Lights"
+ },
+ {
+  "id": "sun-purple-flare",
+  "title": "Sun, purple flare",
+  "file": "sun-purple-flare.mp4",
+  "poster": "sun-purple-flare.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "purple",
+   "flare",
+   "techno",
+   "dark"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20141222_SDO_m11721_Lights"
+ },
+ {
+  "id": "sun-orange-flare",
+  "title": "Sun, orange flare",
+  "file": "sun-orange-flare.mp4",
+  "poster": "sun-orange-flare.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "orange",
+   "fire",
+   "hiphop",
+   "warm"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20141222_SDO_m11721_Lights"
+ },
+ {
+  "id": "sun-triple",
+  "title": "Sun, three wavelengths",
+  "file": "sun-triple.mp4",
+  "poster": "sun-triple.jpg",
+  "duration": 5.6,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "cyan",
+   "red",
+   "gold",
+   "pop",
+   "colorful"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20140709_SDO_m11605_Firework_Flare"
+ },
+ {
+  "id": "sun-surface",
+  "title": "Sun surface",
+  "file": "sun-surface.mp4",
+  "poster": "sun-surface.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "orange",
+   "fire",
+   "rock",
+   "warm"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20140709_SDO_m11605_Firework_Flare"
+ },
+ {
+  "id": "sun-amber",
+  "title": "Sun, amber",
+  "file": "sun-amber.mp4",
+  "poster": "sun-amber.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "gold",
+   "amber",
+   "rnb",
+   "warm"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20160426_SDO_m12224_SolarFlare_4K"
+ },
+ {
+  "id": "sun-pink-flare",
+  "title": "Sun, pink flare",
+  "file": "sun-pink-flare.mp4",
+  "poster": "sun-pink-flare.jpg",
+  "duration": 8.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "pink",
+   "flare",
+   "pop",
+   "dreamy"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20160426_SDO_m12224_SolarFlare_4K"
+ },
+ {
+  "id": "sun-cyan-closeup",
+  "title": "Sun, cyan close-up",
+  "file": "sun-cyan-closeup.mp4",
+  "poster": "sun-cyan-closeup.jpg",
+  "duration": 6.0,
+  "width": 1280,
+  "height": 720,
+  "tags": [
+   "sun",
+   "cyan",
+   "blue",
+   "house",
+   "cool"
+  ],
+  "credit": "NASA",
+  "license": "Public domain (NASA)",
+  "source": "https://images.nasa.gov/details/GSFC_20160426_SDO_m12224_SolarFlare_4K"
+ }
+]
