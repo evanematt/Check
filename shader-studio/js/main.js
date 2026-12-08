@@ -13,6 +13,7 @@ import { createVideoBar } from './ui/video-bar.js';
 import { createGenerativePanel } from './ui/generative-panel.js';
 import { createMusicPanel } from './ui/music-panel.js';
 import { Montage } from './music/montage.js';
+import { Project } from './music/project.js';
 import { openLibrary, openHelp } from './ui/modals.js';
 import { toast } from './ui/components.js';
 
@@ -73,7 +74,16 @@ function frameArgs(width, height, pxScale) {
   };
 }
 
+/** Lyrics / hook sit above the finished picture (only for a montage, and not while comparing). */
+function applyTextLayer() {
+  if (video?.isMontage && !comparing && project.hasText) {
+    project.paint(video.currentTime);
+    renderer.setTextLayer(project.canvas, project.version);
+  } else renderer.setTextLayer(null);
+}
+
 function draw() {
+  applyTextLayer();
   const args = frameArgs(base.w, base.h, 1);
   const err = renderer.render(args);
   if (err && !reportedErrors.has(args.style.id)) {
@@ -212,14 +222,16 @@ const pickRecorderType = (withAudio) =>
       : ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
     ).find((t) => MediaRecorder.isTypeSupported(t)) || null;
 
-/** Record the rendered canvas in real time while the video plays once from the start. */
-async function toggleRecord() {
-  if (recorder) { recorder.stop(); return; }
-  if (!video) { toast('Load a video first (Upload or Library)'); return; }
+/**
+ * Record the rendered canvas in real time while the video plays once from the start (a montage with a song also
+ * records its sound). Resolves with { blob, ext }, or null when nothing could be recorded.
+ */
+async function captureRecording({ label = '' } = {}) {
+  if (!video) { toast('Load a video first (Upload or Library)'); return null; }
   // a montage with a song also records its sound (the stream must exist before playback restarts)
   const audioTracks = video.isMontage && video.song ? video.audioStream.getAudioTracks() : [];
   const type = pickRecorderType(audioTracks.length > 0);
-  if (!type) { toast('This browser can’t record video', { error: true }); return; }
+  if (!type) { toast('This browser can’t record video', { error: true }); return null; }
 
   const stream = canvas.captureStream(30);
   audioTracks.forEach((t) => stream.addTrack(t));
@@ -239,7 +251,7 @@ async function toggleRecord() {
   recorder = rec;
   videoBar.setRecording(true);
   const t0 = performance.now();
-  const tick = setInterval(() => actions.setBusy(`● Recording ${((performance.now() - t0) / 1000).toFixed(1)}s · click Stop to finish`), 200);
+  const tick = setInterval(() => actions.setBusy(`${label}● Recording ${((performance.now() - t0) / 1000).toFixed(1)}s · click Stop to finish`), 200);
   const stop = () => { if (rec.state !== 'inactive') rec.stop(); };
   let timer = 0;
   if (finite) video.addEventListener('ended', stop, { once: true });
@@ -255,15 +267,23 @@ async function toggleRecord() {
   videoBar.setRecording(false);
   video.loop = wasLoop;
   if (finite) { video.currentTime = 0; video.play().catch(() => {}); }
+  return { blob: new Blob(chunks, { type: type.split(';')[0] }), ext: type.startsWith('video/mp4') ? 'mp4' : 'webm' };
+}
 
-  const blob = new Blob(chunks, { type: type.split(';')[0] });
-  const ext = type.startsWith('video/mp4') ? 'mp4' : 'webm';
-  const a = h('a', { href: URL.createObjectURL(blob), download: `${actions.fileName()}.${ext}` });
+function downloadBlob(blob, name) {
+  const a = h('a', { href: URL.createObjectURL(blob), download: name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast(`Saved ${ext.toUpperCase()} (${(blob.size / 1e6).toFixed(1)} MB)`);
+}
+
+async function toggleRecord() {
+  if (recorder) { recorder.stop(); return; }
+  const r = await captureRecording();
+  if (!r) return;
+  downloadBlob(r.blob, `${actions.fileName()}.${r.ext}`);
+  toast(`Saved ${r.ext.toUpperCase()} (${(r.blob.size / 1e6).toFixed(1)} MB)`);
 }
 
 // --- actions -------------------------------------------------------------------
@@ -286,6 +306,12 @@ const actions = {
   },
   library: () => openLibrary({ samples: SAMPLES, uploads, onPick: useImage, onUpload: actions.upload, onDemo: loadDemoVideo }),
   hasVideo: () => !!video,
+  setSafeZones(on) { $('#safeZones').hidden = !on; },
+  markDirty,
+  record: captureRecording,
+  stopRecording: () => recorder?.stop(),
+  isRecording: () => !!recorder,
+  downloadBlob,
   // a montage waits for you to press play (it has sound)
   useMontage: (m) => { if (video !== m) return useVideo(m, 'Music video', () => m.pause(), { autoplay: false }); },
   toggleVideo,
@@ -339,6 +365,7 @@ const actions = {
   fileName: () => `shader-studio-${store.state.styleId}`,
   async exportImage({ mime, scale, quality }) {
     const w = base.w * scale, h2 = base.h * scale;
+    applyTextLayer();
     const args = frameArgs(w, h2, scale);
     const err = renderer.render(args);
     if (err) throw new Error('This style failed to compile, nothing to export.');
@@ -367,7 +394,10 @@ const videoBar = createVideoBar({
 const topbar = createTopbar({ root: $('#topbar'), actions });
 const montage = new Montage();
 window.__montage = montage; // debug handle (used by the tests)
-createStylesPanel({ root: $('#stylesPanel'), store, shaders: SHADERS, thumbs, actions, generative: createGenerativePanel({ actions }), music: createMusicPanel({ actions, montage }) });
+const project = new Project({ montage, store });
+window.__project = project;
+project.addEventListener('change', markDirty);
+createStylesPanel({ root: $('#stylesPanel'), store, shaders: SHADERS, thumbs, actions, generative: createGenerativePanel({ actions }), music: createMusicPanel({ actions, montage, project }) });
 createControlsPanel({ root: $('#controlsPanel'), store, actions });
 createDock({ root: $('#dock'), actions });
 
