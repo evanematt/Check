@@ -1,0 +1,4 @@
+Inter (Rasmus Andersson), Oswald (Vernon Adams, Kalapi Gajjar, Cyreal), Playfair Display (Claus Eggers Sørensen), Caveat (Impallari Type).
+All are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Sources: https://fonts.google.com/specimen/Inter, /Oswald, /Playfair+Display, /Caveat
+Only the latin and cyrillic subsets of the weights used for lyrics are bundled.

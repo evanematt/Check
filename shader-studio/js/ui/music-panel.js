@@ -8,14 +8,18 @@ import { beatTimes, pickSegment } from '../music/beats.js';
 import { FORMATS } from '../music/montage.js';
 import { loadBundled, listMine, addMine, removeMine } from '../music/library.js';
 import { STOCK_PROVIDERS, getStockProvider, downloadStock } from '../music/stock.js';
+import { BUNDLED_PACKS, STOCK_PACKS } from '../music/templates.js';
+import { createTextPanel } from './text-panel.js';
+import { createTemplatesPanel } from './templates-panel.js';
+import { createVariantsPanel } from './variants-panel.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const SEG_LENGTHS = [15, 20, 30, 45, 60];
 
-export function createMusicPanel({ actions, montage }) {
+export function createMusicPanel({ actions, montage, project }) {
   const cfg = load('music', {
     format: '9:16', everyBeats: 2, order: 'sequence', transition: 'cut', segLen: 30, selected: null, tab: 'bundled',
-    stock: { provider: 'pexels', query: 'abstract', orientation: 'portrait', providers: {} },
+    stock: { provider: 'pexels', query: 'abstract', orientation: 'portrait', providers: {} }, pane: 'build', safeZones: false,
   });
   const persist = () => save('music', cfg);
 
@@ -29,6 +33,7 @@ export function createMusicPanel({ actions, montage }) {
   let stockAbort = null;
 
   const root = h('div', { class: 'mp' });
+  const buildPane = h('div', { class: 'pane' });
 
   // ---------------------------------------------------------------- song section
   const fileInput = h('input', { type: 'file', accept: 'audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac', hidden: true });
@@ -201,8 +206,9 @@ export function createMusicPanel({ actions, montage }) {
     formatRow.replaceChildren(...Object.keys(FORMATS).map((f) =>
       h('button', { class: `seg-btn${f === cfg.format ? ' active' : ''}`, type: 'button', onClick: () => { cfg.format = f; persist(); montage.setFormat(f); paintFormat(); } }, f)));
   }
+  const selEls = {};
   const sel = (label, key, options, onSet) => {
-    const el = h('select', { 'aria-label': label, onChange: () => { cfg[key] = isNaN(+el.value) ? el.value : +el.value; persist(); onSet(cfg[key]); } },
+    const el = selEls[key] = h('select', { 'aria-label': label, onChange: () => { cfg[key] = isNaN(+el.value) ? el.value : +el.value; persist(); onSet(cfg[key]); } },
       options.map(([v, l]) => h('option', { value: v, selected: String(cfg[key]) === String(v) }, l)));
     return h('label', { class: 'field' }, h('span', { class: 'ctl-label' }, label), h('div', { class: 'select' }, el, icon('chevronDown', 12)));
   };
@@ -274,7 +280,13 @@ export function createMusicPanel({ actions, montage }) {
       h('button', { class: 'link-btn', type: 'button', onClick: () => { selected.clear(); applySelection(); } }, 'None'),
       h('span', { class: 'grow' }), h('span', { class: 'val' }, `${selected.size} selected`), extra);
     if (cfg.tab === 'bundled') {
-      libBody.append(bar(), h('div', { class: 'clip-grid' }, bundledRefs.filter(matches).map((c) => clipTile(c))));
+      libBody.append(bar(),
+        h('div', { class: 'chips' }, h('span', { class: 'meta' }, 'Packs:'), ...BUNDLED_PACKS.map((p) =>
+          h('button', { class: 'chip-btn', type: 'button', title: `Use only the ${p.name} clips`, onClick: () => {
+            selected = new Set(p.ids.map((id) => `bundled:${id}`).filter((id) => bundledRefs.some((c) => c.id === id)));
+            applySelection();
+          } }, p.name))),
+        h('div', { class: 'clip-grid' }, bundledRefs.filter(matches).map((c) => clipTile(c))));
       if (!bundledRefs.length) libBody.append(h('p', { class: 'empty-note' }, 'The bundled clips could not be loaded.'));
       else libBody.append(h('p', { class: 'meta' }, 'Excerpts of NASA footage (public domain). Sources and licence: assets/clips/CREDITS.md.'));
     } else if (cfg.tab === 'mine') {
@@ -342,6 +354,8 @@ export function createMusicPanel({ actions, montage }) {
         h('label', { class: 'field' }, h('span', { class: 'ctl-label' }, 'API key'), keyEl, h('small', {}, p.keyHint)),
         h('label', { class: 'field' }, h('span', { class: 'ctl-label' }, 'Base URL'), baseEl),
         h('p', { class: 'note' }, 'The key stays in this browser and is sent only to the provider. Check the provider’s licence before publishing; the credit of each clip is saved with it.')),
+      h('div', { class: 'chips' }, h('span', { class: 'meta' }, 'Packs:'), ...STOCK_PACKS.map((pk) =>
+        h('button', { class: 'chip-btn', type: 'button', title: `Search: ${pk.queries.join(' · ')}`, onClick: () => usePack(pk, p, s, status) }, pk.name))),
       h('div', { class: 'stock-bar' }, query, h('div', { class: 'select' }, orient, icon('chevronDown', 12)),
         h('button', { class: 'btn primary', type: 'button', onClick: search }, icon('search', 14), 'Search')),
       status, resultsEl);
@@ -349,11 +363,67 @@ export function createMusicPanel({ actions, montage }) {
     paintResults();
   }
 
+  // A stock pack is a set of searches: the top vertical results of each are added to My clips (nothing is bundled).
+  let packBusy = false;
+  async function usePack(pk, p, s, status) {
+    if (packBusy) return;
+    if (!s.key) { status.textContent = `Add your ${p.name} API key first.`; status.classList.add('error'); return; }
+    packBusy = true;
+    status.classList.remove('error');
+    let added = 0;
+    try {
+      for (let i = 0; i < pk.queries.length; i++) {
+        status.textContent = `Pack “${pk.name}”: ${pk.queries[i]} (${i + 1}/${pk.queries.length})…`;
+        const found = await p.search({ key: s.key, base: s.base || p.defaultBase, query: pk.queries[i], orientation: 'portrait' });
+        for (const r of found.slice(0, 2)) {
+          actions.setBusy(`Downloading ${r.title}…`);
+          const blob = await downloadStock(r);
+          const ref = await addMine(blob, { name: r.title, tags: [r.provider, 'stock', pk.id], credit: r.credit, link: r.link, license: r.license });
+          mineRefs.unshift(ref); selected.add(ref.id); added++;
+        }
+      }
+      status.textContent = `Pack “${pk.name}”: ${added} clips added to My clips.`;
+      toast(`${added} clips added`);
+    } catch (err) {
+      status.classList.add('error');
+      status.textContent = err.name === 'TypeError' ? `Couldn’t reach ${p.name}. Check the key and Base URL.` : err.message;
+    } finally {
+      packBusy = false;
+      actions.setBusy(null);
+      applySelection();
+    }
+  }
+
+  // ---------------------------------------------------------------- api for templates and variants
+  const api = {
+    /** Prefer the clips whose tags match (and keep at least four so the cuts have variety). */
+    selectByTags(tags = []) {
+      const want = new Set(tags);
+      const ranked = allRefs().map((c) => ({ c, score: (c.tags || []).filter((t) => want.has(t)).length }));
+      let pick = ranked.filter((r) => r.score > 0).sort((a, b) => b.score - a.score).map((r) => r.c);
+      for (const r of ranked) if (pick.length < 4 && !pick.includes(r.c)) pick.push(r.c);
+      selected = new Set(pick.slice(0, 8).map((c) => c.id));
+      applySelection();
+    },
+    /** Re-read the cut settings from the montage after a template or variant changed them. */
+    syncCuts() {
+      for (const k of ['everyBeats', 'order', 'transition']) {
+        cfg[k] = montage.opts[k];
+        if (selEls[k]) selEls[k].value = String(cfg[k]);
+      }
+      persist();
+    },
+  };
+
+  // safe zones (the parts of a 9:16 video that Reels / TikTok / Shorts cover with their buttons)
+  const zonesBtn = h('button', { class: `chip-btn${cfg.safeZones ? ' on' : ''}`, type: 'button', title: 'Show where the apps cover the picture (9:16)',
+    onClick: () => { cfg.safeZones = !cfg.safeZones; persist(); zonesBtn.classList.toggle('on', cfg.safeZones); actions.setSafeZones(cfg.safeZones); } }, 'Safe zones');
+
   // ---------------------------------------------------------------- assemble
   const section = (title, ...kids) => h('section', { class: 'section' }, h('h3', { class: 'section-title' }, `/ ${title}`), ...kids);
-  root.append(
+  buildPane.append(
     section('SONG', songBox, fileInput),
-    section('FORMAT', formatRow),
+    section('FORMAT', formatRow, h('div', { class: 'chips' }, zonesBtn)),
     section('CUTS', cutsBox),
     section('BACKGROUNDS', tabs, h('div', { class: 'search' }, icon('search', 14), filterInput), libBody, addInput),
   );
@@ -371,5 +441,21 @@ export function createMusicPanel({ actions, montage }) {
   }
   const ready = init();
 
-  return { el: root, ready, activate: () => { ready.then(() => actions.useMontage(montage)); } };
+  const music = { api };
+  const textPane = createTextPanel({ project, montage, actions });
+  const templatesPane = createTemplatesPanel({ project, music });
+  const variantsPane = createVariantsPanel({ project, montage, actions, music });
+  const panes = { build: buildPane, text: textPane.el, templates: templatesPane.el, variants: variantsPane.el };
+  const paneTabs = h('div', { class: 'tabs pane-tabs', role: 'tablist' });
+  function showPane(id) {
+    cfg.pane = id; persist();
+    paneTabs.replaceChildren(...[['build', 'Build'], ['text', 'Text'], ['templates', 'Templates'], ['variants', 'Variants']].map(([k, label]) =>
+      h('button', { class: `tab${cfg.pane === k ? ' active' : ''}`, type: 'button', role: 'tab', onClick: () => showPane(k) }, label)));
+    Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== id; });
+  }
+  root.append(paneTabs, buildPane, textPane.el, templatesPane.el, variantsPane.el);
+  showPane(cfg.pane || 'build');
+  ready.then(() => { actions.setSafeZones(cfg.safeZones); });
+
+  return { el: root, ready, api, activate: () => { ready.then(() => actions.useMontage(montage)); } };
 }

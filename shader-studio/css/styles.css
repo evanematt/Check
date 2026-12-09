@@ -1,4 +1,13 @@
 /* Shader Studio — dark, dense, tool-like UI */
+/* lyric / hook fonts (SIL OFL): latin + cyrillic subsets */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 800; font-display: swap; src: url('../fonts/Inter-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 800; font-display: swap; src: url('../fonts/Inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/Oswald-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/Oswald-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 700; font-display: swap; src: url('../fonts/PlayfairDisplay-Italic-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 700; font-display: swap; src: url('../fonts/PlayfairDisplay-Italic-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/Caveat-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/Caveat-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'VT323'; src: url('../fonts/VT323-Regular.woff2') format('woff2'); font-display: swap; }
 
 :root {
@@ -398,6 +407,52 @@ kbd { font: 11px var(--mono); padding: 2px 6px; background: var(--panel-2); bord
 .stock-bar { display: flex; gap: 6px; align-items: center; padding: 8px 0 2px; }
 .stock-bar input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; outline: 0; font-size: 12px; }
 .stock-bar .select select { min-width: 0; padding-right: 22px; }
+
+
+/* ---------- music panes: text, templates, variants ---------- */
+.pane-tabs { padding: 0; margin: 0 0 4px; }
+.pane-tabs .tab { flex: 1; text-align: center; }
+.tp textarea, .vp textarea {
+  width: 100%; resize: vertical; padding: 9px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; outline: 0;
+  font: 12px/1.45 var(--font); color: var(--text); min-height: 52px;
+}
+.tp textarea:focus, .vp textarea:focus { border-color: var(--line-2); }
+.tp textarea::placeholder, .vp textarea::placeholder { color: var(--dim); }
+.tl-strip { width: 100%; height: 36px; display: block; border-radius: 6px; border: 1px solid var(--line); margin: 6px 0 4px; }
+.btn-row { display: flex; gap: 6px; margin: 8px 0 2px; }
+.btn-row .btn { flex: none; }
+.btn-row .grow { flex: 1; }
+.chip-btn.on { background: var(--text); color: #000; border-color: var(--text); }
+.chips .meta { padding: 3px 4px 0 0; }
+.tp .section, .vp .section { padding-bottom: 10px; }
+.tpl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 0; }
+.app.left-wide .tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tpl-card { display: flex; flex-direction: column; gap: 2px; padding: 0 0 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; text-align: left; color: var(--text); }
+.tpl-card:hover { border-color: var(--dim); }
+.tpl-card.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.tpl-card .sw { height: 54px; display: flex; align-items: flex-end; padding: 6px 8px; margin-bottom: 6px; }
+.tpl-card .ttl { font: 600 8.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.9; }
+.tpl-card b { padding: 0 8px; font-weight: 600; font-size: 12px; }
+.tpl-card small { padding: 0 8px; color: var(--muted); font-size: 10px; }
+.vgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 0; }
+.app.left-wide .vgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.variant { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vthumb { padding: 0; border: 0; background: var(--panel-2); border-radius: 6px; overflow: hidden; outline: 1px solid var(--line); outline-offset: -1px; min-height: 60px; }
+.vthumb canvas { width: 100%; display: block; }
+.vthumb:hover { outline-color: var(--dim); }
+.variant.on .vthumb { outline: 2px solid var(--text); outline-offset: -2px; }
+.vthumb .ph { display: grid; place-items: center; height: 96px; color: var(--dim); }
+.vcap { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); cursor: pointer; }
+.vcap span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.vcap input { accent-color: #fff; flex: none; }
+.vp .btn.wide { margin: 10px 0 4px; }
+
+/* where Reels / TikTok / Shorts cover a 9:16 picture */
+.safe-zones { position: absolute; inset: 0; pointer-events: none; }
+.safe-zones i { position: absolute; background: repeating-linear-gradient(135deg, rgba(255,70,70,0.22) 0 6px, rgba(255,70,70,0.08) 6px 12px); font: 600 9px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.8); display: flex; align-items: center; justify-content: center; font-style: normal; }
+.safe-zones .t { left: 0; right: 0; top: 0; height: 12%; }
+.safe-zones .b { left: 0; right: 0; bottom: 0; height: 22%; }
+.safe-zones .r { right: 0; top: 36%; bottom: 22%; width: 13%; }
 
 /* ---------- small screens: panels become drawers ---------- */
 @media (max-width: 900px) {

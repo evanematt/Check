@@ -107,10 +107,29 @@ Every shader style, the Adjust tab and Dual View then apply on top, and **Record
 - **Backgrounds** (library): **Bundled** (12 excerpts of NASA footage in `assets/clips`, sources and licence in `assets/clips/CREDITS.md`),
   **My clips** (your own videos, kept in the browser's IndexedDB) and **Stock** (search Pexels or Pixabay with your own free API key and add clips to
   My clips; credit and licence are saved with each clip). Tick the clips to use; the montage updates immediately.
+- **Packs**: in *Bundled*, packs select groups of clips that go together (Solar, Deep space, Cool, Warm). In *Stock*, packs are sets of searches
+  ("Violet hour", "Night drive", "Neon club"…): *use this pack* pulls the top vertical results of each search from Pexels / Pixabay with your key into My clips.
+  Nothing is bundled, so nothing is redistributed.
 - Add your own bundled clips by dropping files in `assets/clips` and listing them in `assets/clips/manifest.json` (`file`, `poster`, `duration`, `tags`).
 - Clips are read into memory before use, so seeking works even on servers without Range support (e.g. `python3 -m http.server`).
 - Stock requests go straight from the browser with your key (kept in `localStorage`). If a provider blocks browser requests, put them behind your
   own proxy and set it as *Base URL*. Tested against local mocks of both APIs, not the live ones.
+
+### Text, templates and variants (Music tab)
+
+- **Text pane**: paste lyrics (any language; Latin and Cyrillic fonts are bundled). They are timed on the beat grid of the chosen part of the song, or
+  import **LRC / SRT** (word timestamps in enhanced LRC are used; the chosen part jumps to where the lyrics are), or, optionally, **transcribe the part with
+  OpenAI Whisper** with your key (only that part is sent, mono 16 kHz, with word timings). *Lyrics offset* nudges the timing by hand.
+  Six word styles (karaoke, one word, stack, caption box, outline, typewriter), four fonts, size, position, colours; plus a **hook**: a short text shown at the start.
+  Lyrics and hook are drawn above the finished picture, so shader looks never distort them, and they are part of the recording and the PNG export.
+- **Templates**: 12 finished looks by genre (House, Techno, Hip-hop, Pop, Rock, Indie, R&B, Electronic). One click sets cuts, picture style, lyric style, hook
+  and clips; everything stays editable. They live in `js/music/templates.js`.
+- **Variants**: generate 3-12 versions of the same part of the song that differ in hook, text style, footage, picture look and cut rhythm (your own hooks, one per line, or built-in ones).
+  Click a thumbnail to preview it live, tick the ones you want and **export them all as one .zip** (recorded in real time, so it takes
+  the length of the part × the number of variants). *Back to mine* restores your own version.
+- **Safe zones** (Format section) overlay shows where Reels / TikTok / Shorts cover a 9:16 picture.
+- Fonts: Inter, Oswald, Playfair Display, Caveat (SIL OFL, `fonts/OFL-lyric-fonts.txt`).
+- `tests/lyrics.test.mjs` covers LRC / SRT parsing, automatic timing and word grouping (`node tests/lyrics.test.mjs`).
 
 ## Video
 

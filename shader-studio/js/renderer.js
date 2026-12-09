@@ -69,6 +69,8 @@ uniform float u_brightness, u_contrast, u_exposure, u_saturation, u_hue;
 uniform float u_vignette, u_grain, u_invert, u_time;
 uniform vec2 u_res;
 uniform float u_dual, u_dualPos, u_dualGap, u_flipB;
+uniform sampler2D u_text;
+uniform float u_hasText;
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -107,6 +109,10 @@ void main() {
   c *= 1.0 - (u_vignette / 100.0) * smoothstep(0.25, 0.85, distance(v_uv, vec2(0.5)));
   c += (hash(gl_FragCoord.xy + fract(u_time) * 100.0) - 0.5) * (u_grain / 100.0) * 0.35;
   c = mix(c, 1.0 - c, u_invert);
+  if (u_hasText > 0.5) {
+    vec4 tx = texture(u_text, v_uv);
+    c = mix(c, tx.rgb, tx.a);
+  }
   c = mix(c, vec3(1.0), inGap);
   outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
@@ -220,6 +226,33 @@ export class Renderer {
     this.image = null; // { tex, w, h }
     this.target = null; // { tex, fbo, w, h }
     this.overlay = null; // { canvas, tex, key } for styles that draw text/graphics with Canvas 2D
+    this.text = { tex: null, version: -1, canvas: null }; // global text layer (lyrics), drawn above everything
+  }
+
+  /** A canvas (y-down, straight alpha) composited over the final picture; pass null to remove it. */
+  setTextLayer(canvas, version = 0) {
+    this.text.canvas = canvas;
+    this.text.pending = version;
+  }
+
+  _uploadText() {
+    const gl = this.gl, T = this.text;
+    if (!T.canvas) return false;
+    gl.activeTexture(gl.TEXTURE2);
+    if (!T.tex) T.tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, T.tex);
+    if (T.version !== T.pending || T.w !== T.canvas.width || T.h !== T.canvas.height) {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.canvas);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      T.version = T.pending; T.w = T.canvas.width; T.h = T.canvas.height;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    return true;
   }
 
   /** Upload a canvas/img as the source image. */
@@ -419,6 +452,10 @@ export class Renderer {
     setUniform(gl, P.u_dualPos, a.dualPos);
     setUniform(gl, P.u_dualGap, a.dualGap * pxScale);
     setUniform(gl, P.u_flipB, flipB);
+    const hasText = this._uploadText();
+    gl.activeTexture(gl.TEXTURE0);
+    setUniform(gl, P.u_text, 2);
+    setUniform(gl, P.u_hasText, hasText ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return error;
   }
