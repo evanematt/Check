@@ -106,6 +106,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .slot{aspect-ratio:1/1.05;border-radius:26px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;font:800 19px/1.05 var(--head);box-shadow:0 12px 30px rgba(0,0,0,.08);position:relative;overflow:hidden;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
 .slot .av{width:54px;height:54px;font-size:22px;background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.6)}
+.slot .sn{min-width:0}
+.slot .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot small{display:block;font:500 13px var(--body);opacity:.75;margin-top:4px}
 .slot.empty{border:2px dashed #D3D0C7;color:#B5B2AA;background:transparent;align-items:center;justify-content:center;font:600 14px var(--body);box-shadow:none;animation:none;gap:6px}
 .slot.empty b{font:800 30px var(--head);color:#CFCBC1}
@@ -515,7 +517,7 @@ function lobbyHTML() {
     const p = S.players[i];
     if (!p) return `<div class="slot empty"><b>+</b>чекаємо гравця</div>`;
     const c = pcol(p);
-    return `<div class="slot" style="background:${c.bg};color:${c.fg}">${avatar(p)}<div>${esc(p.name)}<small>${p.id === r.host ? 'крутить колесо' : (p.id === S.me.id ? 'це ти' : 'у грі')}${p.id === S.me.id && p.id === r.host ? ' · це ти' : ''}</small></div></div>`;
+    return `<div class="slot" style="background:${c.bg};color:${c.fg}">${avatar(p)}<div class="sn"><span class="nm" style="font-size:${p.name.length > 9 ? Math.max(13, 19 - (p.name.length - 9)) : 19}px">${esc(p.name)}</span><small>${[p.id === r.host ? 'хост 🎡' : '', p.id === S.me.id ? 'це ти' : '', p.id !== r.host && p.id !== S.me.id ? 'у грі' : ''].filter(Boolean).join(' · ')}</small></div></div>`;
   }).join('');
   const settings = host ? `
     <div class="card">
