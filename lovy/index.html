@@ -234,6 +234,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lbx{position:fixed;inset:0;z-index:50;background:rgba(8,8,9,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;animation:fade .2s}
 .lbx img{max-width:100%;max-height:76dvh;border-radius:24px;border:4px solid #fff}
 .lbx .who{display:inline-flex;align-items:center;gap:8px;color:#fff;font:700 15px var(--head)}
+.lbx .lbtn{display:flex;gap:10px}
+.lbx .lbtn .btn{width:auto;height:46px;font-size:14px}
+.gsec{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.gs-h{display:flex;align-items:center;gap:10px}
+.gs-h b{font:800 18px var(--head);letter-spacing:-.02em;flex:1}
+.gs-h span{color:var(--muted);font-weight:600;font-size:13px}
+.gs-av{display:flex}
+.gs-av .av{width:30px;height:30px;font-size:12px;border-width:2px;margin-right:-6px}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gt{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#E4E2DC;cursor:pointer}
+.gt img{width:100%;height:100%;object-fit:cover;display:block}
+.gt i{position:absolute;left:6px;top:6px;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
 .lbx .who i{width:20px;height:20px;border-radius:50%}
 .vsheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;animation:fade .25s}
 .vprev{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:28px;overflow:hidden;margin:0 auto;background:#141414;box-shadow:0 20px 50px rgba(0,0,0,.25);display:block}
@@ -440,6 +452,7 @@ async function shareRoom() {
 
 // ---------- рендер
 function screenKey() {
+  if (S.gallery) return 'gallery';
   if (!S.code || !S.room) return 'start';
   const r = S.room;
   if (r.status === 'lobby') return 'lobby';
@@ -460,11 +473,13 @@ function render() {
     else if (key === 'wheel') mountWheel();
     else if (key.startsWith('hunt')) mountHunt();
     else if (key === 'results') { night(false); paint(resultsHTML()); }
+    else if (key === 'gallery') { night(false); paint(galleryHTML()); }
   } else {
     if (key === 'lobby') paint(lobbyHTML());
     else if (key === 'wheel') updateWheel();
     else if (key.startsWith('hunt')) updateHunt();
     else if (key === 'results') paint(resultsHTML());
+    else if (key === 'gallery') paint(galleryHTML());
   }
 }
 // перемальовує екран, не губляючи те, що людина друкує
@@ -493,7 +508,7 @@ function mountStart() {
   ];
   $app.innerHTML = `
   <div class="screen">
-    <div class="top"><span class="chip">🎡 до 4 гравців</span><span class="chip">📸 вулиця</span></div>
+    <div class="top"><span class="chip">🎡 до 4 гравців</span><button class="chip" style="border:0;color:var(--ink)" data-act="gallery">🖼 Галерея</button></div>
     <div class="hero">
       ${cards.map(([t, img, l, top, rot, d]) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');animation-delay:-${d}s"><span>${t}</span></div>`).join('')}
       <div class="mini">${wheelSVG(DEFAULT_TASKS, true)}</div>
@@ -916,6 +931,7 @@ function resultsHTML() {
     <button class="btn btn-green" data-act="video">🎬 Зробити кліп</button>
     ${rows}
     ${isHost() ? '<button class="btn btn-light" data-act="again">Ще гру тією ж компанією</button>' : ''}
+    <button class="btn btn-light" data-act="gallery">🖼 Галерея всіх ігор</button>
     <button class="btn btn-ghost" data-act="leave">Вийти з кімнати</button>
   </div>`;
 }
@@ -923,13 +939,65 @@ function resultsHTML() {
 // ---------- лайтбокс
 function openLb(id) {
   const p = S.photos.find(x => String(x.id) === String(id));
-  if (!p) return;
-  const pl = player(p.player_id);
+  if (p) showLb(p, player(p.player_id));
+}
+function showLb(p, pl) {
   const d = document.createElement('div');
   d.className = 'lbx';
-  d.innerHTML = `<img src="${esc(photoUrl(p))}" alt=""><span class="who"><i style="background:${pcol(pl).bg}"></i>${esc(pl ? pl.name : '?')} · ${esc(p.task || '')}</span>`;
-  d.onclick = () => d.remove();
+  d.innerHTML = `<img src="${esc(photoUrl(p))}" alt=""><span class="who"><i style="background:${pcol(pl).bg}"></i>${esc(pl ? pl.name : '?')} · ${esc(p.task || '')}</span>
+    <div class="lbtn"><button class="btn btn-green" data-save>Зберегти</button><button class="btn btn-light">Закрити</button></div>`;
+  d.onclick = async e => {
+    if (!e.target.closest('[data-save]')) { if (e.target === d || e.target.closest('.btn')) d.remove(); return; }
+    try {
+      const blob = await (await fetch(photoUrl(p))).blob();
+      const file = new File([blob], `lovy-${p.room}-${p.id}.jpg`, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
+    } catch {}
+  };
   document.body.appendChild(d);
+}
+
+// ---------- галерея: усі ігри, де ти грала, навіть після виходу
+async function openGallery() {
+  S.gallery = { mode: 'mine', data: null };
+  window.scrollTo(0, 0);
+  render();
+  try {
+    const { data: mine, error } = await sb.from('hunt_players').select('room').eq('id', S.me.id);
+    if (error) throw error;
+    const rooms = [...new Set(mine.map(x => x.room))];
+    let photos = [], players = [];
+    if (rooms.length) {
+      const [f, p] = await Promise.all([
+        sb.from('hunt_photos').select('*').in('room', rooms).order('created_at', { ascending: false }),
+        sb.from('hunt_players').select('*').in('room', rooms),
+      ]);
+      if (f.error) throw f.error;
+      photos = f.data || []; players = p.data || [];
+    }
+    if (S.gallery) { S.gallery.data = { photos, players }; render(); }
+  } catch (e) { fail(e); if (S.gallery) { S.gallery.data = { photos: [], players: [] }; render(); } }
+}
+function galleryHTML() {
+  const g = S.gallery, data = g.data;
+  const head = `<div class="top"><button class="icon-btn" data-act="gback" aria-label="Назад">${X_SVG}</button><span class="neon">Галерея</span><span class="icon-btn ghost"></span></div>
+    <h1 class="h-l">Увесь <span class="serif blue">улов</span></h1>`;
+  if (!data) return `<div class="screen">${head}<p class="wait">Збираємо фото…</p></div>`;
+  const mineN = data.photos.filter(p => p.player_id === S.me.id).length;
+  const list = g.mode === 'mine' ? data.photos.filter(p => p.player_id === S.me.id) : data.photos;
+  const seg = `<div class="seg" style="margin:0"><button data-act="gmode" data-v="mine" class="${g.mode === 'mine' ? 'on' : ''}">Мої · ${mineN}</button><button data-act="gmode" data-v="all" class="${g.mode === 'all' ? 'on' : ''}">Усі · ${data.photos.length}</button></div>`;
+  if (!list.length) return `<div class="screen">${head}${seg}<div class="card"><p class="lead" style="font-size:15px">${data.photos.length ? 'Твоїх фото тут ще нема — перемкнись на «Усі».' : 'Ще нема жодного фото. Зіграй першу гру — і все наловлене зʼявиться тут.'}</p></div></div>`;
+  const groups = new Map();
+  list.forEach(p => { const k = p.room + '-' + p.game; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+  const secs = [...groups.values()].map(ps => {
+    const f = ps[0], pls = data.players.filter(x => x.room === f.room).sort((a, b) => a.color - b.color);
+    const date = new Date(ps[ps.length - 1].created_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+    const tiles = ps.map(p => { const pl = pls.find(x => x.id === p.player_id); return `<div class="gt" data-act="glb" data-id="${p.id}"><img src="${esc(photoUrl(p))}" loading="lazy" alt="">${g.mode === 'all' ? `<i style="background:${pcol(pl).bg}"></i>` : ''}</div>`; }).join('');
+    return `<div class="gsec"><div class="gs-h"><b>Гра ${esc(f.room)}${f.game > 1 ? ' · ' + f.game : ''}</b><span>${date} · ${photosWord(ps.length)}</span></div>
+      <div class="gs-av">${pls.map(x => avatar(x)).join('')}</div><div class="ggrid">${tiles}</div></div>`;
+  }).join('');
+  return `<div class="screen">${head}${seg}${secs}</div>`;
 }
 
 // ---------- кліп
@@ -1198,7 +1266,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   // нова версія підхопилась — перезавантажуємо, але не посеред зйомки чи запису кліпу
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded || CAM.el || S.video) return; reloaded = true; location.reload(); });
+  const hadSW = !!navigator.serviceWorker.controller; // перший вхід — не перезавантажуємо
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSW || reloaded || CAM.el || S.video) return; reloaded = true; location.reload(); });
 }
 async function install() {
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; return; }
@@ -1235,6 +1304,10 @@ const actions = {
   spin,
   shoot: openCamera,
   lb: a => openLb(a.dataset.id),
+  gallery: openGallery,
+  gback: () => { S.gallery = null; render(); },
+  gmode: a => { S.gallery.mode = a.dataset.v; render(); },
+  glb: a => { const g = S.gallery.data, p = g.photos.find(x => String(x.id) === String(a.dataset.id)); if (p) showLb(p, g.players.find(x => x.room === p.room && x.id === p.player_id)); },
   video: makeVideo,
   again: () => { if (confirm('Почати нову гру? Фото цієї гри лишаться в кліпі.')) patchRoom({ status: 'lobby', game: S.room.game + 1, round: 0, played: [], task: null, task_index: null }); },
 };
