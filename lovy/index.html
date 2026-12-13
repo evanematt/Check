@@ -87,10 +87,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .screen.start{height:100dvh;min-height:0;gap:12px;overflow:hidden}
 .start .hero{flex:1 1 0;min-height:120px;height:auto;margin:0 -6px;position:relative}
 .start .hero-in{position:absolute;left:50%;top:50%;width:390px;height:350px;translate:-50% -50%;scale:var(--k,1)}
-.title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.title-row{display:flex;flex-direction:column;gap:2px}
 .start .h-xl{font-size:clamp(50px,8.5dvh,78px)}
-.title-row .lead{font-size:14px;line-height:1.25;text-align:right;padding-bottom:6px;color:#6E6D68}
-.title-row .lead .serif{font-size:18px;white-space:nowrap}
+.title-row .lead{font-size:14px;line-height:1.2;color:#6E6D68;max-width:none}
+.title-row .lead .serif{font-size:18px}
 .start .input,.start .btn{height:clamp(48px,7dvh,58px)}
 .mini-row{display:flex;gap:10px}
 .mini-row .btn{font-size:14px}
@@ -198,7 +198,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* camera */
 .camx{position:fixed;inset:0;z-index:35;background:#000;color:#fff;overflow:hidden;animation:fade .2s;touch-action:none}
 .camx video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.camx video{filter:contrast(1.1) saturate(1.18) sepia(.16) brightness(1.03);transform:scale(var(--z,1)) scaleX(var(--m,1));transition:transform .08s}
+.camx video{transform:scale(var(--z,1)) scaleX(var(--m,1));transition:transform .08s}
 .camx .film{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(0,0,0,.42) 100%),linear-gradient(120deg,rgba(255,140,40,.16),transparent 30%)}
 .camx .grain{position:absolute;inset:-50%;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .5s steps(4) infinite}
 @keyframes grain{25%{translate:-6% 4%}50%{translate:5% -7%}75%{translate:-3% -4%}}
@@ -535,7 +535,7 @@ function mountStart() {
       ${cards.map(([t, img, l, top, rot, d]) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');animation-delay:-${d}s"><span>${t}</span></div>`).join('')}
       <div class="mini">${wheelSVG(DEFAULT_TASKS, true)}</div>
     </div></div>
-    <div class="title-row"><h1 class="h-xl">Лови!</h1><p class="lead"><span class="serif">фото-полювання</span><br>до 4 гравців</p></div>
+    <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl">Лови!</h1></div>
     <input class="input" id="name" placeholder="Твоє імʼя" maxlength="16" value="${esc(S.me.name)}" autocomplete="given-name">
     <button class="btn btn-dark" data-act="create">Створити гру</button>
     <div class="join-row">
@@ -808,8 +808,7 @@ function compress(file, max = 1440, q = .82) {
       const c = document.createElement('canvas');
       c.width = Math.round(sw * k); c.height = Math.round(sh * k);
       c.getContext('2d').drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height);
-      filmify(c);
-      URL.revokeObjectURL(url);
+          URL.revokeObjectURL(url);
       c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q);
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Не вдалось прочитати фото')); };
@@ -867,7 +866,7 @@ async function openCamera() {
   const r = S.room;
   const el = document.createElement('div');
   el.className = 'camx';
-  el.innerHTML = `<video playsinline muted autoplay></video><div class="grain"></div><div class="film"></div>
+  el.innerHTML = `<video playsinline muted autoplay></video>
     <div class="frame"><div class="aim"></div><div class="hint">тримай обʼєкт у колі</div></div>
     <div class="ctask"><span class="serif">Лови:</span><b>${esc(r.task)}</b></div>
     <div class="ctop"><button class="cbtn" data-cam="close" aria-label="Закрити">${X_SVG}</button><span class="ctimer">раунд ${r.round}</span><button class="cbtn" data-cam="flip" aria-label="Інша камера">${FLIP_SVG}</button></div>
@@ -934,7 +933,6 @@ function snapPhoto() {
   if (CAM.facing === 'user') { x.translate(W, 0); x.scale(-1, 1); }
   x.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
   if (CAM.facing === 'user') x.setTransform(1, 0, 0, 1, 0, 0);
-  filmify(c);
   const f = CAM.el.querySelector('.flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   navigator.vibrate && navigator.vibrate(25);
   c.toBlob(b => { if (!b) return; if (CAM.last) URL.revokeObjectURL(CAM.last); CAM.last = URL.createObjectURL(b); handleFile(b, true); updateCamThumb(); }, 'image/jpeg', .85);
