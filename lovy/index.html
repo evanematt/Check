@@ -84,6 +84,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* start */
 .hero{position:relative;height:350px;margin:4px -6px 0}
+.screen.start{height:100dvh;min-height:0;gap:12px;overflow:hidden}
+.start .hero{flex:1 1 0;min-height:120px;height:auto;margin:0 -6px;position:relative}
+.start .hero-in{position:absolute;left:50%;top:50%;width:390px;height:350px;translate:-50% -50%;scale:var(--k,1)}
+.title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.start .h-xl{font-size:clamp(50px,8.5dvh,78px)}
+.title-row .lead{font-size:14px;line-height:1.25;text-align:right;padding-bottom:6px;color:#6E6D68}
+.title-row .lead .serif{font-size:18px;white-space:nowrap}
+.start .input,.start .btn{height:clamp(48px,7dvh,58px)}
+.mini-row{display:flex;gap:10px}
+.mini-row .btn{font-size:14px}
+
 .hcard{position:absolute;width:126px;height:162px;border-radius:24px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.16);font:800 14px/1.05 var(--head);border:4px solid #fff;animation:float 6s ease-in-out infinite;text-transform:uppercase}
 .hcard.photo{padding:0;overflow:hidden;background:#ddd center/cover no-repeat;justify-content:flex-end}
 .hcard.photo span{margin:0 8px 8px;align-self:flex-start;background:#fff;color:#141414;border-radius:999px;padding:5px 9px;font:800 10px/1 var(--head)}
@@ -519,24 +530,31 @@ function mountStart() {
     ['Мем на стіні', 'poster', 50, 164, -7, .6],
   ];
   $app.innerHTML = `
-  <div class="screen">
-    <div class="top"><span class="chip">🎡 до 4 гравців</span><button class="chip" style="border:0;color:var(--ink)" data-act="gallery">🖼 Галерея</button></div>
-    <div class="hero">
+  <div class="screen start">
+    <div class="hero"><div class="hero-in">
       ${cards.map(([t, img, l, top, rot, d]) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');animation-delay:-${d}s"><span>${t}</span></div>`).join('')}
       <div class="mini">${wheelSVG(DEFAULT_TASKS, true)}</div>
-    </div>
-    <h1 class="h-xl">Лови!</h1>
-    <p class="lead"><span class="serif">фото-полювання</span> для чотирьох. Колесо дає завдання, ви розбігаєтесь по вулиці й фоткаєте. Хто більше — той переміг, а в кінці буде кліп.</p>
+    </div></div>
+    <div class="title-row"><h1 class="h-xl">Лови!</h1><p class="lead"><span class="serif">фото-полювання</span><br>до 4 гравців</p></div>
     <input class="input" id="name" placeholder="Твоє імʼя" maxlength="16" value="${esc(S.me.name)}" autocomplete="given-name">
     <button class="btn btn-dark" data-act="create">Створити гру</button>
     <div class="join-row">
       <input class="input code-input" id="code" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(urlCode)}">
       <button class="btn btn-light" data-act="join">Увійти</button>
     </div>
-    <button class="btn btn-light" data-act="gallery">🖼 Галерея — усі фото з ігор</button>
-    ${installed() ? '' : `<div class="install"><div style="flex:1"><b>Додай на головний екран</b><small>відкриватиметься як звичайна апка</small></div><button class="btn btn-green" data-act="install">Додати</button></div>`}
+    <div class="mini-row">
+      <button class="btn btn-light" data-act="gallery">🖼 Галерея</button>
+      ${installed() ? '' : '<button class="btn btn-green" data-act="install">📲 На екран</button>'}
+    </div>
   </div>`;
+  fitHero();
 }
+// блок із фото стискається під висоту екрана, щоб нічого не треба було гортати
+function fitHero() {
+  const h = $('.start .hero'); if (!h) return;
+  h.style.setProperty('--k', Math.min(1, h.clientHeight / 350, h.clientWidth / 390).toFixed(3));
+}
+window.addEventListener('resize', fitHero);
 
 // ---------- лобі
 function lobbyHTML() {
