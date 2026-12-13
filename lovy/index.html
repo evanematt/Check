@@ -151,6 +151,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes pulse{50%{opacity:.55}}
 .task-name{font:900 clamp(32px,10vw,44px)/1 var(--head);letter-spacing:-.03em;text-transform:uppercase;position:relative;margin:18px 0 16px;word-break:break-word}
 .task-name.long{font-size:clamp(24px,7.4vw,32px);line-height:1.04}
+.ttype{display:inline-block;font:800 11px var(--head);letter-spacing:.08em;text-transform:uppercase;border:2px solid currentColor;border-radius:999px;padding:5px 10px;opacity:.8}
+.reveal .ttype{margin-bottom:10px}
 .hostbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hostbar .btn{font-size:14px;padding:0 12px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
@@ -178,7 +180,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* camera */
 .camx{position:fixed;inset:0;z-index:35;background:#000;color:#fff;overflow:hidden;animation:fade .2s;touch-action:none}
 .camx video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.camx video.mirror{transform:scaleX(-1)}
+.camx video{filter:contrast(1.1) saturate(1.18) sepia(.16) brightness(1.03);transform:scale(var(--z,1)) scaleX(var(--m,1));transition:transform .08s}
+.camx .film{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(0,0,0,.42) 100%),linear-gradient(120deg,rgba(255,140,40,.16),transparent 30%)}
+.camx .grain{position:absolute;inset:-50%;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .5s steps(4) infinite}
+@keyframes grain{25%{translate:-6% 4%}50%{translate:5% -7%}75%{translate:-3% -4%}}
+.camx .zoom{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 128px);translate:-50% 0;display:flex;gap:6px;background:rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;padding:4px}
+.camx .zoom button{min-width:44px;height:36px;border-radius:999px;border:0;background:transparent;color:#fff;font:800 13px var(--head);padding:0 8px}
+.camx .zoom button.on{background:#fff;color:#141414}
 .camx .frame{position:absolute;left:50%;top:46%;width:min(80vw,420px,calc(58dvh * .75));aspect-ratio:3/4;translate:-50% -50%;border-radius:30px;box-shadow:0 0 0 200vmax rgba(0,0,0,.6);pointer-events:none}
 .camx .frame::before{content:"";position:absolute;inset:0;border-radius:30px;border:3px solid rgba(255,255,255,.9)}
 .camx .frame .aim{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px dashed rgba(255,255,255,.55)}
@@ -247,10 +255,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 'use strict';
 
 // ---------- константи
-const FUNNY_TASKS = ['Бомж','Дід із пакетами','Бабця на лавці','Мужик із пивом','Хтось у трениках','Дядько з борсеткою','Тіпок у шльопанцях','Пара цілується','Собака в одязі','Кіт, що осуджує','Жирний голуб','Лисий дядько','Таксі-відро','Шаурма','Самокат у кущах','Мем на стіні','Бабця з візком','Чувак з гітарою','Хтось знімає тікток','Пес більший за хазяїна','Хтось у костюмі','Дитина з морозивом','Голуби бʼються','Дід на велику','Хтось спить у транспорті','Мужик у кепці'];
-const CLASSIC_TASKS = ['Червоне авто','Число 7','Щось жовте','Калюжа','Смішна вивіска','Графіті','Квіти','Хтось у капелюсі'];
+const TASK_TYPES = {
+  'Цифри': ['Число 7','Число 13','Число 69','Число 100','Цифра 0','Три однакові цифри','Номер 404','Число 21','Дата на стіні'],
+  'Колір': ['Щось червоне','Щось жовте','Щось фіолетове','Щось рожеве','Щось зелене','Щось помаранчеве','Щось бірюзове','Щось золоте'],
+  'Люди': ['Бомж','Дід із пакетами','Бабця на лавці','Мужик із пивом','Хтось у трениках','Тіпок у шльопанцях','Пара цілується','Лисий дядько','Чувак з гітарою','Хтось у костюмі','Хтось знімає тікток'],
+  'Форма': ['Щось кругле','Трикутник','Квадрат','Серце','Зірка','Стрілка','Хрест','Спіраль'],
+  'Тварини': ['Кіт','Собака в одязі','Жирний голуб','Кіт, що осуджує','Пес більший за хазяїна','Голуби бʼються','Ворона','Тварина на малюнку'],
+  'Авто': ['Таксі-відро','Червоне авто','Жигуль','Тачка з наклейками','Авто з вмʼятиною','Поліцейська машина','Мотоцикл','Самокат у кущах'],
+  'Частини тіла': ['Тату','Борода','Вуса','Пірсинг','Лисина','Шкарпетки з сандалями','Рука на малюнку','Око на стіні'],
+};
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const randomTasks = () => shuffle([...shuffle(FUNNY_TASKS).slice(0, 9), ...shuffle(CLASSIC_TASKS).slice(0, 3)]);
+// по 2 з кожного типу, перемішані так, щоб однакові типи не стояли поруч
+const randomTasks = () => { const picks = Object.values(TASK_TYPES).map(l => shuffle(l).slice(0, 2)); const order = shuffle(picks.map((_, i) => i)); return [...order.map(i => picks[i][0]), ...order.map(i => picks[i][1])]; };
+const typeOf = t => Object.keys(TASK_TYPES).find(k => TASK_TYPES[k].includes(t)) || '';
 const DEFAULT_TASKS = ['Бомж','Мужик із пивом','Кіт, що осуджує','Таксі-відро','Бабця на лавці','Тіпок у шльопанцях','Червоне авто','Пара цілується','Шаурма','Собака в одязі','Лисий дядько','Мем на стіні'];
 // кольори гравців: помаранч, фіолет, зелений, рожевий
 const PC = [{bg:'#FF5B2E',fg:'#141414'},{bg:'#6A4C9C',fg:'#FFFFFF'},{bg:'#2B7A3D',fg:'#FFFFFF'},{bg:'#F6A5C8',fg:'#141414'}];
@@ -611,7 +628,7 @@ function showReveal() {
   const r = S.room, [bg, fg] = taskColor(r.task);
   const d = document.createElement('div');
   d.className = 'reveal';
-  d.innerHTML = `<div class="rc" style="background:${bg};color:${fg}"><span class="serif">Лови:</span><b>${esc(r.task)}</b></div>`;
+  d.innerHTML = `<div class="rc" style="background:${bg};color:${fg}">${typeOf(r.task) ? `<span class="ttype">${typeOf(r.task)}</span>` : ''}<span class="serif">Лови:</span><b>${esc(r.task)}</b></div>`;
   document.body.appendChild(d);
   navigator.vibrate && navigator.vibrate([40, 40, 80]);
 }
@@ -642,7 +659,7 @@ function mountHunt() {
     <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><div class="neon" id="scorePill"></div><span class="chip" id="roundChip">раунд ${r.round}</span></div>
     <div class="dcard task-card" style="--c:${bg}">
       <div class="blob"></div>
-      <div class="task-top"><span class="serif">Лови:</span></div>
+      <div class="task-top"><span class="serif">Лови:</span>${typeOf(r.task) ? `<span class="ttype">${typeOf(r.task)}</span>` : ''}</div>
       <div class="task-name${r.task.length > 13 ? ' long' : ''}">${esc(r.task)}</div>
     </div>
     <div id="hostBar"></div>
@@ -693,6 +710,42 @@ async function setStatus(next) {
   if (error) return fail(error);
   if (data) { S.room = data; render(); } else loadAll().catch(() => {});
 }
+// ---------- плівка: теплі світла, підняті тіні, зерно, віньєтка, засвіт і дата як на мильниці
+const FILM_LUT = (() => {
+  const r = new Uint8ClampedArray(256), g = new Uint8ClampedArray(256), b = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) {
+    let t = i / 255;
+    t = t + .1 * Math.sin((t - .5) * 2 * Math.PI) * -.5 + (t - .5) * .1; // мʼяка S-крива
+    t = .055 + Math.max(0, Math.min(1, t)) * .91;                       // вицвілі чорні
+    r[i] = 255 * Math.min(1, t * 1.05 + .01);
+    g[i] = 255 * Math.min(1, t * 1.0 + .005);
+    b[i] = 255 * Math.min(1, t * .88 + .045);
+  }
+  return { r, g, b };
+})();
+function filmify(c) {
+  const x = c.getContext('2d'), W = c.width, H = c.height;
+  const im = x.getImageData(0, 0, W, H), d = im.data, L = FILM_LUT;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = L.r[d[i]], g = L.g[d[i + 1]], b = L.b[d[i + 2]];
+    const l = .3 * r + .59 * g + .11 * b, n = (Math.random() - .5) * 26;
+    d[i] = l + (r - l) * 1.14 + n; d[i + 1] = l + (g - l) * 1.14 + n; d[i + 2] = l + (b - l) * 1.14 + n;
+  }
+  x.putImageData(im, 0, 0);
+  const vg = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .55);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,10,0,.45)');
+  x.fillStyle = vg; x.fillRect(0, 0, W, H);
+  x.save(); x.globalCompositeOperation = 'screen';
+  const lk = x.createRadialGradient(0, H * .15, 0, 0, H * .15, W * .7);
+  lk.addColorStop(0, 'rgba(255,120,40,.32)'); lk.addColorStop(1, 'rgba(255,120,40,0)');
+  x.fillStyle = lk; x.fillRect(0, 0, W, H); x.restore();
+  const dt = new Date(), p2 = n => String(n).padStart(2, '0');
+  const stamp = `'${p2(dt.getFullYear() % 100)} ${p2(dt.getMonth() + 1)} ${p2(dt.getDate())}`;
+  const fs = Math.round(W * .045);
+  x.save(); x.font = `700 ${fs}px "Courier New",monospace`; x.textAlign = 'right'; x.textBaseline = 'bottom';
+  x.shadowColor = 'rgba(255,110,20,.9)'; x.shadowBlur = fs * .5; x.fillStyle = '#FF9A3C';
+  x.fillText(stamp, W - fs * 1.1, H - fs * 1.1); x.restore();
+}
 function compress(file, max = 1440, q = .82) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -703,6 +756,7 @@ function compress(file, max = 1440, q = .82) {
       const c = document.createElement('canvas');
       c.width = Math.round(sw * k); c.height = Math.round(sh * k);
       c.getContext('2d').drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+      filmify(c);
       URL.revokeObjectURL(url);
       c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q);
     };
@@ -737,22 +791,47 @@ async function handleFile(file, ready) {
 }
 // ---------- своя камера з рамкою по центру
 const FLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
-const CAM = { el: null, stream: null, facing: 'environment', last: null, n: 0 };
+const CAM = { el: null, stream: null, facing: 'environment', last: null, zoom: 1 };
+// справжній зум камери, якщо телефон дозволяє, решта — цифровий (обрізка)
+function setZoom(z) {
+  z = Math.max(1, Math.min(5, z || 1));
+  CAM.zoom = z;
+  if (!CAM.el) return;
+  let hw = 1;
+  const tr = CAM.stream && CAM.stream.getVideoTracks()[0];
+  const cap = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+  if (cap.zoom && cap.zoom.max > 1) {
+    hw = Math.max(cap.zoom.min || 1, Math.min(cap.zoom.max, z));
+    if (Math.abs((CAM.hw || 1) - hw) > .05) { CAM.hw = hw; tr.applyConstraints({ advanced: [{ zoom: hw }] }).catch(() => { CAM.hw = 1; }); }
+    hw = CAM.hw || 1;
+  }
+  const v = CAM.el.querySelector('video');
+  v.style.setProperty('--z', (z / hw).toFixed(3));
+  CAM.el.querySelectorAll('.zoom button').forEach(b => { const bz = +b.dataset.z; b.classList.toggle('on', Math.abs(bz - z) < .25); b.textContent = Math.abs(bz - z) < .25 && Math.abs(bz - z) > .04 ? z.toFixed(1) + '×' : bz + '×'; });
+}
 async function openCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('#cam').click();
   if (CAM.el) return;
   const r = S.room;
   const el = document.createElement('div');
   el.className = 'camx';
-  el.innerHTML = `<video playsinline muted autoplay></video>
+  el.innerHTML = `<video playsinline muted autoplay></video><div class="grain"></div><div class="film"></div>
     <div class="frame"><div class="aim"></div><div class="hint">тримай обʼєкт у колі</div></div>
     <div class="ctask"><span class="serif">Лови:</span><b>${esc(r.task)}</b></div>
     <div class="ctop"><button class="cbtn" data-cam="close" aria-label="Закрити">${X_SVG}</button><span class="ctimer">раунд ${r.round}</span><button class="cbtn" data-cam="flip" aria-label="Інша камера">${FLIP_SVG}</button></div>
+    <div class="zoom">${[1, 2, 3, 5].map(z => `<button data-cam="zoom" data-z="${z}">${z}×</button>`).join('')}</div>
     <div class="cbot"><button class="thumb" data-cam="close" aria-label="Мій улов"><span>0</span></button><button class="big" data-cam="snap" aria-label="Сфоткати"></button><span style="width:56px"></span></div>
     <div class="flash"></div>`;
   document.body.appendChild(el);
   CAM.el = el;
-  el.addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; ({ close: closeCamera, flip: flipCamera, snap: snapPhoto })[b.dataset.cam](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; ({ close: closeCamera, flip: flipCamera, snap: snapPhoto, zoom: () => setZoom(+b.dataset.z) })[b.dataset.cam](); });
+  // зум двома пальцями
+  let pinch = null;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  el.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: dist(e.touches), z: CAM.zoom }; }, { passive: true });
+  el.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) setZoom(pinch.z * dist(e.touches) / pinch.d); }, { passive: true });
+  el.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+  setZoom(1);
   updateCamThumb();
   await startStream();
 }
@@ -763,7 +842,8 @@ async function startStream() {
     if (!CAM.el) { CAM.stream.getTracks().forEach(t => t.stop()); return; }
     const v = CAM.el.querySelector('video');
     v.srcObject = CAM.stream;
-    v.classList.toggle('mirror', CAM.facing === 'user');
+    v.style.setProperty('--m', CAM.facing === 'user' ? -1 : 1);
+    CAM.hw = 1; setZoom(CAM.zoom);
     await v.play().catch(() => {});
   } catch (e) {
     console.error(e);
@@ -796,11 +876,13 @@ function snapPhoto() {
   let fx = fr.left - vr.left;
   if (CAM.facing === 'user') fx = vr.width - fx - fr.width;
   const sx = (fx - ox) / k, sy = (fr.top - vr.top - oy) / k, sw = fr.width / k, sh = fr.height / k;
-  const W = Math.min(1080, Math.round(sw)), H = Math.round(W * 4 / 3);
+  const W = Math.round(Math.min(1080, Math.max(720, sw))), H = Math.round(W * 4 / 3);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   if (CAM.facing === 'user') { x.translate(W, 0); x.scale(-1, 1); }
   x.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
+  if (CAM.facing === 'user') x.setTransform(1, 0, 0, 1, 0, 0);
+  filmify(c);
   const f = CAM.el.querySelector('.flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   navigator.vibrate && navigator.vibrate(25);
   c.toBlob(b => { if (!b) return; if (CAM.last) URL.revokeObjectURL(CAM.last); CAM.last = URL.createObjectURL(b); handleFile(b, true); updateCamThumb(); }, 'image/jpeg', .85);
