@@ -134,6 +134,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .timer.hot{color:#FF5B2E;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.55}}
 .task-name{font:900 clamp(32px,10vw,44px)/1 var(--head);letter-spacing:-.03em;text-transform:uppercase;position:relative;margin:18px 0 16px;word-break:break-word}
+.task-name.long{font-size:clamp(24px,7.4vw,32px);line-height:1.04}
 .tbar{height:6px;border-radius:9px;background:#333336;overflow:hidden;position:relative}
 .tbar i{display:block;height:100%;background:var(--c);border-radius:9px;transition:width .3s linear}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
@@ -160,6 +161,33 @@ button{font:inherit;color:inherit;cursor:pointer}
 .timeup{position:fixed;inset:0;z-index:25;background:var(--green);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;animation:fade .3s}
 .timeup b{font:900 96px/1 var(--head);letter-spacing:-.04em;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 .timeup .serif{font-size:26px}
+
+/* camera */
+.camx{position:fixed;inset:0;z-index:35;background:#000;color:#fff;overflow:hidden;animation:fade .2s;touch-action:none}
+.camx video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.camx video.mirror{transform:scaleX(-1)}
+.camx .frame{position:absolute;left:50%;top:46%;width:min(80vw,420px,calc(58dvh * .75));aspect-ratio:3/4;translate:-50% -50%;border-radius:30px;box-shadow:0 0 0 200vmax rgba(0,0,0,.6);pointer-events:none}
+.camx .frame::before{content:"";position:absolute;inset:0;border-radius:30px;border:3px solid rgba(255,255,255,.9)}
+.camx .frame .aim{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px dashed rgba(255,255,255,.55)}
+.camx .frame .aim::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;translate:-50% -50%;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+.camx .frame .hint{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font:600 13px var(--body);color:rgba(255,255,255,.8)}
+.camx .ctop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 14px) 20px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.camx .ctask{position:absolute;left:50%;top:calc(46% - min(80vw,420px,43.5dvh) * .6667 - 14px);translate:-50% -100%;text-align:center;width:90%}
+.camx .ctask .serif{font-size:22px;color:rgba(255,255,255,.75)}
+.camx .ctask b{display:block;font:900 26px/1.05 var(--head);text-transform:uppercase;letter-spacing:-.02em}
+.camx .cbtn{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:0;color:#fff;display:grid;place-items:center;font-size:20px}
+.camx .cbtn svg{width:22px;height:22px}
+.camx .ctimer{font:800 20px var(--head);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;height:48px;padding:0 18px;display:grid;place-items:center}
+.camx .ctimer.hot{background:#FF5B2E}
+.camx .cbot{position:absolute;left:0;right:0;bottom:0;padding:0 28px calc(env(safe-area-inset-bottom) + 26px);display:flex;align-items:center;justify-content:space-between}
+.camx .thumb{width:56px;height:56px;border-radius:16px;border:3px solid #fff;background:#333 center/cover no-repeat;position:relative}
+.camx .thumb span{position:absolute;right:-8px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--green);font:800 12px var(--head);display:grid;place-items:center;padding:0 6px}
+.camx .big{width:84px;height:84px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(255,255,255,.35);transition:transform .1s}
+.camx .big:active{transform:scale(.9)}
+.camx .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.camx .flash.go{animation:flash .35s}
+@keyframes flash{from{opacity:.85}}
+.camx .err{position:absolute;inset:0;display:grid;place-items:center;padding:40px;text-align:center;font-weight:500}
 
 /* results */
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-top:6px}
@@ -207,7 +235,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 'use strict';
 
 // ---------- константи
-const DEFAULT_TASKS = ['Червоне авто','Собака','Кіт','Графіті','Голуб','Велосипед','Хтось у капелюсі','Число 7','Щось жовте','Смішна вивіска','Квіти','Калюжа'];
+const FUNNY_TASKS = ['Бомж','Дід із пакетами','Бабця на лавці','Мужик із пивом','Хтось у трениках','Дядько з борсеткою','Тіпок у шльопанцях','Пара цілується','Собака в одязі','Кіт, що осуджує','Жирний голуб','Лисий дядько','Таксі-відро','Шаурма','Самокат у кущах','Мем на стіні','Бабця з візком','Чувак з гітарою','Хтось знімає тікток','Пес більший за хазяїна','Хтось у костюмі','Дитина з морозивом','Голуби бʼються','Дід на велику','Хтось спить у транспорті','Мужик у кепці'];
+const CLASSIC_TASKS = ['Червоне авто','Число 7','Щось жовте','Калюжа','Смішна вивіска','Графіті','Квіти','Хтось у капелюсі'];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const randomTasks = () => shuffle([...shuffle(FUNNY_TASKS).slice(0, 9), ...shuffle(CLASSIC_TASKS).slice(0, 3)]);
+const DEFAULT_TASKS = ['Бомж','Мужик із пивом','Кіт, що осуджує','Таксі-відро','Бабця на лавці','Тіпок у шльопанцях','Червоне авто','Пара цілується','Шаурма','Собака в одязі','Лисий дядько','Мем на стіні'];
 // кольори гравців: помаранч, фіолет, зелений, рожевий
 const PC = [{bg:'#FF5B2E',fg:'#141414'},{bg:'#6A4C9C',fg:'#FFFFFF'},{bg:'#2B7A3D',fg:'#FFFFFF'},{bg:'#F6A5C8',fg:'#141414'}];
 // сектори колеса
@@ -329,7 +361,7 @@ async function createRoom(btn) {
   try {
     for (let i = 0; i < 8; i++) {
       const code = String(Math.floor(1000 + Math.random() * 9000));
-      const { error } = await sb.from('hunt_rooms').insert({ code, host: S.me.id, tasks: DEFAULT_TASKS });
+      const { error } = await sb.from('hunt_rooms').insert({ code, host: S.me.id, tasks: randomTasks() });
       if (!error) { await addPlayer(code, []); return enter(code); }
       if (error.code !== '23505') throw error;
     }
@@ -391,6 +423,7 @@ function render() {
   if (key !== S.screen) {
     S.screen = key;
     document.querySelectorAll('.reveal,.timeup').forEach(n => n.remove());
+    closeCamera();
     window.scrollTo(0, 0);
     if (key === 'start') mountStart();
     else if (key === 'lobby') { night(false); paint(lobbyHTML()); }
@@ -463,7 +496,7 @@ function lobbyHTML() {
       <div class="seg">${DURS.map(m => `<button data-act="dur" data-v="${m}" class="${r.duration === m * 60 ? 'on' : ''}">${m}</button>`).join('')}</div>
       <div class="set-h"><b>Скільки раундів</b><span class="label">крутимо колесо</span></div>
       <div class="seg">${ROUNDS.map(n => `<button data-act="rounds" data-v="${n}" class="${r.rounds === n ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div class="set-h"><b>Що на колесі</b><span class="label">${r.tasks.length} шт.</span></div>
+      <div class="set-h"><b>Що на колесі</b><button class="tchip" style="background:#141414;color:#fff" data-act="reroll">🎲 Інші</button></div>
       <div class="chips">${r.tasks.map((t, i) => { const [bg, fg] = WC[wcIdx(i, r.tasks.length)]; return `<button class="tchip" style="background:${bg};color:${fg}" data-act="deltask" data-i="${i}">${esc(t)}<span class="x">✕</span></button>`; }).join('')}</div>
       <div class="addrow"><input class="input" id="newtask" maxlength="22" placeholder="Додати своє…"><button class="btn btn-dark sm" data-act="addtask">+</button></div>
     </div>` : `
@@ -605,7 +638,7 @@ function mountHunt() {
     <div class="dcard task-card" style="--c:${bg}">
       <div class="blob"></div>
       <div class="task-top"><span class="serif">Лови:</span><span class="timer" id="timer">--:--</span></div>
-      <div class="task-name">${esc(r.task)}</div>
+      <div class="task-name${r.task.length > 13 ? ' long' : ''}">${esc(r.task)}</div>
       <div class="tbar"><i id="tbar"></i></div>
     </div>
     <div class="sec-h"><b>Мій улов</b><span id="myCount"></span></div>
@@ -652,6 +685,9 @@ function tickHunt() {
   el.classList.toggle('hot', left > 0 && left <= 10000);
   $('#tbar').style.width = Math.max(0, Math.min(100, left / (r.duration * 1000) * 100)) + '%';
   $('#shutter').disabled = left <= 0;
+  const ct = $('#camTimer');
+  if (ct) { ct.textContent = mmss(left); ct.classList.toggle('hot', left > 0 && left <= 10000); }
+  if (left <= 0 && CAM.el) closeCamera();
   if (left <= 0 && S.timeupShown !== r.game + '-' + r.round) {
     S.timeupShown = r.game + '-' + r.round;
     const d = document.createElement('div');
@@ -674,10 +710,12 @@ function compress(file, max = 1440, q = .82) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const sw = Math.min(iw, ih * 3 / 4), sh = sw * 4 / 3;
+      const k = Math.min(1, max / sh);
       const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+      c.getContext('2d').drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
       c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q);
     };
@@ -685,14 +723,14 @@ function compress(file, max = 1440, q = .82) {
     img.src = url;
   });
 }
-async function handleFile(file) {
+async function handleFile(file, ready) {
   const r = S.room;
   if (!r || r.status !== 'round') return;
   const round = r.round, game = r.game, task = r.task, ends = new Date(r.round_ends_at).getTime();
   const tmp = { pending: true, round, url: URL.createObjectURL(file) };
   S.pending.push(tmp); updateHunt();
   try {
-    const blob = await compress(file);
+    const blob = ready ? file : await compress(file);
     if (now() > ends + 5000) throw Object.assign(new Error('late'), { late: true });
     const path = `${r.code}/${game}-${round}/${S.me.id}-${Date.now()}.jpg`;
     const up = await sb.storage.from('hunt').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
@@ -708,8 +746,80 @@ async function handleFile(file) {
     S.pending = S.pending.filter(p => p !== tmp);
     URL.revokeObjectURL(tmp.url);
     if (S.screen && S.screen.startsWith('hunt')) updateHunt();
+    updateCamThumb();
   }
 }
+// ---------- своя камера з рамкою по центру
+const FLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+const CAM = { el: null, stream: null, facing: 'environment', last: null, n: 0 };
+async function openCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('#cam').click();
+  if (CAM.el) return;
+  const r = S.room;
+  const el = document.createElement('div');
+  el.className = 'camx';
+  el.innerHTML = `<video playsinline muted autoplay></video>
+    <div class="frame"><div class="aim"></div><div class="hint">тримай обʼєкт у колі</div></div>
+    <div class="ctask"><span class="serif">Лови:</span><b>${esc(r.task)}</b></div>
+    <div class="ctop"><button class="cbtn" data-cam="close" aria-label="Закрити">${X_SVG}</button><span class="ctimer" id="camTimer">--:--</span><button class="cbtn" data-cam="flip" aria-label="Інша камера">${FLIP_SVG}</button></div>
+    <div class="cbot"><button class="thumb" data-cam="close" aria-label="Мій улов"><span>0</span></button><button class="big" data-cam="snap" aria-label="Сфоткати"></button><span style="width:56px"></span></div>
+    <div class="flash"></div>`;
+  document.body.appendChild(el);
+  CAM.el = el;
+  el.addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; ({ close: closeCamera, flip: flipCamera, snap: snapPhoto })[b.dataset.cam](); });
+  updateCamThumb();
+  await startStream();
+}
+async function startStream() {
+  if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: CAM.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    if (!CAM.el) { CAM.stream.getTracks().forEach(t => t.stop()); return; }
+    const v = CAM.el.querySelector('video');
+    v.srcObject = CAM.stream;
+    v.classList.toggle('mirror', CAM.facing === 'user');
+    await v.play().catch(() => {});
+  } catch (e) {
+    console.error(e);
+    closeCamera();
+    toast('Немає доступу до камери — відкриваю звичайну');
+    $('#cam').click();
+  }
+}
+function flipCamera() { CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; startStream(); }
+function closeCamera() {
+  if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  CAM.stream = null;
+  if (CAM.el) CAM.el.remove();
+  CAM.el = null;
+}
+function updateCamThumb() {
+  if (!CAM.el) return;
+  const t = CAM.el.querySelector('.thumb');
+  const mine = roundPhotos().filter(p => p.player_id === S.me.id).length + S.pending.filter(p => p.round === S.room.round).length;
+  t.querySelector('span').textContent = mine;
+  if (CAM.last) t.style.backgroundImage = `url('${CAM.last}')`;
+}
+// вирізає з відео рівно те, що в рамці: 3:4, обʼєкт по центру
+function snapPhoto() {
+  const v = CAM.el && CAM.el.querySelector('video');
+  if (!v || !v.videoWidth) return;
+  const fr = CAM.el.querySelector('.frame').getBoundingClientRect(), vr = v.getBoundingClientRect();
+  const k = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
+  const ox = (vr.width - v.videoWidth * k) / 2, oy = (vr.height - v.videoHeight * k) / 2;
+  let fx = fr.left - vr.left;
+  if (CAM.facing === 'user') fx = vr.width - fx - fr.width;
+  const sx = (fx - ox) / k, sy = (fr.top - vr.top - oy) / k, sw = fr.width / k, sh = fr.height / k;
+  const W = Math.min(1080, Math.round(sw)), H = Math.round(W * 4 / 3);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  if (CAM.facing === 'user') { x.translate(W, 0); x.scale(-1, 1); }
+  x.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
+  const f = CAM.el.querySelector('.flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  navigator.vibrate && navigator.vibrate(25);
+  c.toBlob(b => { if (!b) return; if (CAM.last) URL.revokeObjectURL(CAM.last); CAM.last = URL.createObjectURL(b); handleFile(b, true); updateCamThumb(); }, 'image/jpeg', .85);
+}
+
 $('#cam').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) handleFile(f); });
 
 // ---------- результати
@@ -1026,8 +1136,9 @@ const actions = {
     if (S.room.tasks.some(t => t.toLowerCase() === v.toLowerCase())) return toast('Таке вже є');
     el.value = ''; patchRoom({ tasks: [...S.room.tasks, v] });
   },
+  reroll: () => patchRoom({ tasks: randomTasks() }),
   spin,
-  shoot: () => $('#cam').click(),
+  shoot: openCamera,
   lb: a => openLb(a.dataset.id),
   video: makeVideo,
   again: () => { if (confirm('Почати нову гру? Фото цієї гри лишаться в кліпі.')) patchRoom({ status: 'lobby', game: S.room.game + 1, round: 0, played: [], task: null, task_index: null }); },
