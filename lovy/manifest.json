@@ -1,0 +1,17 @@
+{
+  "name": "Лови! — фото-полювання",
+  "short_name": "Лови!",
+  "description": "Колесо дає завдання, ви фоткаєте на вулиці. Хто більше — той переміг.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F2EE",
+  "theme_color": "#F3F2EE",
+  "lang": "uk",
+  "icons": [
+    {"src": "img/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

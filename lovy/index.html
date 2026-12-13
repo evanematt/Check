@@ -7,7 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Лови!">
 <title>Лови! — фото-полювання</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎡</text></svg>">
+<link rel="icon" type="image/png" href="img/icon-64.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="description" content="Фото-полювання до 4 гравців: колесо дає завдання, ви фоткаєте на вулиці, в кінці — кліп.">
+<meta property="og:title" content="Лови! — фото-полювання">
+<meta property="og:description" content="Колесо дає завдання, ви фоткаєте на вулиці. Хто більше — той переміг.">
+<meta property="og:image" content="https://evanematt.github.io/Check/lovy/img/cat.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600;1,700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -75,10 +81,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .night .av{border-color:#0B0B0C}
 
 /* start */
-.hero{position:relative;height:290px;margin:4px -6px 0}
+.hero{position:relative;height:350px;margin:4px -6px 0}
 .hcard{position:absolute;width:126px;height:162px;border-radius:24px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.16);font:800 14px/1.05 var(--head);border:4px solid #fff;animation:float 6s ease-in-out infinite;text-transform:uppercase}
+.hcard.photo{padding:0;overflow:hidden;background:#ddd center/cover no-repeat;justify-content:flex-end}
+.hcard.photo span{margin:0 8px 8px;align-self:flex-start;background:#fff;color:#141414;border-radius:999px;padding:5px 9px;font:800 10px/1 var(--head)}
+.install{display:flex;align-items:center;gap:14px;background:#141414;color:#fff;border-radius:24px;padding:14px 14px 14px 18px}
+.install b{display:block;font:700 14px var(--head)}
+.install small{color:#A6A6AB;font-size:13px}
+.install .btn{width:auto;height:42px;font-size:13px;padding:0 16px;flex:none}
+.sheet{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;animation:fade .2s}
+.sheet .in{background:var(--bg);width:100%;max-width:480px;margin:0 auto;border-radius:32px 32px 0 0;padding:26px 22px calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:14px}
+.sheet h3{font:800 22px var(--head);letter-spacing:-.02em}
+.sheet ol{list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:s}
+.sheet li{counter-increment:s;display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;font-weight:500;line-height:1.35}
+.sheet li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font:800 13px var(--head)}
 .hcard .em{font-size:42px;line-height:1}
-.hero .mini{position:absolute;right:2%;top:-6px;width:96px;height:96px;animation:spin 18s linear infinite;filter:drop-shadow(0 10px 20px rgba(0,0,0,.2))}
+.hero .mini{position:absolute;right:1%;top:40px;width:96px;height:96px;animation:spin 18s linear infinite;filter:drop-shadow(0 10px 20px rgba(0,0,0,.2))}
 @keyframes float{50%{translate:0 -8px}}
 @keyframes spin{to{rotate:360deg}}
 
@@ -130,13 +148,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .task-card .blob::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 22% 30%,#1C1C1E 0 6px,transparent 7px),radial-gradient(circle at 40% 16%,#1C1C1E 0 6px,transparent 7px)}
 .task-top{display:flex;align-items:baseline;justify-content:space-between;position:relative}
 .task-top .serif{font-size:26px;color:#A6A6AB}
-.timer{font:800 40px var(--head);font-variant-numeric:tabular-nums;letter-spacing:-.02em;position:relative}
-.timer.hot{color:#FF5B2E;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.55}}
 .task-name{font:900 clamp(32px,10vw,44px)/1 var(--head);letter-spacing:-.03em;text-transform:uppercase;position:relative;margin:18px 0 16px;word-break:break-word}
 .task-name.long{font-size:clamp(24px,7.4vw,32px);line-height:1.04}
-.tbar{height:6px;border-radius:9px;background:#333336;overflow:hidden;position:relative}
-.tbar i{display:block;height:100%;background:var(--c);border-radius:9px;transition:width .3s linear}
+.hostbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hostbar .btn{font-size:14px;padding:0 12px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
 .sec-h b{font:800 20px var(--head);letter-spacing:-.02em}
 .sec-h span{color:var(--muted);font-weight:600;font-size:14px}
@@ -158,9 +174,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .shutter:active{transform:scale(.92)}
 .shutter svg{width:34px;height:34px}
 .shutter:disabled{opacity:.3}
-.timeup{position:fixed;inset:0;z-index:25;background:var(--green);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;animation:fade .3s}
-.timeup b{font:900 96px/1 var(--head);letter-spacing:-.04em;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
-.timeup .serif{font-size:26px}
 
 /* camera */
 .camx{position:fixed;inset:0;z-index:35;background:#000;color:#fff;overflow:hidden;animation:fade .2s;touch-action:none}
@@ -178,7 +191,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .camx .cbtn{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:0;color:#fff;display:grid;place-items:center;font-size:20px}
 .camx .cbtn svg{width:22px;height:22px}
 .camx .ctimer{font:800 20px var(--head);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;height:48px;padding:0 18px;display:grid;place-items:center}
-.camx .ctimer.hot{background:#FF5B2E}
 .camx .cbot{position:absolute;left:0;right:0;bottom:0;padding:0 28px calc(env(safe-area-inset-bottom) + 26px);display:flex;align-items:center;justify-content:space-between}
 .camx .thumb{width:56px;height:56px;border-radius:16px;border:3px solid #fff;background:#333 center/cover no-repeat;position:relative}
 .camx .thumb span{position:absolute;right:-8px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--green);font:800 12px var(--head);display:grid;place-items:center;padding:0 6px}
@@ -244,8 +256,7 @@ const DEFAULT_TASKS = ['Бомж','Мужик із пивом','Кіт, що о�
 const PC = [{bg:'#FF5B2E',fg:'#141414'},{bg:'#6A4C9C',fg:'#FFFFFF'},{bg:'#2B7A3D',fg:'#FFFFFF'},{bg:'#F6A5C8',fg:'#141414'}];
 // сектори колеса
 const WC = [['#F6A5C8','#141414'],['#FF5B2E','#141414'],['#FFB71B','#141414'],['#6A4C9C','#F3EFDF'],['#DDD9C3','#141414'],['#2B7A3D','#F3EFDF'],['#97D3AF','#141414'],['#141414','#DDD9C3']];
-const SPIN_MS = 5200, REVEAL_MS = 1900, GRACE_MS = 2500;
-const DURS = [5,10,15,20], ROUNDS = [1,2,3,5];
+const SPIN_MS = 5200, REVEAL_MS = 1900;
 const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.4-2h7l1.4 2h1.6A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>';
 const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
@@ -276,7 +287,7 @@ const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { a
 const S = {
   me: (() => { let m; try { m = JSON.parse(localStorage.getItem('lovy:me')); } catch {} if (!m || !m.id) m = { id: uuid(), name: '' }; return m; })(),
   code: null, room: null, players: [], photos: [], offset: 0,
-  screen: null, chan: null, spun: -1, advanced: {}, pending: [], local: {}, timeupShown: -1, video: null,
+  screen: null, chan: null, spun: -1, pending: [], local: {}, video: null,
 };
 const saveMe = () => localStorage.setItem('lovy:me', JSON.stringify(S.me));
 const now = () => Date.now() + S.offset;
@@ -384,7 +395,7 @@ async function joinRoom(btn) {
   } catch (e) { fail(e); } finally { btn.classList.remove('busy'); }
 }
 async function enter(code) {
-  S.code = code; S.spun = -1; S.advanced = {}; S.timeupShown = -1;
+  S.code = code; S.spun = -1;
   localStorage.setItem('lovy:room', code);
   history.replaceState(null, '', location.pathname + '?r=' + code);
   await syncClock();
@@ -422,7 +433,7 @@ function render() {
   const key = screenKey();
   if (key !== S.screen) {
     S.screen = key;
-    document.querySelectorAll('.reveal,.timeup').forEach(n => n.remove());
+    document.querySelectorAll('.reveal').forEach(n => n.remove());
     closeCamera();
     window.scrollTo(0, 0);
     if (key === 'start') mountStart();
@@ -449,7 +460,6 @@ setInterval(() => {
   if (!S.room) return;
   const k = screenKey();
   if (k !== S.screen) render();
-  else if (k.startsWith('hunt')) tickHunt();
 }, 250);
 
 // ---------- старт
@@ -457,17 +467,16 @@ function mountStart() {
   night(false);
   const urlCode = (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '').slice(0, 4);
   const cards = [
-    ['Кіт', '🐈', '#F6A5C8', '#141414', 2, 46, -10, 0],
-    ['Червоне авто', '🚗', '#FF5B2E', '#141414', 28, 4, 5, 1.2],
-    ['Голуб', '🕊️', '#6A4C9C', '#F3EFDF', 56, 58, 12, .6],
-    ['Графіті', '🎨', '#FFB71B', '#141414', 12, 136, 7, 2],
-    ['Собака', '🐕', '#2B7A3D', '#F3EFDF', 44, 146, -6, 1.6],
+    ['Графіті', 'graffiti', 1, 18, -8, 0],
+    ['Смішна вивіска', 'sign', 35, 0, 5, 1.2],
+    ['Кіт, що осуджує', 'cat', 12, 176, 6, 2],
+    ['Мем на стіні', 'poster', 50, 164, -7, .6],
   ];
   $app.innerHTML = `
   <div class="screen">
     <div class="top"><span class="chip">🎡 до 4 гравців</span><span class="chip">📸 вулиця</span></div>
     <div class="hero">
-      ${cards.map(([t, e, bg, fg, l, top, rot, d]) => `<div class="hcard" style="left:${l}%;top:${top}px;rotate:${rot}deg;background:${bg};color:${fg};animation-delay:-${d}s"><span class="em">${e}</span>${t}</div>`).join('')}
+      ${cards.map(([t, img, l, top, rot, d]) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');animation-delay:-${d}s"><span>${t}</span></div>`).join('')}
       <div class="mini">${wheelSVG(DEFAULT_TASKS, true)}</div>
     </div>
     <h1 class="h-xl">Лови!</h1>
@@ -478,6 +487,7 @@ function mountStart() {
       <input class="input code-input" id="code" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(urlCode)}">
       <button class="btn btn-light" data-act="join">Увійти</button>
     </div>
+    ${installed() ? '' : `<div class="install"><div style="flex:1"><b>Додай на головний екран</b><small>відкриватиметься як звичайна апка</small></div><button class="btn btn-green" data-act="install">Додати</button></div>`}
   </div>`;
 }
 
@@ -492,17 +502,13 @@ function lobbyHTML() {
   }).join('');
   const settings = host ? `
     <div class="card">
-      <div class="set-h"><b>Раунд триває</b><span class="label">хвилин</span></div>
-      <div class="seg">${DURS.map(m => `<button data-act="dur" data-v="${m}" class="${r.duration === m * 60 ? 'on' : ''}">${m}</button>`).join('')}</div>
-      <div class="set-h"><b>Скільки раундів</b><span class="label">крутимо колесо</span></div>
-      <div class="seg">${ROUNDS.map(n => `<button data-act="rounds" data-v="${n}" class="${r.rounds === n ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="set-h"><b>Що на колесі</b><button class="tchip" style="background:#141414;color:#fff" data-act="reroll">🎲 Інші</button></div>
       <div class="chips">${r.tasks.map((t, i) => { const [bg, fg] = WC[wcIdx(i, r.tasks.length)]; return `<button class="tchip" style="background:${bg};color:${fg}" data-act="deltask" data-i="${i}">${esc(t)}<span class="x">✕</span></button>`; }).join('')}</div>
       <div class="addrow"><input class="input" id="newtask" maxlength="22" placeholder="Додати своє…"><button class="btn btn-dark sm" data-act="addtask">+</button></div>
     </div>` : `
     <div class="card">
       <div class="set-h"><b>Правила</b></div>
-      <p class="lead" style="font-size:15px">${r.rounds} ${plural(r.rounds, 'раунд', 'раунди', 'раундів')} по ${Math.round(r.duration / 60)} хв. Колесо обирає, що ловити, — фоткай якомога більше, поки йде таймер.</p>
+      <p class="lead" style="font-size:15px">Колесо обирає, що ловити, — фоткай якомога більше. Таймера нема: коли змінити завдання чи закінчити гру, вирішує ${esc(hostP ? hostP.name : 'хост')}. Апку можна закривати — все збережеться.</p>
     </div>`;
   return `
   <div class="screen">
@@ -572,8 +578,7 @@ function mountWheel() {
 function updateWheel() {
   const r = S.room, w = $('#wheel');
   if (!w) return;
-  const nextRound = r.status === 'round' ? r.round : r.round + 1;
-  $('#roundPill').textContent = `Раунд ${Math.min(nextRound, r.rounds)} з ${r.rounds}`;
+  $('#roundPill').textContent = `Раунд ${r.status === 'round' ? r.round : r.round + 1}`;
   if (r.status === 'round' && S.spun !== r.game + '-' + r.round) {
     S.spun = r.game + '-' + r.round;
     const startAt = new Date(r.round_started_at).getTime();
@@ -589,7 +594,7 @@ function updateWheel() {
   let foot = '';
   if (r.status === 'wheel') {
     foot += isHost()
-      ? `<button class="btn btn-green" data-act="spin">Крутити колесо</button>`
+      ? `<button class="btn btn-green" data-act="spin">Крутити колесо</button>${r.round > 0 ? '<button class="btn btn-ghost" data-act="finish" style="color:#A6A6AB">🏁 Закінчити гру</button>' : ''}`
       : `<p class="wait">Чекаємо, поки ${esc(hostP ? hostP.name : 'хост')} крутне колесо…</p>`;
     if (r.round > 0) foot += scoreboard();
   } else {
@@ -620,7 +625,7 @@ async function spin(btn) {
   const upd = {
     status: 'round', round: r.round + 1, task: r.tasks[idx], task_index: idx, spin_seed: Math.random(),
     played: [...r.played, r.tasks[idx]],
-    round_started_at: new Date(start).toISOString(), round_ends_at: new Date(start + r.duration * 1000).toISOString(),
+    round_started_at: new Date(start).toISOString(), round_ends_at: null,
   };
   const { data, error } = await sb.from('hunt_rooms').update(upd).eq('code', r.code).eq('round', r.round).eq('status', 'wheel').select().maybeSingle();
   btn.classList.remove('busy');
@@ -634,20 +639,20 @@ function mountHunt() {
   const r = S.room, [bg] = taskColor(r.task);
   $app.innerHTML = `
   <div class="screen hunt">
-    <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><div class="neon" id="scorePill"></div><span class="chip" id="roundChip">${r.round}/${r.rounds}</span></div>
+    <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><div class="neon" id="scorePill"></div><span class="chip" id="roundChip">раунд ${r.round}</span></div>
     <div class="dcard task-card" style="--c:${bg}">
       <div class="blob"></div>
-      <div class="task-top"><span class="serif">Лови:</span><span class="timer" id="timer">--:--</span></div>
+      <div class="task-top"><span class="serif">Лови:</span></div>
       <div class="task-name${r.task.length > 13 ? ' long' : ''}">${esc(r.task)}</div>
-      <div class="tbar"><i id="tbar"></i></div>
     </div>
+    <div id="hostBar"></div>
     <div class="sec-h"><b>Мій улов</b><span id="myCount"></span></div>
     <div class="stack" id="myStack"></div>
     <div class="sec-h"><b>Що ловлять інші</b></div>
     <div class="feed" id="feed"></div>
   </div>
   <div class="cambar"><button class="shutter" id="shutter" data-act="shoot" aria-label="Сфоткати">${CAM_SVG}</button></div>`;
-  updateHunt(); tickHunt();
+  updateHunt();
 }
 function stackHTML(list, max) {
   const shown = list.slice(0, max), rest = list.length - shown.length;
@@ -666,6 +671,11 @@ function updateHunt() {
   const rp = roundPhotos();
   const m = counts(rp);
   S.pending.forEach(p => { if (p.round === r.round) m[S.me.id] = (m[S.me.id] || 0) + 1; });
+  const hostP = player(r.host);
+  const hb = isHost()
+    ? `<div class="hostbar"><button class="btn btn-light" data-act="next">🎡 Нове завдання</button><button class="btn btn-dark" data-act="finish">🏁 Фініш</button></div>`
+    : `<p class="wait" style="padding:0">Коли міняти завдання — вирішує ${esc(hostP ? hostP.name : 'хост')}. Апку можна закривати.</p>`;
+  const hbe = $('#hostBar'); if (hbe.dataset.h !== hb) { hbe.innerHTML = hb; hbe.dataset.h = hb; }
   $('#scorePill').innerHTML = S.players.map(p => `<span class="sp"><i style="background:${pcol(p).bg}"></i>${m[p.id] || 0}</span>`).join('');
   const mine = [...S.pending.filter(p => p.round === r.round), ...rp.filter(p => p.player_id === S.me.id).reverse()];
   $('#myCount').textContent = photosWord(mine.length);
@@ -677,33 +687,10 @@ function updateHunt() {
   const fe = $('#feed');
   if (fe.dataset.h !== feed) { fe.innerHTML = feed; fe.dataset.h = feed; }
 }
-function tickHunt() {
-  const r = S.room, el = $('#timer');
-  if (!el || r.status !== 'round') return;
-  const ends = new Date(r.round_ends_at).getTime(), left = ends - now();
-  el.textContent = mmss(left);
-  el.classList.toggle('hot', left > 0 && left <= 10000);
-  $('#tbar').style.width = Math.max(0, Math.min(100, left / (r.duration * 1000) * 100)) + '%';
-  $('#shutter').disabled = left <= 0;
-  const ct = $('#camTimer');
-  if (ct) { ct.textContent = mmss(left); ct.classList.toggle('hot', left > 0 && left <= 10000); }
-  if (left <= 0 && CAM.el) closeCamera();
-  if (left <= 0 && S.timeupShown !== r.game + '-' + r.round) {
-    S.timeupShown = r.game + '-' + r.round;
-    const d = document.createElement('div');
-    d.className = 'timeup';
-    d.innerHTML = `<b>Час!</b><span class="serif">${r.round >= r.rounds ? 'рахуємо, хто переміг…' : 'біжимо до колеса…'}</span>`;
-    document.body.appendChild(d);
-    navigator.vibrate && navigator.vibrate([100, 60, 100]);
-  }
-  if (left <= -GRACE_MS) advance(r);
-}
-async function advance(r) {
-  const k = r.game + '-' + r.round;
-  if (S.advanced[k]) return;
-  S.advanced[k] = true;
-  const next = r.round >= r.rounds ? 'results' : 'wheel';
-  const { data } = await sb.from('hunt_rooms').update({ status: next }).eq('code', r.code).eq('round', r.round).eq('status', 'round').select().maybeSingle();
+async function setStatus(next) {
+  const r = S.room;
+  const { data, error } = await sb.from('hunt_rooms').update({ status: next }).eq('code', r.code).eq('round', r.round).in('status', ['round', 'wheel']).select().maybeSingle();
+  if (error) return fail(error);
   if (data) { S.room = data; render(); } else loadAll().catch(() => {});
 }
 function compress(file, max = 1440, q = .82) {
@@ -726,12 +713,11 @@ function compress(file, max = 1440, q = .82) {
 async function handleFile(file, ready) {
   const r = S.room;
   if (!r || r.status !== 'round') return;
-  const round = r.round, game = r.game, task = r.task, ends = new Date(r.round_ends_at).getTime();
+  const round = r.round, game = r.game, task = r.task;
   const tmp = { pending: true, round, url: URL.createObjectURL(file) };
   S.pending.push(tmp); updateHunt();
   try {
     const blob = ready ? file : await compress(file);
-    if (now() > ends + 5000) throw Object.assign(new Error('late'), { late: true });
     const path = `${r.code}/${game}-${round}/${S.me.id}-${Date.now()}.jpg`;
     const up = await sb.storage.from('hunt').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     if (up.error) throw up.error;
@@ -741,7 +727,7 @@ async function handleFile(file, ready) {
     if (!S.photos.some(p => p.id === data.id)) S.photos.push(data);
     navigator.vibrate && navigator.vibrate(30);
   } catch (e) {
-    if (e.late) toast('Час уже вийшов ⏰'); else fail(e);
+    fail(e);
   } finally {
     S.pending = S.pending.filter(p => p !== tmp);
     URL.revokeObjectURL(tmp.url);
@@ -761,7 +747,7 @@ async function openCamera() {
   el.innerHTML = `<video playsinline muted autoplay></video>
     <div class="frame"><div class="aim"></div><div class="hint">тримай обʼєкт у колі</div></div>
     <div class="ctask"><span class="serif">Лови:</span><b>${esc(r.task)}</b></div>
-    <div class="ctop"><button class="cbtn" data-cam="close" aria-label="Закрити">${X_SVG}</button><span class="ctimer" id="camTimer">--:--</span><button class="cbtn" data-cam="flip" aria-label="Інша камера">${FLIP_SVG}</button></div>
+    <div class="ctop"><button class="cbtn" data-cam="close" aria-label="Закрити">${X_SVG}</button><span class="ctimer">раунд ${r.round}</span><button class="cbtn" data-cam="flip" aria-label="Інша камера">${FLIP_SVG}</button></div>
     <div class="cbot"><button class="thumb" data-cam="close" aria-label="Мій улов"><span>0</span></button><button class="big" data-cam="snap" aria-label="Сфоткати"></button><span style="width:56px"></span></div>
     <div class="flash"></div>`;
   document.body.appendChild(el);
@@ -1119,15 +1105,35 @@ async function onVideoClick(e) {
   }
 }
 
+// ---------- на головний екран
+let installEvt = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('Готово! Лови! вже на головному екрані'); if (S.screen === 'start') { S.screen = null; render(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+async function install() {
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const steps = ios
+    ? ['Натисни <b>Поділитись</b> внизу Safari (квадрат зі стрілкою)', 'Прокрути й обери <b>На екран «Додому»</b>', 'Натисни <b>Додати</b> — іконка зʼявиться поруч з іншими апками']
+    : ['Відкрий меню браузера <b>⋮</b> у правому верхньому куті', 'Обери <b>Додати на головний екран</b> або <b>Встановити застосунок</b>', 'Підтверди — іконка зʼявиться поруч з іншими апками'];
+  const d = document.createElement('div');
+  d.className = 'sheet';
+  d.innerHTML = `<div class="in"><h3>Лови! на головний екран</h3>${ios && /crios|fxios|edgios|opios/i.test(navigator.userAgent) ? '<p class="label">Відкрий цю сторінку в Safari — інші браузери на iPhone так не вміють.</p>' : ''}<ol>${steps.map(x => `<li><span>${x}</span></li>`).join('')}</ol><button class="btn btn-dark">Зрозуміло</button></div>`;
+  d.onclick = e => { if (e.target === d || e.target.closest('.btn')) d.remove(); };
+  document.body.appendChild(d);
+}
+
 // ---------- дії
 const actions = {
   create: createRoom,
+  install,
   join: joinRoom,
   leave: () => leave(false),
   share: shareRoom,
   start: () => patchRoom({ status: 'wheel' }),
-  dur: a => patchRoom({ duration: +a.dataset.v * 60 }),
-  rounds: a => patchRoom({ rounds: +a.dataset.v }),
+  next: () => { if (confirm('Перейти до нового завдання?')) setStatus('wheel'); },
+  finish: () => { if (confirm('Закінчити гру й показати, хто переміг?')) setStatus('results'); },
   deltask: a => { const t = S.room.tasks; if (t.length <= 4) return toast('На колесі має лишитись хоча б 4'); patchRoom({ tasks: t.filter((_, i) => i !== +a.dataset.i) }); },
   addtask: () => {
     const el = $('#newtask'), v = el.value.trim().slice(0, 22);
