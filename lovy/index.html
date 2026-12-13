@@ -102,7 +102,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* lobby */
 .codecard{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bigcode{font:900 52px/1 var(--head);letter-spacing:.06em;margin-top:6px}
+.bigcode{font:900 46px/1 var(--head);letter-spacing:.06em;margin-top:6px}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .slot{aspect-ratio:1/1.05;border-radius:26px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;font:800 19px/1.05 var(--head);box-shadow:0 12px 30px rgba(0,0,0,.08);position:relative;overflow:hidden;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
 .slot .av{width:54px;height:54px;font-size:22px;background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.6)}
@@ -155,6 +155,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .task-name.long{font-size:clamp(24px,7.4vw,32px);line-height:1.04}
 .ttype{display:inline-block;font:800 11px var(--head);letter-spacing:.08em;text-transform:uppercase;border:2px solid currentColor;border-radius:999px;padding:5px 10px;opacity:.8}
 .reveal .ttype{margin-bottom:10px}
+.tgrp{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.tgrp>b{align-self:flex-start;font:800 12px var(--head);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:6px 12px}
+.tchip.lite{background:#F0EEE8;color:#55544F;text-transform:none;font:600 13px var(--body)}
 .hostbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hostbar .btn{font-size:14px;padding:0 12px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
@@ -280,8 +283,15 @@ const TASK_TYPES = {
 };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // по 2 з кожного типу, перемішані так, щоб однакові типи не стояли поруч
-const randomTasks = () => { const picks = Object.values(TASK_TYPES).map(l => shuffle(l).slice(0, 2)); const order = shuffle(picks.map((_, i) => i)); return [...order.map(i => picks[i][0]), ...order.map(i => picks[i][1])]; };
 const typeOf = t => Object.keys(TASK_TYPES).find(k => TASK_TYPES[k].includes(t)) || '';
+// нові кімнати: на колесі типи, з типу випадає конкретне завдання. Старі кімнати — як були.
+const TYPED = '#типи';
+const typedTasks = () => [TYPED, ...Object.values(TASK_TYPES).flatMap(l => shuffle(l).slice(0, 5))];
+const isTyped = r => r.tasks[0] === TYPED;
+const taskList = r => isTyped(r) ? r.tasks.slice(1) : r.tasks;
+const typeOrSelf = t => typeOf(t) || 'Своє';
+const sectors = r => { if (!isTyped(r)) return r.tasks; const have = new Set(taskList(r).map(typeOrSelf)); return [...Object.keys(TASK_TYPES), 'Своє'].filter(k => have.has(k)); };
+const sectorOf = (r, task) => isTyped(r) ? sectors(r).indexOf(typeOrSelf(task)) : r.tasks.indexOf(task);
 const DEFAULT_TASKS = ['Бомж','Мужик із пивом','Кіт, що осуджує','Таксі-відро','Бабця на лавці','Тіпок у шльопанцях','Червоне авто','Пара цілується','Шаурма','Собака в одязі','Лисий дядько','Мем на стіні'];
 // кольори гравців: помаранч, фіолет, зелений, рожевий
 const PC = [{bg:'#FF5B2E',fg:'#141414'},{bg:'#6A4C9C',fg:'#FFFFFF'},{bg:'#2B7A3D',fg:'#FFFFFF'},{bg:'#F6A5C8',fg:'#141414'}];
@@ -330,7 +340,7 @@ const gamePhotos = () => S.photos.filter(p => p.game === S.room.game);
 const roundPhotos = () => gamePhotos().filter(p => p.round === S.room.round);
 const photoUrl = p => S.local[p.path] || sb.storage.from('hunt').getPublicUrl(p.path).data.publicUrl;
 const wcIdx = (i, n) => { let c = i % WC.length; if (i === n - 1 && c === 0 && n > 1) c = 4; return c; };
-const taskColor = (task) => { const r = S.room; const i = Math.max(0, r.tasks.indexOf(task)); return WC[wcIdx(i, r.tasks.length)]; };
+const taskColor = (task) => { const r = S.room; const n = sectors(r).length; return WC[wcIdx(Math.max(0, sectorOf(r, task)), n)]; };
 function avatar(p, extra = '') { const c = pcol(p); return `<span class="av" style="background:${c.bg};color:${c.fg};${extra}">${initial(p && p.name)}</span>`; }
 function counts(list) { const m = {}; S.players.forEach(p => m[p.id] = 0); list.forEach(f => { if (f.player_id in m) m[f.player_id]++; }); return m; }
 function ranking() {
@@ -403,7 +413,7 @@ async function createRoom(btn) {
   try {
     for (let i = 0; i < 8; i++) {
       const code = String(Math.floor(1000 + Math.random() * 9000));
-      const { error } = await sb.from('hunt_rooms').insert({ code, host: S.me.id, tasks: randomTasks() });
+      const { error } = await sb.from('hunt_rooms').insert({ code, host: S.me.id, tasks: typedTasks() });
       if (!error) { await addPlayer(code, []); return enter(code); }
       if (error.code !== '23505') throw error;
     }
@@ -537,7 +547,8 @@ function lobbyHTML() {
   const settings = host ? `
     <div class="card">
       <div class="set-h"><b>Що на колесі</b><button class="tchip" style="background:#141414;color:#fff" data-act="reroll">🎲 Інші</button></div>
-      <div class="chips">${r.tasks.map((t, i) => { const [bg, fg] = WC[wcIdx(i, r.tasks.length)]; return `<button class="tchip" style="background:${bg};color:${fg}" data-act="deltask" data-i="${i}">${esc(t)}<span class="x">✕</span></button>`; }).join('')}</div>
+      ${isTyped(r) ? sectors(r).map((k, si, all) => { const [bg, fg] = WC[wcIdx(si, all.length)]; return `<div class="tgrp"><b style="background:${bg};color:${fg}">${esc(k)}</b><div class="chips">${r.tasks.map((t, i) => i && typeOrSelf(t) === k ? `<button class="tchip lite" data-act="deltask" data-i="${i}">${esc(t)}<span class="x">✕</span></button>` : '').join('')}</div></div>`; }).join('')
+        : `<div class="chips">${r.tasks.map((t, i) => { const [bg, fg] = WC[wcIdx(i, r.tasks.length)]; return `<button class="tchip" style="background:${bg};color:${fg}" data-act="deltask" data-i="${i}">${esc(t)}<span class="x">✕</span></button>`; }).join('')}</div>`}
       <div class="addrow"><input class="input" id="newtask" maxlength="22" placeholder="Додати своє…"><button class="btn btn-dark sm" data-act="addtask">+</button></div>
     </div>` : `
     <div class="card">
@@ -576,7 +587,7 @@ function wheelSVG(tasks, mini) {
     for (const k of [-.24, .24]) { const [x, y] = pt(176, mid + k * seg); s += `<circle cx="${x}" cy="${y}" r="5.5" fill="#0B0B0C"/>`; }
     if (!mini) {
       const lines = splitLabel(t), longest = Math.max(...lines.map(l => l.length));
-      const fs = Math.max(8, Math.min(16, 104 / (longest * .78), seg * (lines.length > 1 ? .26 : .42)));
+      const fs = Math.max(8, Math.min(n <= 8 ? 21 : 16, 104 / (longest * .78), seg * (lines.length > 1 ? .26 : .42)));
       const ys = lines.length > 1 ? [-fs * .18, fs * .95] : [fs * .36];
       s += `<g transform="rotate(${(mid - 90).toFixed(2)})"><text text-anchor="end" fill="${fg}" font-family="Unbounded,sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" letter-spacing="-.3">${lines.map((l, k) => `<tspan x="158" y="${ys[k].toFixed(1)}">${esc(l)}</tspan>`).join('')}</text></g>`;
     }
@@ -587,7 +598,7 @@ function wheelSVG(tasks, mini) {
 }
 const POINTER = '<svg class="pointer" viewBox="0 0 40 62"><path d="M20 0C24 14 40 28 40 42a20 20 0 0 1-40 0C0 28 16 14 20 0z" fill="#fff"/></svg>';
 function targetRot(r) {
-  const n = r.tasks.length, seg = 360 / n;
+  const n = sectors(r).length, seg = 360 / n;
   const center = (r.task_index + .5) * seg, jitter = ((r.spin_seed ?? .5) - .5) * seg * .6;
   const base = (((180 - center - jitter) % 360) + 360) % 360;
   return 360 * 8 * r.round + base;
@@ -599,7 +610,7 @@ function mountWheel() {
   <div class="screen">
     <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><span class="neon" id="roundPill"></span><span class="icon-btn ghost"></span></div>
     <div class="wheel-title"><span class="serif">крути</span> і лови!</div>
-    <div class="wheel-wrap"><div class="wheel-clip"><div class="wheel" id="wheel">${wheelSVG(r.tasks)}</div></div>${POINTER}</div>
+    <div class="wheel-wrap"><div class="wheel-clip"><div class="wheel" id="wheel">${wheelSVG(sectors(r))}</div></div>${POINTER}</div>
     <div class="foot" id="wheelFoot"></div>
   </div>`;
   const w = $('#wheel');
@@ -652,13 +663,16 @@ function showReveal() {
 async function spin(btn) {
   const r = S.room;
   btn.classList.add('busy');
-  let pool = r.tasks.map((_, i) => i).filter(i => !r.played.includes(r.tasks[i]));
-  if (!pool.length) pool = r.tasks.map((_, i) => i);
-  const idx = pool[Math.floor(Math.random() * pool.length)];
+  const list = taskList(r), pick = a => a[Math.floor(Math.random() * a.length)];
+  let pool = list.filter(t => !r.played.includes(t));
+  if (!pool.length) pool = list;
+  // у типовій кімнаті спершу обираємо тип (усі рівні), потім завдання з нього
+  const task = isTyped(r) ? pick(pool.filter(t => typeOrSelf(t) === pick([...new Set(pool.map(typeOrSelf))]))) : pick(pool);
+  const idx = sectorOf(r, task);
   const start = now() + SPIN_MS + REVEAL_MS;
   const upd = {
-    status: 'round', round: r.round + 1, task: r.tasks[idx], task_index: idx, spin_seed: Math.random(),
-    played: [...r.played, r.tasks[idx]],
+    status: 'round', round: r.round + 1, task, task_index: idx, spin_seed: Math.random(),
+    played: [...r.played, task],
     round_started_at: new Date(start).toISOString(), round_ends_at: null,
   };
   const { data, error } = await sb.from('hunt_rooms').update(upd).eq('code', r.code).eq('round', r.round).eq('status', 'wheel').select().maybeSingle();
@@ -1292,15 +1306,15 @@ const actions = {
   start: () => patchRoom({ status: 'wheel' }),
   next: () => { if (confirm('Перейти до нового завдання?')) setStatus('wheel'); },
   finish: () => { if (confirm('Закінчити гру й показати, хто переміг?')) setStatus('results'); },
-  deltask: a => { const t = S.room.tasks; if (t.length <= 4) return toast('На колесі має лишитись хоча б 4'); patchRoom({ tasks: t.filter((_, i) => i !== +a.dataset.i) }); },
+  deltask: a => { const t = S.room.tasks; if (taskList(S.room).length <= 4) return toast('Має лишитись хоча б 4 завдання'); patchRoom({ tasks: t.filter((_, i) => i !== +a.dataset.i) }); },
   addtask: () => {
     const el = $('#newtask'), v = el.value.trim().slice(0, 22);
     if (!v) return el.focus();
-    if (S.room.tasks.length >= 16) return toast('Максимум 16 на колесі');
-    if (S.room.tasks.some(t => t.toLowerCase() === v.toLowerCase())) return toast('Таке вже є');
+    if (!isTyped(S.room) && S.room.tasks.length >= 16) return toast('Максимум 16 на колесі');
+    if (v.startsWith('#') || S.room.tasks.some(t => t.toLowerCase() === v.toLowerCase())) return toast('Таке вже є');
     el.value = ''; patchRoom({ tasks: [...S.room.tasks, v] });
   },
-  reroll: () => patchRoom({ tasks: randomTasks() }),
+  reroll: () => patchRoom({ tasks: typedTasks() }),
   spin,
   shoot: openCamera,
   lb: a => openLb(a.dataset.id),
