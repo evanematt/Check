@@ -326,9 +326,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fold:active{transform:scale(.96)}
 .fold svg{display:block;width:100%;height:auto;overflow:visible}
 .fold .fn{font:600 9px var(--head);fill:#fff;opacity:.95}
-.fold .ft{font:400 17px var(--disp);letter-spacing:.01em;fill:#2E2829}
-.fold .fs{font:500 11px var(--body);fill:rgba(20,20,22,.7)}
-.fold .fk{font:700 13px var(--head);fill:#fff}
+.fold .ft{font:600 16px var(--head);fill:#2E2829}
+.fold .fs{font:400 10px var(--body);fill:rgba(20,20,22,.65)}
+.fold .fk{font:600 12px var(--head);fill:#fff}
 .gal .gt.on{outline:3px solid var(--volt);outline-offset:2px}
 .vsheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;animation:fade .25s}
 .vprev{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:32px;overflow:hidden;margin:0 auto;background:var(--surface);box-shadow:0 20px 50px rgba(0,0,0,.6);display:block}
@@ -1308,10 +1308,10 @@ function folderSVG(ps, title, sub, color, kind, key) {
   <g clip-path="url(#${id}fc)">${files}</g>
   <g clip-path="url(#${id}g)"><path d="${F_BACK}" fill="${color}"/><g filter="url(#${id}b)">${blurred}</g></g>
   <path d="${F_GLASS}" fill="url(#${id}gl)" stroke="url(#${id}gs)" stroke-width="1.2"/>
-  <text class="ft" x="11" y="140">${esc(title.length > 10 ? title.slice(0, 9) + '…' : title)}</text>
-  <text class="fs" x="11" y="155">${esc(sub)}</text>
-  <rect x="130" y="123" width="29" height="29" rx="9" fill="url(#${id}k)"/><rect x="130" y="123" width="29" height="29" rx="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".5"/>
-  <text class="fk" x="144.5" y="142" text-anchor="middle">${ps.length > 99 ? '99+' : ps.length}</text>
+  <text class="ft" x="12" y="132">${esc(title.length > 10 ? title.slice(0, 9) + '…' : title)}</text>
+  <text class="fs" x="12" y="149">${esc(sub)}</text>
+  <rect x="130" y="123" width="28" height="28" rx="8" fill="url(#${id}k)"/><rect x="130" y="123" width="28" height="28" rx="8" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".5"/>
+  <text class="fk" x="144" y="141.2" text-anchor="middle">${ps.length > 99 ? '99+' : ps.length}</text>
   </svg></button>`;
 }
 function folderHTML() {
