@@ -98,6 +98,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .title-row .lead{font-size:14px;line-height:1.2;color:var(--muted);max-width:none}
 .title-row .lead .serif{font-size:18px}
 .start .input,.start .btn{height:clamp(48px,7dvh,58px)}
+.resume{display:flex;gap:12px;align-items:center}
+.resume-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:60px;padding:0 16px 0 20px;border:0;border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent);text-align:left}
+.resume-go svg{width:20px;height:20px;flex:none;color:var(--accent)}
+.rs-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);flex:none;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.rs-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rs-t b{font:600 14px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-t small{font:400 12px var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-ghost.danger{color:#FF7A6B}
 .mini-row{display:flex;gap:12px}
 .mini-row .btn{font-size:14px}
 .mini-row .btn{flex:1 1 0;min-width:0;padding:0 16px}
@@ -381,6 +390,7 @@ const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const IC = (d, extra = '') => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
 const I = {
   gallery: IC('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/>'),
+  home: IC('<path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>'),
   logout: IC('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>'),
   install: IC('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3"/>'),
   wheel: IC('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/>'),
@@ -606,6 +616,8 @@ async function joinRoom(btn) {
   } catch (e) { fail(e); } finally { btn.classList.remove('busy'); }
 }
 async function enter(code) {
+  if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
+  S.home = false;
   S.code = code; S.spun = -1;
   localStorage.setItem('lovy:room', code);
   history.replaceState(null, '', location.pathname + '?r=' + code);
@@ -616,9 +628,9 @@ async function enter(code) {
   subscribe();
 }
 function leave(silent) {
-  if (!silent && !confirm('Вийти з гри? Повернутись можна за тим самим кодом.')) return;
+  if (!silent && !confirm(`Вийти з гри ${S.code || ''}? Повернутись можна за тим самим кодом.`)) return;
   if (S.chan) sb.removeChannel(S.chan);
-  S.chan = null; S.code = null; S.room = null; S.players = []; S.photos = [];
+  S.chan = null; S.code = null; S.room = null; S.players = []; S.photos = []; S.home = false;
   if (S.myIds && S.myIds.length) S.me.id = S.myIds[0];
   localStorage.removeItem('lovy:room');
   history.replaceState(null, '', location.pathname);
@@ -637,7 +649,7 @@ async function shareRoom() {
 function screenKey() {
   if (!S.user) return 'auth';
   if (S.gallery) return 'gallery';
-  if (!S.code || !S.room) return 'start';
+  if (!S.code || !S.room || S.home) return 'start';
   const r = S.room;
   if (r.status === 'lobby') return 'lobby';
   if (r.status === 'results') return 'results';
@@ -665,6 +677,7 @@ function render() {
     else if (key.startsWith('hunt')) updateHunt();
     else if (key === 'results') paint(resultsHTML());
     else if (key === 'gallery') paint(galleryHTML());
+    else if (key === 'start') { const r = $('#resumeSub'); if (r) r.textContent = resumeText(); }
   }
 }
 // перемальовує екран, не губляючи те, що людина друкує
@@ -684,7 +697,7 @@ setInterval(() => {
 // ---------- старт
 function mountStart() {
   night(false);
-  const urlCode = (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '').slice(0, 4);
+  const urlCode = S.home ? '' : (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '').slice(0, 4);
   const cards = [
     ['Графіті', 'graffiti', 1, 18, -8, 0],
     ['Смішна вивіска', 'sign', 35, 0, 5, 1.2],
@@ -698,6 +711,7 @@ function mountStart() {
       <div class="mini logo-fig">${LOGO_FIG}</div>
     </div></div>
     <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl logo-word" aria-label="PHOTAY">${LOGO_WORD}</h1></div>
+    ${S.room && S.home ? `<div class="resume"><button class="resume-go" data-act="resume"><span class="rs-dot"></span><span class="rs-t"><b>Назад у гру ${esc(S.code)}</b><small id="resumeSub">${esc(resumeText())}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="icon-btn" data-act="leave" aria-label="Вийти з гри ${esc(S.code)} назовсім">${X_SVG}</button></div>` : ''}
     <input class="input" id="name" placeholder="Твоє імʼя" maxlength="16" value="${esc(S.me.name)}" autocomplete="given-name">
     <button class="btn btn-green" data-act="create">Створити гру</button>
     <div class="join-row">
@@ -713,6 +727,13 @@ function mountStart() {
   fitHero();
 }
 // блок із фото стискається під висоту екрана, щоб нічого не треба було гортати
+function resumeText() {
+  const r = S.room; if (!r) return '';
+  if (r.status === 'lobby') return `лобі · ${S.players.length}/4 гравців`;
+  if (r.status === 'results') return 'гру закінчено · результати';
+  if (r.status === 'round') return `раунд ${r.round} · лови: ${r.task || ''}`;
+  return r.round ? `раунд ${r.round} · колесо` : 'колесо';
+}
 function fitHero() {
   const h = $('.start .hero'); if (!h) return;
   h.style.setProperty('--k', Math.min(1, h.clientHeight / 350, h.clientWidth / 390).toFixed(3));
@@ -741,7 +762,7 @@ function lobbyHTML() {
     </div>`;
   return `
   <div class="screen">
-    <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><span class="neon">${S.players.length}/4 у грі</span><button class="icon-btn" data-act="share" aria-label="Поділитись">${SHARE_SVG}</button></div>
+    <div class="top"><button class="icon-btn" data-act="home" aria-label="На головну">${I.home}</button><span class="neon">${S.players.length}/4 у грі</span><button class="icon-btn" data-act="share" aria-label="Поділитись">${SHARE_SVG}</button></div>
     <div class="card codecard"><div><div class="label">Код кімнати</div><div class="bigcode">${r.code}</div></div><button class="btn btn-light sm" data-act="share">Надіслати</button></div>
     <div class="slots">${slots}</div>
     ${settings}
@@ -792,7 +813,7 @@ function mountWheel() {
   const r = S.room;
   $app.innerHTML = `
   <div class="screen">
-    <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><span class="neon" id="roundPill"></span><span class="icon-btn ghost"></span></div>
+    <div class="top"><button class="icon-btn" data-act="home" aria-label="На головну">${I.home}</button><span class="neon" id="roundPill"></span><span class="icon-btn ghost"></span></div>
     <div class="wheel-title"><span class="serif">крути</span> і лови!</div>
     <div class="wheel-wrap"><div class="wheel-clip"><div class="wheel" id="wheel">${wheelSVG(sectors(r))}</div></div>${POINTER}</div>
     <div class="foot" id="wheelFoot"></div>
@@ -871,7 +892,7 @@ function mountHunt() {
   const r = S.room, [bg] = taskColor(r.task);
   $app.innerHTML = `
   <div class="screen hunt">
-    <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><div class="neon" id="scorePill"></div><span class="chip" id="roundChip">раунд ${r.round}</span></div>
+    <div class="top"><button class="icon-btn" data-act="home" aria-label="На головну">${I.home}</button><div class="neon" id="scorePill"></div><span class="chip" id="roundChip">раунд ${r.round}</span></div>
     <div class="dcard task-card" style="--c:${bg}">
       <div class="blob"></div>
       <div class="task-top"><span class="serif">Лови:</span>${typeOf(r.task) ? `<span class="ttype">${typeOf(r.task)}</span>` : ''}</div>
@@ -1120,7 +1141,7 @@ function resultsHTML() {
   }).join('');
   return `
   <div class="screen">
-    <div class="top"><button class="icon-btn" data-act="leave" aria-label="Вийти">${X_SVG}</button><span class="neon">${photosWord(total)}</span><span class="icon-btn ghost"></span></div>
+    <div class="top"><button class="icon-btn" data-act="home" aria-label="На головну">${I.home}</button><span class="neon">${photosWord(total)}</span><span class="icon-btn ghost"></span></div>
     <h1 class="h-l"><span class="serif blue">Хто</span> наловив<br>більше?</h1>
     <div class="podium">${podium}</div>
     ${win ? `<div class="dcard lb-card"><span class="ic">${I.trophy}</span><div style="flex:1"><div class="label">Переможець</div><div style="font:800 20px var(--head)">${esc(win.p.name)}</div></div><div class="big">${win.n}</div></div>` : ''}
@@ -1243,17 +1264,36 @@ function dotMatrix(n) {
   const lit = new Map([...cells].sort((a, b) => a.d - b.d).slice(0, Math.min(n, 81)).map(c => [c.i, c.d]));
   return cells.map(c => { const d = lit.get(c.i); return `<i class="${d === undefined ? '' : d < .5 ? 'r' : d < 2.5 ? 'o' : 'y'}"></i>`; }).join('');
 }
+// приховані ігри: тільки з твоєї галереї, в інших гравців фото лишаються; зберігається в акаунті
+const hiddenGames = () => new Set(((S.user && S.user.user_metadata) || {}).hidden_games || []);
+async function hideGame(hide) {
+  const g = S.gallery; const cur = [...hiddenGames()];
+  let next;
+  if (hide) {
+    const key = g.open.split(':').slice(1).join(':'), [room, game] = key.split('-');
+    if (!confirm(`Видалити папку «гра ${room}» з твоєї галереї?\nУ інших гравців ці фото лишаться.`)) return;
+    next = [...new Set([...cur, key])]; g.open = null;
+  } else next = [];
+  S.user = { ...S.user, user_metadata: { ...(S.user.user_metadata || {}), hidden_games: next } };
+  render();
+  const { data, error } = await sb.auth.updateUser({ data: { hidden_games: next } });
+  if (error) return fail(error);
+  if (data && data.user) S.user = data.user;
+  toast(hide ? 'Папку видалено' : 'Ігри повернуто');
+}
 function galleryHTML() {
   const g = S.gallery, data = g.data;
   if (data && g.open) return folderHTML();
+  const hid = hiddenGames(), hiddenN = data ? new Set(data.photos.filter(p => hid.has(p.room + '-' + p.game)).map(p => p.room + '-' + p.game)).size : 0;
   const head = `<div class="top"><button class="icon-btn" data-act="gback" aria-label="Назад">${X_SVG}</button><span class="neon">Галерея</span><span class="icon-btn ghost"></span></div>
     <h1 class="h-l">Увесь <span class="serif blue">улов</span></h1>`;
   if (!data) return `<div class="screen gal">${head}<p class="wait">Збираємо фото…</p></div>`;
   const isMine = p => (S.myIds || [S.me.id]).includes(p.player_id);
-  const mineN = data.photos.filter(isMine).length;
-  const list = g.mode === 'mine' ? data.photos.filter(isMine) : data.photos;
-  const seg = `<div class="seg" style="margin:0"><button data-act="gmode" data-v="mine" class="${g.mode === 'mine' ? 'on' : ''}">Мої · ${mineN}</button><button data-act="gmode" data-v="all" class="${g.mode === 'all' ? 'on' : ''}">Усі · ${data.photos.length}</button></div>`;
-  if (!list.length) return `<div class="screen gal">${head}${seg}<div class="card"><p class="lead" style="font-size:15px">${data.photos.length ? 'Твоїх фото тут ще нема — перемкнись на «Усі».' : 'Ще нема жодного фото. Зіграй першу гру — і все наловлене зʼявиться тут.'}</p></div></div>`;
+  const vis = data.photos.filter(p => !hid.has(p.room + '-' + p.game));
+  const mineN = vis.filter(isMine).length;
+  const list = g.mode === 'mine' ? vis.filter(isMine) : vis;
+  const seg = `<div class="seg" style="margin:0"><button data-act="gmode" data-v="mine" class="${g.mode === 'mine' ? 'on' : ''}">Мої · ${mineN}</button><button data-act="gmode" data-v="all" class="${g.mode === 'all' ? 'on' : ''}">Усі · ${vis.length}</button></div>`;
+  if (!list.length) return `<div class="screen gal">${head}${seg}<div class="card"><p class="lead" style="font-size:15px">${vis.length ? 'Твоїх фото тут ще нема — перемкнись на «Усі».' : 'Ще нема жодного фото. Зіграй першу гру — і все наловлене зʼявиться тут.'}</p></div>${hiddenN ? `<button class="btn btn-ghost" data-act="gunhide">Повернути видалені ігри · ${hiddenN}</button>` : ''}</div>`;
   const sel = list.find(p => String(p.id) === String(g.sel)) || list[0];
   const selPl = data.players.find(x => x.room === sel.room && x.id === sel.player_id);
   const when = new Date(sel.created_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
@@ -1276,7 +1316,7 @@ function galleryHTML() {
   const peopleFolders = [...people.entries()].sort((a, b) => b[1].ps.length - a[1].ps.length).map(([k, x]) => folderSVG(x.ps, x.name, photosWord(x.ps.length), pcol(x.pl).bg, 'player', k)).join('');
   const secs = `<div class="gsec"><div class="gs-h"><b>Ігри</b><span>${games.size}</span></div><div class="folders">${gameFolders}</div></div>
     <div class="gsec"><div class="gs-h"><b>Гравці</b><span>${people.size}</span></div><div class="folders">${peopleFolders}</div></div>`;
-  return `<div class="screen gal">${head}${hero}${seg}${secs}</div>`;
+  return `<div class="screen gal">${head}${hero}${seg}${secs}${hiddenN ? `<button class="btn btn-ghost" data-act="gunhide">Повернути видалені ігри · ${hiddenN}</button>` : ''}</div>`;
 }
 // ---------- папки галереї: задня стінка кольору гри чи гравця, фото визирають, спереду матове скло
 const FOLDER_C = ['#FFDD61', '#E32828', '#FF5B2E', '#6A4C9C', '#2B7A3D', '#97D3AF', '#F6A5C8'];
@@ -1316,7 +1356,8 @@ function folderSVG(ps, title, sub, color, kind, key) {
 function folderHTML() {
   const g = S.gallery, data = g.data, [kind, ...rest] = g.open.split(':'), key = rest.join(':');
   const isMine = p => (S.myIds || [S.me.id]).includes(p.player_id);
-  const list = g.mode === 'mine' ? data.photos.filter(isMine) : data.photos;
+  const hid = hiddenGames(), vis = data.photos.filter(p => !hid.has(p.room + '-' + p.game));
+  const list = g.mode === 'mine' ? vis.filter(isMine) : vis;
   const plOf = p => data.players.find(x => x.room === p.room && x.id === p.player_id);
   const ps = kind === 'game' ? list.filter(p => p.room + '-' + p.game === key) : list.filter(p => ((plOf(p) || {}).name || 'Гравець').trim().toLowerCase() === key);
   if (!ps.length) { g.open = null; return galleryHTML(); }
@@ -1331,7 +1372,8 @@ function folderHTML() {
     <h1 class="h-l">${title}</h1>
     <p class="label">${kind === 'game' ? date : (games === 1 ? '1 гра' : games + ' ' + (games < 5 ? 'гри' : 'ігор'))}</p>
     ${pls.length ? `<div class="gs-av">${pls.map(x => avatar(x)).join('')}</div>` : ''}
-    <div class="ggrid">${tiles}</div></div>`;
+    <div class="ggrid">${tiles}</div>
+    ${kind === 'game' ? '<button class="btn btn-ghost danger" data-act="ghide">Видалити папку</button>' : ''}</div>`;
 }
 
 // ---------- кліп
@@ -1644,6 +1686,10 @@ const actions = {
   verify: a => verifyCode(a),
   chmail: () => { S.auth = { step: 'email', email: S.auth.email, wait: 0 }; mountAuth(); },
   logout: () => logout(),
+  home: () => { S.home = true; render(); },
+  resume: () => { S.home = false; render(); },
+  ghide: () => hideGame(true),
+  gunhide: () => hideGame(false),
   gback: () => { S.gallery = null; render(); },
   gmode: a => { S.gallery.mode = a.dataset.v; S.gallery.sel = null; S.gallery.open = null; render(); },
   gfold: a => { S.gallery.open = a.dataset.k; S.gallery.y = window.scrollY; render(); window.scrollTo(0, 0); },
