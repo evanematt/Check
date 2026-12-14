@@ -145,6 +145,46 @@ button{font:inherit;color:inherit;cursor:pointer}
 .otp{letter-spacing:.42em;font-size:24px;padding-left:.42em}
 .err{color:#FF7A6B;font-weight:500;font-size:14px;line-height:1.4}
 .err:empty{display:none}
+.who{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 8px;border:0;border-radius:999px;background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);font:400 14px var(--body)}
+.who b{color:var(--ink);font:600 14px var(--head)}
+.who .av{width:28px;height:28px;font-size:12px;border-width:0}
+.who svg{width:16px;height:16px}
+/* форми: нікнейм, створити / приєднатися */
+.screen.form-s{min-height:100dvh;gap:16px}
+.form-s .fh{display:flex;flex-direction:column;gap:8px;margin:8px 0 8px}
+.form-s .fh h2{font:600 24px/1.2 var(--head)}
+.form-s .fh p{font-size:14px;color:var(--muted);line-height:1.45}
+.form-s .fields{display:flex;flex-direction:column;gap:8px}
+.form-s .grow{flex:1}
+.ltitle{font:600 24px/1.2 var(--head);overflow-wrap:break-word;margin-top:8px}
+/* онбординг */
+.screen.onb{height:100dvh;min-height:0;overflow:hidden;gap:24px}
+.onb .top{justify-content:flex-end}
+.onb .skip{border:0;background:none;color:var(--muted);font:500 14px var(--body);height:44px;padding:0 8px;display:inline-flex;align-items:center;gap:4px}
+.onb .ill{flex:1 1 0;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
+.onb .txt{display:flex;flex-direction:column;gap:12px}
+.onb .txt h2{font:600 28px/1.15 var(--head);letter-spacing:-.01em}
+.onb .txt h2 .serif{color:var(--accent);font-size:32px}
+.onb .txt p{font-size:16px;line-height:1.45;color:#B9B9BE;max-width:32ch}
+.onb .dots{display:flex;gap:8px}
+.onb .dots i{width:8px;height:8px;border-radius:4px;background:#3A3A3E;transition:width .3s,background .3s}
+.onb .dots i.on{width:24px;background:var(--accent)}
+.onb .anim{animation:onbIn .5s cubic-bezier(.2,1.1,.4,1) both}
+.onb .txt.anim{animation-delay:.08s}
+@keyframes onbIn{from{opacity:0;transform:translateX(32px)}}
+.onb .ill .hero-in{position:relative;left:auto;top:auto;translate:none;width:390px;height:350px;scale:var(--k,1)}
+.onb .ill .hcard{animation:cardIn .6s cubic-bezier(.25,1.5,.5,1) calc(var(--i)*.12s) both,float 6s ease-in-out var(--fd) infinite}
+.onb .owheel{width:min(76vw,300px,34dvh);aspect-ratio:1;border-radius:50%;overflow:hidden;animation:spin 14s linear infinite;box-shadow:0 0 0 6px #1C1C1E}
+.onb .owheel svg{width:100%;height:100%;display:block}
+.onb .ofig{position:absolute;right:4%;bottom:4%;width:96px;color:var(--accent);animation:float 5s ease-in-out infinite}
+.onb .phone{height:min(100%,360px);width:auto;aspect-ratio:9/17;border-radius:32px;border:4px solid #3A3A3E;background:#141416;position:relative;padding:28px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-content:start}
+.onb .phone i{aspect-ratio:1;border-radius:12px;background:#2A2A2D}
+.onb .phone i.me{background:var(--accent);display:grid;place-items:center;color:var(--on-accent);animation:pop .6s .3s cubic-bezier(.3,1.6,.5,1) both;box-shadow:0 0 24px rgba(255,247,4,.4)}
+.onb .phone i.me svg{width:70%}
+.onb ol{list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.onb li{counter-increment:s;display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.35;color:#D6D6DA}
+.onb li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:600 12px var(--head)}
+.onb .btns{display:flex;flex-direction:column;gap:8px}
 
 .hcard{position:absolute;width:126px;height:162px;border-radius:24px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.5);font:700 14px/1.05 var(--head);border:4px solid #F4F4F0;animation:float 6s ease-in-out var(--fd,0s) infinite;text-transform:uppercase}
 .hcard.photo{padding:0;overflow:hidden;background:#ddd center/cover no-repeat;justify-content:flex-end}
@@ -169,7 +209,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes spin{to{rotate:360deg}}
 
 /* lobby */
-.codecard{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.codecard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.codecard>div:first-child{flex:1 1 180px}
 .bigcode{font:900 48px/1 var(--disp);letter-spacing:.06em;margin-top:8px}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .slot{aspect-ratio:1/1.05;border-radius:24px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;font:600 20px/1.15 var(--head);box-shadow:0 12px 30px rgba(0,0,0,.4);position:relative;overflow:hidden;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
@@ -455,6 +496,7 @@ const S = {
   code: null, room: null, players: [], photos: [], offset: 0,
   screen: null, chan: null, spun: -1, pending: [], local: {}, video: null,
   user: null, auth: { step: 'email', email: '', wait: 0 },
+  view: null, invite: null, onb: 0,
 };
 const saveMe = () => localStorage.setItem('lovy:me', JSON.stringify(S.me));
 const now = () => Date.now() + S.offset;
@@ -514,20 +556,25 @@ async function patchRoom(p) {
 }
 
 // ---------- кімнати
-function readName() {
-  const el = $('#name'); const name = (el ? el.value : S.me.name).trim().slice(0, 16);
-  if (!name) { toast('Напиши своє імʼя'); el && el.focus(); return null; }
-  S.me.name = name; saveMe();
-  if (S.user && (S.user.user_metadata || {}).name !== name) sb.auth.updateUser({ data: { name } }).then(({ data }) => { if (data && data.user) S.user = data.user; }).catch(() => {});
-  return name;
+const nick = () => ((S.user && S.user.user_metadata) || {}).name || '';
+async function saveNick(btn) {
+  const el = $('#nick'); const name = (el ? el.value : '').trim().replace(/\s+/g, ' ').slice(0, 16);
+  if (!name) { formErr('Придумай собі нікнейм'); el && el.focus(); return; }
+  btn && btn.classList.add('busy');
+  const { data, error } = await sb.auth.updateUser({ data: { name } });
+  btn && btn.classList.remove('busy');
+  if (error) return fail(error);
+  S.user = data.user; S.me.name = name; saveMe(); S.view = null;
+  if (!(await takeInvite())) render();
 }
+function formErr(t) { const el = $('#ferr'); if (el) el.textContent = t || ''; }
 
 // ---------- акаунт: вхід кодом із пошти
 // player_id живе в метаданих акаунта, тож на будь-якому телефоні ти — той самий гравець і бачиш свої старі фото
 async function linkUser(u) {
   S.user = u;
   const md = u.user_metadata || {};
-  if (!S.me.name && md.name) S.me.name = md.name;
+  if (md.name) S.me.name = md.name;
   // привʼязуємо id цього телефона (і збережений в акаунті) — сервер повертає всі id акаунта, перший основний
   let ids = null;
   for (const pid of [...new Set([S.me.id, md.player_id].filter(Boolean))]) {
@@ -604,50 +651,78 @@ async function logout() {
   render();
 }
 // сервер сам садить у кімнату й вибирає вільний колір
-async function joinAs(code) {
-  const { data, error } = await sb.rpc('hunt_join', { c: code, nm: S.me.name });
-  if (error) throw error;
-  if (data !== 'none' && data !== 'full') S.me.id = data;
-  return data;
+const ROOM_ERR = {
+  title: 'Назва лобі — від 2 до 24 символів',
+  pass: 'Пароль — від 4 до 32 символів',
+  taken: 'Лобі з такою назвою вже є. Придумай іншу',
+  none: 'Лобі з такою назвою не знайшли. Перевір назву',
+  bad: 'Пароль не підходить',
+  full: 'Лобі вже повне — там 4 гравці',
+  slow: 'Забагато спроб. Зачекай 10 хвилин',
+};
+function readRoomForm() {
+  const t = ($('#rtitle').value || '').trim().replace(/\s+/g, ' '), pw = $('#rpass').value || '';
+  if (t.length < 2) { formErr(ROOM_ERR.title); $('#rtitle').focus(); return null; }
+  if (pw.length < 4) { formErr(ROOM_ERR.pass); $('#rpass').focus(); return null; }
+  formErr(''); return { t, pw };
+}
+async function roomRpc(btn, fn, args) {
+  btn && btn.classList.add('busy');
+  try {
+    const { data, error } = await sb.rpc(fn, { ...args, nm: nick() || S.me.name });
+    if (error) throw error;
+    if (data && data.error) { formErr(ROOM_ERR[data.error] || ROOM_ERR.none); return false; }
+    S.view = null;
+    await enter(data.code);
+    return true;
+  } catch (e) { fail(e); return false; } finally { btn && btn.classList.remove('busy'); }
 }
 async function createRoom(btn) {
-  if (!readName()) return;
-  btn.classList.add('busy');
-  try {
-    for (let i = 0; i < 8; i++) {
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      const { error } = await sb.from('hunt_rooms').insert({ code, host: S.me.id, tasks: typedTasks() });
-      if (!error) { await joinAs(code); return enter(code); }
-      if (error.code !== '23505') throw error;
-    }
-  } catch (e) { fail(e); } finally { btn.classList.remove('busy'); }
+  const f = readRoomForm(); if (!f) return;
+  await roomRpc(btn, 'hunt_create', { t: f.t, pw: f.pw, tasks: typedTasks() });
 }
 async function joinRoom(btn) {
-  if (!readName()) return;
-  const code = ($('#code').value || '').replace(/\D/g, '');
-  if (code.length !== 4) { toast('Код кімнати — 4 цифри'); return; }
-  btn.classList.add('busy');
+  const f = readRoomForm(); if (!f) return;
+  await roomRpc(btn, 'hunt_join_pw', { t: f.t, pw: f.pw });
+}
+// посилання-запрошення: ?j=ключ. Ключ ховаємо до входу (навіть якщо спершу треба зареєструватись)
+const urlInv = new URLSearchParams(location.search).get('j');
+if (urlInv && /^[0-9a-f]{16,64}$/.test(urlInv)) { localStorage.setItem('lovy:inv', urlInv); history.replaceState(null, '', location.pathname); }
+async function takeInvite() {
+  const inv = localStorage.getItem('lovy:inv');
+  if (!inv || !S.user || !nick()) return false;
+  localStorage.removeItem('lovy:inv');
   try {
-    const res = await joinAs(code);
-    if (res === 'none') { toast('Такої кімнати нема 🤔'); return; }
-    if (res === 'full') { toast('Кімната вже повна — там 4 гравці'); return; }
-    await enter(code);
-  } catch (e) { fail(e); } finally { btn.classList.remove('busy'); }
+    const { data, error } = await sb.rpc('hunt_join_invite', { inv, nm: nick() });
+    if (error) throw error;
+    if (data && data.error) { render(); toast(data.error === 'full' ? ROOM_ERR.full : 'Запрошення застаріло — попроси нове посилання'); return true; }
+    await enter(data.code);
+    return true;
+  } catch (e) { fail(e); return false; }
 }
 async function enter(code) {
   if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
   S.home = false;
   S.code = code; S.spun = -1;
   localStorage.setItem('lovy:room', code);
-  history.replaceState(null, '', location.pathname + '?r=' + code);
+  S.invite = null;
+  history.replaceState(null, '', location.pathname);
   await syncClock();
   await loadAll();
   const mine = S.players.find(p => (S.myIds || []).includes(p.id));
   if (mine) S.me.id = mine.id;
   subscribe();
+  getInvite().catch(() => {});
+}
+const roomName = r => (r && r.title) || (r ? 'гра ' + r.code : '');
+async function getInvite() {
+  if (S.invite && S.invite.code === S.code) return S.invite.key;
+  const code = S.code; const { data } = await sb.rpc('hunt_invite', { c: code });
+  if (data && S.code === code) S.invite = { code, key: data };
+  return data;
 }
 function leave(silent) {
-  if (!silent && !confirm(`Вийти з гри ${S.code || ''}? Повернутись можна за тим самим кодом.`)) return;
+  if (!silent && !confirm(`Вийти з лобі «${roomName(S.room)}»? Повернутись можна за назвою й паролем або за посиланням.`)) return;
   if (S.chan) sb.removeChannel(S.chan);
   S.chan = null; S.code = null; S.room = null; S.players = []; S.photos = []; S.home = false;
   if (S.myIds && S.myIds.length) S.me.id = S.myIds[0];
@@ -656,8 +731,10 @@ function leave(silent) {
   render();
 }
 async function shareRoom() {
-  const url = location.origin + location.pathname + '?r=' + S.code;
-  const text = `Го ловити фото! Код кімнати: ${S.code}`;
+  const key = await getInvite().catch(() => null);
+  if (!key) return toast('Не вийшло зробити посилання. Перевір інтернет');
+  const url = location.origin + location.pathname + '?j=' + key;
+  const text = `Го ловити фото в PHOTAY! Лобі «${roomName(S.room)}» — тисни посилання, щоб зайти.`;
   try {
     if (navigator.share) await navigator.share({ title: 'PHOTAY', text, url });
     else { await navigator.clipboard.writeText(text + ' ' + url); toast('Посилання скопійовано'); }
@@ -666,9 +743,10 @@ async function shareRoom() {
 
 // ---------- рендер
 function screenKey() {
-  if (!S.user) return 'auth';
+  if (!S.user) return localStorage.getItem('lovy:onb') ? 'auth' : 'onb';
+  if (!nick() || S.view === 'nick') return 'nick';
   if (S.gallery) return 'gallery';
-  if (!S.code || !S.room || S.home) return 'start';
+  if (!S.code || !S.room || S.home) return S.view === 'create' || S.view === 'join' ? S.view : 'start';
   const r = S.room;
   if (r.status === 'lobby') return 'lobby';
   if (r.status === 'results') return 'results';
@@ -684,6 +762,9 @@ function render() {
     closeCamera();
     window.scrollTo(0, 0);
     if (key === 'auth') mountAuth();
+    else if (key === 'onb') mountOnb();
+    else if (key === 'nick') paint(nickHTML());
+    else if (key === 'create' || key === 'join') paint(roomFormHTML(key));
     else if (key === 'start') mountStart();
     else if (key === 'lobby') { night(false); paint(lobbyHTML()); }
     else if (key === 'wheel') mountWheel();
@@ -719,7 +800,6 @@ function mountStart() {
   night(false);
   const play = !introPlayed && !S.home && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   introPlayed = true;
-  const urlCode = S.home ? '' : (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '').slice(0, 4);
   const cards = [
     ['Графіті', 'graffiti', 1, 18, -8, 0],
     ['Смішна вивіска', 'sign', 35, 0, 5, 1.2],
@@ -736,13 +816,10 @@ function mountStart() {
     <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl logo-word" aria-label="PHOTAY">${LOGO_WORD}</h1></div>
     <div class="sp"></div>
     <div class="form">
-    ${S.room && S.home ? `<div class="resume"><button class="resume-go" data-act="resume"><span class="rs-dot"></span><span class="rs-t"><b>Назад у гру ${esc(S.code)}</b><small id="resumeSub">${esc(resumeText())}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="icon-btn" data-act="leave" aria-label="Вийти з гри ${esc(S.code)} назовсім">${X_SVG}</button></div>` : ''}
-    <input class="input" id="name" placeholder="Твоє імʼя" maxlength="16" value="${esc(S.me.name)}" autocomplete="given-name">
-    <button class="btn btn-green" data-act="create">Створити гру</button>
-    <div class="join-row">
-      <input class="input code-input" id="code" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(urlCode)}">
-      <button class="btn btn-light" data-act="join">Увійти</button>
-    </div>
+    ${S.room && S.home ? `<div class="resume"><button class="resume-go" data-act="resume"><span class="rs-dot"></span><span class="rs-t"><b>Назад у «${esc(roomName(S.room))}»</b><small id="resumeSub">${esc(resumeText())}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="icon-btn" data-act="leave" aria-label="Вийти з гри ${esc(S.code)} назовсім">${X_SVG}</button></div>` : ''}
+    <button class="who" data-act="nick" aria-label="Змінити нікнейм">${avatar({ name: nick(), color: 0 })}<span>ти — <b>${esc(nick())}</b></span>${PEN}</button>
+    <button class="btn btn-green" data-act="newroom">Створити лобі</button>
+    <button class="btn btn-light" data-act="joinroom">Приєднатися</button>
     <div class="mini-row">
       <button class="btn btn-light" data-act="gallery">${I.gallery}Галерея</button>
       ${installed() ? '' : `<button class="btn btn-light" data-act="install">${I.install}На екран</button>`}
@@ -767,6 +844,81 @@ function runIntro() {
   el.addEventListener('pointerdown', out, { once: true });
 }
 // блок із фото стискається під висоту екрана, щоб нічого не треба було гортати
+const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13 7 4 4"/></svg>';
+const BACK = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+function nickHTML() {
+  const edit = !!nick();
+  return `<div class="screen form-s">
+    <div class="top">${edit ? `<button class="icon-btn" data-act="formback" aria-label="Назад">${BACK}</button>` : '<span></span>'}<span></span></div>
+    <div class="fh"><h2>${edit ? 'Змінити нікнейм' : 'Як тебе звати в грі?'}</h2><p>Цей нікнейм бачитимуть інші гравці в лобі, на подіумі й у кліпі.</p></div>
+    <div class="fields"><label class="flabel" for="nick">Нікнейм</label>
+    <input class="input" id="nick" maxlength="16" autocomplete="nickname" placeholder="наприклад, єва" value="${esc(nick() || S.me.name || '')}"></div>
+    <p class="err" id="ferr" role="alert"></p>
+    <div class="grow"></div>
+    <button class="btn btn-green" data-act="savenick">${edit ? 'Зберегти' : 'Далі'}</button>
+  </div>`;
+}
+function roomFormHTML(kind) {
+  const create = kind === 'create';
+  return `<div class="screen form-s">
+    <div class="top"><button class="icon-btn" data-act="formback" aria-label="Назад">${BACK}</button><span></span></div>
+    <div class="fh"><h2>${create ? 'Нове лобі' : 'Приєднатися до лобі'}</h2><p>${create
+      ? 'Придумай назву й пароль. Друзі введуть їх у себе — або просто кинь їм посилання з лобі.'
+      : 'Введи назву лобі й пароль, які дав той, хто його створив. Якщо в тебе є посилання — просто відкрий його.'}</p></div>
+    <div class="fields"><label class="flabel" for="rtitle">Назва лобі</label>
+    <input class="input" id="rtitle" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${create ? 'наприклад, подільські коти' : 'назва'}"></div>
+    <div class="fields"><label class="flabel" for="rpass">Пароль</label>
+    <input class="input" id="rpass" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="мінімум 4 символи"></div>
+    <p class="err" id="ferr" role="alert"></p>
+    <div class="grow"></div>
+    <button class="btn btn-green" data-act="${create ? 'create' : 'join'}">${create ? 'Створити лобі' : 'Увійти'}</button>
+  </div>`;
+}
+// ---------- онбординг (до реєстрації)
+function onbSlides() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const cards = [['Графіті', 'graffiti', 1, 18, -8, 0], ['Смішна вивіска', 'sign', 35, 0, 5, 1.2], ['Кіт, що осуджує', 'cat', 12, 176, 6, 2], ['Мем на стіні', 'poster', 50, 164, -7, .6]];
+  const slides = [
+    { ill: `<div class="hero-in">${cards.map(([t, img, l, top, rot, d], i) => `<div class="hcard photo" style="position:absolute;left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');--fd:-${d}s;--i:${i}"><span>${t}</span></div>`).join('')}</div>`,
+      h: '<span class="serif">Фото-полювання</span><br>з друзями', p: 'До 4 гравців, одне місто і купа дивних знахідок на вулиці.' },
+    { ill: `<div class="owheel">${wheelSVG(DEFAULT_TASKS.slice(0, 8), true)}</div><div class="ofig">${LOGO_FIG}</div>`,
+      h: 'Колесо обирає —<br><span class="serif">ти ловиш</span>', p: 'Хто більше сфоткає, той і виграв. А з усіх кадрів у кінці збирається кліп.' },
+  ];
+  if (!installed()) slides.push({
+    ill: `<div class="phone">${Array.from({ length: 11 }, (_, i) => i === 4 ? `<i class="me">${LOGO_FIG}</i>` : '<i></i>').join('')}</div>`,
+    h: 'Додай PHOTAY<br>на <span class="serif">головний екран</span>',
+    p: 'Так сайт працює як справжня апка: на весь екран, з камерою і без рядка браузера.',
+    steps: installEvt ? null : ios
+      ? ['Натисни <b>Поділитись</b> внизу Safari', 'Обери <b>На екран «Додому»</b>', 'Натисни <b>Додати</b>']
+      : ['Відкрий меню браузера <b>⋮</b>', 'Обери <b>Додати на головний екран</b>', 'Підтверди — і відкривай PHOTAY з іконки'],
+    install: true,
+  });
+  return slides;
+}
+function mountOnb() {
+  const sl = onbSlides(), i = Math.min(S.onb, sl.length - 1), x = sl[i], last = i === sl.length - 1;
+  $app.innerHTML = `<div class="screen onb">
+    <div class="top"><button class="skip" data-act="onbskip">${last ? '' : 'Пропустити'}</button></div>
+    <div class="ill anim">${x.ill}</div>
+    <div class="txt anim"><div class="dots">${sl.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><h2>${x.h}</h2><p>${x.p}</p>
+      ${x.steps ? `<ol>${x.steps.map(t => `<li><span>${t}</span></li>`).join('')}</ol>` : ''}</div>
+    <div class="btns">${x.install && installEvt ? `<button class="btn btn-green" data-act="onbinstall">${I.install}Встановити</button><button class="btn btn-ghost" data-act="onbskip">Пізніше</button>`
+      : `<button class="btn btn-green" data-act="onbnext">${last ? 'Почати' : 'Далі'}</button>`}</div>
+  </div>`;
+  const hi = $('.onb .hero-in'), ill = $('.onb .ill');
+  if (hi) hi.style.setProperty('--k', Math.min(1, ill.clientHeight / 350, ill.clientWidth / 390).toFixed(3));
+  // свайп
+  const el = $('.screen.onb'); let sx = null;
+  el.addEventListener('pointerdown', e => { sx = e.clientX; });
+  el.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) onbGo(dx < 0 ? 1 : -1); });
+}
+function onbGo(d) {
+  const n = onbSlides().length, k = S.onb + d;
+  if (k < 0) return;
+  if (k >= n) return onbDone();
+  S.onb = k; mountOnb();
+}
+function onbDone() { localStorage.setItem('lovy:onb', '1'); render(); }
 function resumeText() {
   const r = S.room; if (!r) return '';
   if (r.status === 'lobby') return `лобі · ${S.players.length}/4 гравців`;
@@ -803,7 +955,7 @@ function lobbyHTML() {
   return `
   <div class="screen">
     <div class="top"><button class="icon-btn" data-act="home" aria-label="На головну">${I.home}</button><span class="neon">${S.players.length}/4 у грі</span><button class="icon-btn" data-act="share" aria-label="Поділитись">${SHARE_SVG}</button></div>
-    <div class="card codecard"><div><div class="label">Код кімнати</div><div class="bigcode">${r.code}</div></div><button class="btn btn-light sm" data-act="share">Надіслати</button></div>
+    <div class="card codecard"><div style="min-width:0"><div class="label">Лобі</div><div class="ltitle">${esc(roomName(r))}</div></div><button class="btn btn-light sm" data-act="share">Запросити</button></div>
     <div class="slots">${slots}</div>
     ${settings}
     ${host
@@ -1285,16 +1437,18 @@ async function openGallery() {
     const { data: mine, error } = await sb.from('hunt_players').select('room').in('id', S.myIds || [S.me.id]);
     if (error) throw error;
     const rooms = [...new Set(mine.map(x => x.room))];
-    let photos = [], players = [];
+    let photos = [], players = [], titles = {};
     if (rooms.length) {
-      const [f, p] = await Promise.all([
+      const [f, p, t] = await Promise.all([
         sb.from('hunt_photos').select('*').in('room', rooms).order('created_at', { ascending: false }),
         sb.from('hunt_players').select('*').in('room', rooms),
+        sb.from('hunt_rooms').select('code,title').in('code', rooms),
       ]);
       if (f.error) throw f.error;
       photos = f.data || []; players = p.data || [];
+      (t.data || []).forEach(x => { if (x.title) titles[x.code] = x.title; });
     }
-    if (S.gallery) { S.gallery.data = { photos, players }; render(); }
+    if (S.gallery) { S.gallery.data = { photos, players, titles }; render(); }
   } catch (e) { fail(e); if (S.gallery) { S.gallery.data = { photos: [], players: [] }; render(); } }
 }
 function dotMatrix(n) {
@@ -1305,13 +1459,14 @@ function dotMatrix(n) {
   return cells.map(c => { const d = lit.get(c.i); return `<i class="${d === undefined ? '' : d < .5 ? 'r' : d < 2.5 ? 'o' : 'y'}"></i>`; }).join('');
 }
 // приховані ігри: тільки з твоєї галереї, в інших гравців фото лишаються; зберігається в акаунті
+const galTitle = code => ((S.gallery && S.gallery.data && S.gallery.data.titles) || {})[code] || 'гра ' + code;
 const hiddenGames = () => new Set(((S.user && S.user.user_metadata) || {}).hidden_games || []);
 async function hideGame(hide) {
   const g = S.gallery; const cur = [...hiddenGames()];
   let next;
   if (hide) {
     const key = g.open.split(':').slice(1).join(':'), [room, game] = key.split('-');
-    if (!confirm(`Видалити папку «гра ${room}» з твоєї галереї?\nУ інших гравців ці фото лишаться.`)) return;
+    if (!confirm(`Видалити папку «${galTitle(room)}» з твоєї галереї?\nУ інших гравців ці фото лишаться.`)) return;
     next = [...new Set([...cur, key])]; g.open = null;
   } else next = [];
   S.user = { ...S.user, user_metadata: { ...(S.user.user_metadata || {}), hidden_games: next } };
@@ -1352,7 +1507,7 @@ function galleryHTML() {
     const n = (pl ? pl.name : 'Гравець').trim(), pk = n.toLowerCase();
     if (!people.has(pk)) people.set(pk, { name: n, pl, ps: [] }); people.get(pk).ps.push(p);
   });
-  const gameFolders = [...games.entries()].map(([k, ps], i) => folderSVG(ps, `гра: ${ps[0].room}${ps[0].game > 1 ? '·' + ps[0].game : ''}`, dmy(ps[ps.length - 1].created_at), FOLDER_C[i % FOLDER_C.length], 'game', k)).join('');
+  const gameFolders = [...games.entries()].map(([k, ps], i) => folderSVG(ps, `${galTitle(ps[0].room)}${ps[0].game > 1 ? ' · ' + ps[0].game : ''}`, dmy(ps[ps.length - 1].created_at), FOLDER_C[i % FOLDER_C.length], 'game', k)).join('');
   const peopleFolders = [...people.entries()].sort((a, b) => b[1].ps.length - a[1].ps.length).map(([k, x]) => folderSVG(x.ps, x.name, photosWord(x.ps.length), pcol(x.pl).bg, 'player', k)).join('');
   const secs = `<div class="gsec"><div class="gs-h"><b>Ігри</b><span>${games.size}</span></div><div class="folders">${gameFolders}</div></div>
     <div class="gsec"><div class="gs-h"><b>Гравці</b><span>${people.size}</span></div><div class="folders">${peopleFolders}</div></div>`;
@@ -1402,7 +1557,7 @@ function folderHTML() {
   const ps = kind === 'game' ? list.filter(p => p.room + '-' + p.game === key) : list.filter(p => ((plOf(p) || {}).name || 'Гравець').trim().toLowerCase() === key);
   if (!ps.length) { g.open = null; return galleryHTML(); }
   const f = ps[0];
-  const title = kind === 'game' ? `Гра ${esc(f.room)}${f.game > 1 ? ' · ' + f.game : ''}` : esc((plOf(f) || {}).name || 'Гравець');
+  const title = kind === 'game' ? `${esc(galTitle(f.room))}${f.game > 1 ? ' · ' + f.game : ''}` : esc((plOf(f) || {}).name || 'Гравець');
   const date = new Date(ps[ps.length - 1].created_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
   const pls = kind === 'game' ? data.players.filter(x => x.room === f.room).sort((a, b) => a.color - b.color) : [];
   const games = kind === 'player' ? new Set(ps.map(p => p.room + '-' + p.game)).size : 0;
@@ -1702,6 +1857,14 @@ async function install() {
 const actions = {
   create: createRoom,
   install,
+  newroom: () => { S.view = 'create'; render(); },
+  joinroom: () => { S.view = 'join'; render(); },
+  nick: () => { S.view = 'nick'; render(); },
+  savenick: saveNick,
+  formback: () => { S.view = null; render(); },
+  onbnext: () => onbGo(1),
+  onbskip: () => onbDone(),
+  onbinstall: async () => { await install(); onbDone(); },
   join: joinRoom,
   leave: () => leave(false),
   share: shareRoom,
@@ -1746,21 +1909,22 @@ $app.addEventListener('click', e => {
 $app.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'newtask') actions.addtask();
-  if (e.target.id === 'code') joinRoom($('[data-act=join]'));
-  if (e.target.id === 'name') createRoom($('[data-act=create]'));
+  if (e.target.id === 'nick') saveNick($('[data-act=savenick]'));
+  if (e.target.id === 'rtitle') $('#rpass').focus();
+  if (e.target.id === 'rpass') { const b = $('[data-act=create]') || $('[data-act=join]'); b && b.click(); }
   if (e.target.id === 'email') sendCode($('[data-act=sendcode]'));
   if (e.target.id === 'otp') verifyCode();
 });
 $app.addEventListener('input', e => {
-  if (e.target.id === 'code') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+  if (e.target.id === 'nick' || e.target.id === 'rtitle' || e.target.id === 'rpass') formErr('');
   if (e.target.id === 'otp') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); authErr(''); if (e.target.value.length === 6) verifyCode(); }
 });
 
 // ---------- запуск
 async function afterLogin() {
+  if (await takeInvite()) return;
   const saved = localStorage.getItem('lovy:room');
-  const urlCode = (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '');
-  if (saved && (!urlCode || urlCode === saved)) {
+  if (saved) {
     try {
       const { data } = await sb.from('hunt_players').select('id').eq('room', saved).in('id', S.myIds || [S.me.id]);
       if (data && data.length) return await enter(saved);
