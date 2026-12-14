@@ -100,6 +100,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .start .input,.start .btn{height:clamp(48px,7dvh,58px)}
 .mini-row{display:flex;gap:10px}
 .mini-row .btn{font-size:14px}
+.mini-row .btn{flex:1 1 0;min-width:0;padding:0 14px}
+.mini-row .btn.sq{flex:0 0 auto;width:auto;aspect-ratio:1;padding:0}
+.screen.auth{min-height:100dvh;gap:12px;justify-content:flex-end}
+.auth-hero{flex:1;min-height:110px;display:grid;place-items:center;color:var(--accent)}
+.auth-hero svg{height:min(30dvh,250px);width:auto;max-width:100%;animation:float 5s ease-in-out infinite}
+.auth .input,.auth .btn{height:clamp(50px,7dvh,58px)}
+.flabel{font:600 14px var(--body);color:var(--muted);margin:2px 0 -4px 6px}
+.hint{font-size:15px;line-height:1.45;color:var(--muted)}
+.hint b{color:var(--ink);font-weight:700;word-break:break-all}
+.otp{letter-spacing:.42em;font-size:26px;padding-left:.42em}
+.err{color:#FF7A6B;font-weight:600;font-size:15px;line-height:1.4}
+.err:empty{display:none}
 
 .hcard{position:absolute;width:126px;height:162px;border-radius:24px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.5);font:800 14px/1.05 var(--head);border:4px solid #F4F4F0;animation:float 6s ease-in-out infinite;text-transform:uppercase}
 .hcard.photo{padding:0;overflow:hidden;background:#ddd center/cover no-repeat;justify-content:flex-end}
@@ -355,6 +367,7 @@ const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const IC = (d, extra = '') => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
 const I = {
   gallery: IC('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/>'),
+  logout: IC('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>'),
   install: IC('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3"/>'),
   wheel: IC('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/>'),
   flag: IC('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>'),
@@ -391,13 +404,14 @@ if (!window.supabase || !C.SUPABASE_URL || C.SUPABASE_URL.startsWith('PASTE')) {
   $app.innerHTML = '<div class="boot">Апку ще не підключено до бази. Заповни lovy/config.js і запусти setup.sql у Supabase.</div>';
   return;
 }
-const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'photay-auth' } });
 
 // ---------- стан
 const S = {
   me: (() => { let m; try { m = JSON.parse(localStorage.getItem('lovy:me')); } catch {} if (!m || !m.id) m = { id: uuid(), name: '' }; return m; })(),
   code: null, room: null, players: [], photos: [], offset: 0,
   screen: null, chan: null, spun: -1, pending: [], local: {}, video: null,
+  user: null, auth: { step: 'email', email: '', wait: 0 },
 };
 const saveMe = () => localStorage.setItem('lovy:me', JSON.stringify(S.me));
 const now = () => Date.now() + S.offset;
@@ -460,7 +474,88 @@ async function patchRoom(p) {
 function readName() {
   const el = $('#name'); const name = (el ? el.value : S.me.name).trim().slice(0, 16);
   if (!name) { toast('Напиши своє імʼя'); el && el.focus(); return null; }
-  S.me.name = name; saveMe(); return name;
+  S.me.name = name; saveMe();
+  if (S.user && (S.user.user_metadata || {}).name !== name) sb.auth.updateUser({ data: { name } }).then(({ data }) => { if (data && data.user) S.user = data.user; }).catch(() => {});
+  return name;
+}
+
+// ---------- акаунт: вхід кодом із пошти
+// player_id живе в метаданих акаунта, тож на будь-якому телефоні ти — той самий гравець і бачиш свої старі фото
+async function linkUser(u) {
+  S.user = u;
+  const md = u.user_metadata || {};
+  if (md.player_id && md.player_id !== S.me.id) S.me.id = md.player_id;
+  if (!S.me.name && md.name) S.me.name = md.name;
+  saveMe();
+  if (!md.player_id) {
+    const { data } = await sb.auth.updateUser({ data: { player_id: S.me.id, ...(S.me.name ? { name: S.me.name } : {}) } }).catch(() => ({}));
+    if (data && data.user) S.user = data.user;
+  }
+}
+function authError(e) {
+  const m = String((e && e.message) || e).toLowerCase();
+  if (e && e.status === 429 || m.includes('rate') || m.includes('security purposes')) return 'Забагато спроб. Зачекай хвилину й спробуй ще.';
+  if (m.includes('not authorized')) return 'Пошта для відправки ще не налаштована: листи поки йдуть лише адмінам.';
+  if (m.includes('expired') || m.includes('invalid') || m.includes('token')) return 'Код не підходить або вже застарів. Перевір або надішли новий.';
+  if (m.includes('email')) return 'Схоже, в адресі пошти помилка.';
+  return 'Не вийшло. Перевір інтернет і спробуй ще раз.';
+}
+function mountAuth() {
+  const a = S.auth, codeStep = a.step === 'code';
+  $app.innerHTML = `
+  <div class="screen auth">
+    <div class="auth-hero">${LOGO_FIG}</div>
+    <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl logo-word" aria-label="PHOTAY">${LOGO_WORD}</h1></div>
+    ${codeStep ? `
+      <p class="hint">Код надіслали на <b>${esc(a.email)}</b>. Лист може бути в «Спамі».</p>
+      <label class="flabel" for="otp">Код із листа</label>
+      <input class="input code-input otp" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······">
+      <button class="btn btn-green" data-act="verify">Увійти</button>
+      <div class="mini-row"><button class="btn btn-light" data-act="resend" id="resend">Ще раз</button><button class="btn btn-light" data-act="chmail">Інша пошта</button></div>`
+    : `
+      <label class="flabel" for="email">Твоя пошта</label>
+      <input class="input" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" value="${esc(a.email)}">
+      <button class="btn btn-green" data-act="sendcode">Отримати код</button>
+      <p class="hint">Без паролів: пришлемо 6-значний код. Так твої фото збережуться, навіть якщо зміниш телефон.</p>`}
+    <p class="err" id="autherr" role="alert"></p>
+  </div>`;
+  tickResend();
+  const f = $(codeStep ? '#otp' : '#email'); if (f && !('ontouchstart' in window)) f.focus();
+}
+function authErr(t) { const el = $('#autherr'); if (el) el.textContent = t || ''; }
+function tickResend() {
+  const b = $('#resend'); if (!b) return;
+  const left = Math.ceil((S.auth.wait - Date.now()) / 1000);
+  b.disabled = left > 0; b.textContent = left > 0 ? `Ще раз · ${left} с` : 'Ще раз';
+  if (left > 0) setTimeout(tickResend, 1000);
+}
+async function sendCode(btn) {
+  const el = $('#email'); const email = (el ? el.value : S.auth.email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { authErr('Введи пошту, наприклад name@gmail.com'); el && el.focus(); return; }
+  btn && btn.classList.add('busy'); authErr('');
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+  btn && btn.classList.remove('busy');
+  if (error) return authErr(authError(error));
+  S.auth = { step: 'code', email, wait: Date.now() + 60000 };
+  mountAuth();
+}
+async function verifyCode(btn) {
+  const el = $('#otp'); const token = (el ? el.value : '').replace(/\D/g, '');
+  if (token.length < 6) { authErr('Введи код із листа — 6 цифр'); el && el.focus(); return; }
+  btn = btn || $('[data-act=verify]'); btn && btn.classList.add('busy'); authErr('');
+  const { data, error } = await sb.auth.verifyOtp({ email: S.auth.email, token, type: 'email' });
+  btn && btn.classList.remove('busy');
+  if (error || !data.session) { authErr(authError(error || 'invalid')); if (el) { el.value = ''; el.focus(); } return; }
+  await linkUser(data.session.user);
+  S.auth = { step: 'email', email: '', wait: 0 };
+  toast('Ти в грі!');
+  await afterLogin();
+}
+async function logout() {
+  if (!confirm(`Вийти з акаунта ${S.user && S.user.email ? S.user.email : ''}?`)) return;
+  await sb.auth.signOut().catch(() => {});
+  S.user = null; localStorage.removeItem('lovy:room');
+  render();
 }
 async function addPlayer(code, taken) {
   for (let tries = 0; tries < 4; tries++) {
@@ -531,6 +626,7 @@ async function shareRoom() {
 
 // ---------- рендер
 function screenKey() {
+  if (!S.user) return 'auth';
   if (S.gallery) return 'gallery';
   if (!S.code || !S.room) return 'start';
   const r = S.room;
@@ -547,7 +643,8 @@ function render() {
     document.querySelectorAll('.reveal').forEach(n => n.remove());
     closeCamera();
     window.scrollTo(0, 0);
-    if (key === 'start') mountStart();
+    if (key === 'auth') mountAuth();
+    else if (key === 'start') mountStart();
     else if (key === 'lobby') { night(false); paint(lobbyHTML()); }
     else if (key === 'wheel') mountWheel();
     else if (key.startsWith('hunt')) mountHunt();
@@ -601,6 +698,7 @@ function mountStart() {
     <div class="mini-row">
       <button class="btn btn-light" data-act="gallery">${I.gallery}Галерея</button>
       ${installed() ? '' : `<button class="btn btn-light" data-act="install">${I.install}На екран</button>`}
+      <button class="btn btn-light sq" data-act="logout" aria-label="Вийти з акаунта ${esc(S.user && S.user.email || '')}">${I.logout}</button>
     </div>
   </div>`;
   fitHero();
@@ -1472,6 +1570,11 @@ const actions = {
   shoot: openCamera,
   lb: a => openLb(a.dataset.id),
   gallery: openGallery,
+  sendcode: a => sendCode(a),
+  resend: a => sendCode(a),
+  verify: a => verifyCode(a),
+  chmail: () => { S.auth = { step: 'email', email: S.auth.email, wait: 0 }; mountAuth(); },
+  logout: () => logout(),
   gback: () => { S.gallery = null; render(); },
   gmode: a => { S.gallery.mode = a.dataset.v; S.gallery.sel = null; render(); },
   gsel: a => { S.gallery.sel = a.dataset.id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
@@ -1488,11 +1591,16 @@ $app.addEventListener('keydown', e => {
   if (e.target.id === 'newtask') actions.addtask();
   if (e.target.id === 'code') joinRoom($('[data-act=join]'));
   if (e.target.id === 'name') createRoom($('[data-act=create]'));
+  if (e.target.id === 'email') sendCode($('[data-act=sendcode]'));
+  if (e.target.id === 'otp') verifyCode();
 });
-$app.addEventListener('input', e => { if (e.target.id === 'code') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+$app.addEventListener('input', e => {
+  if (e.target.id === 'code') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+  if (e.target.id === 'otp') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); authErr(''); if (e.target.value.length === 6) verifyCode(); }
+});
 
 // ---------- запуск
-(async () => {
+async function afterLogin() {
   const saved = localStorage.getItem('lovy:room');
   const urlCode = (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '');
   if (saved && (!urlCode || urlCode === saved)) {
@@ -1502,6 +1610,15 @@ $app.addEventListener('input', e => { if (e.target.id === 'code') e.target.value
     } catch {}
     localStorage.removeItem('lovy:room');
   }
+  render();
+}
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === 'SIGNED_OUT' && S.user) { S.user = null; render(); }
+});
+(async () => {
+  let session = null;
+  try { ({ data: { session } } = await sb.auth.getSession()); } catch {}
+  if (session) { await linkUser(session.user); return afterLogin(); }
   render();
 })();
 })();
