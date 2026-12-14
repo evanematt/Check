@@ -332,6 +332,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .camx .big:active{transform:scale(.9)}
 .camx .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .camx .flash.go{animation:flash .35s}
+.camx .dual{width:56px;height:56px;border-radius:16px;border:0;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;position:relative;opacity:.55}
+.camx .dual.on{background:var(--accent);color:var(--on-accent);opacity:1}
+.camx .dual svg{width:30px;height:30px}
+.camx .dual small{position:absolute;bottom:-20px;left:50%;translate:-50% 0;font:500 10px var(--body);color:#fff;white-space:nowrap}
+.camx .selfie{position:absolute;left:50%;top:46%;translate:-50% -50%;padding:12px 24px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 16px var(--head);opacity:0;pointer-events:none;transition:opacity .15s}
+.camx.busy .selfie{opacity:1}
+.camx.busy .big{transform:scale(.9);opacity:.6}
 @keyframes flash{from{opacity:.85}}
 .camx .err{position:absolute;inset:0;display:grid;place-items:center;padding:40px;text-align:center;font-weight:400}
 
@@ -408,6 +415,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fold .fk{font:600 12px var(--head);fill:#fff}
 .gal .gt.on{outline:3px solid var(--volt);outline-offset:2px}
 .vsheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;animation:fade .25s}
+.mpick{display:flex;flex-direction:column;gap:12px}
+.mrow{display:flex;align-items:center;gap:16px;background:var(--surface);border-radius:24px;padding:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.mrow .mic{flex:none;width:56px;height:56px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.mrow .mic svg{width:28px;height:28px}
+.mrow .mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mrow .mt b{font:600 16px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .mt small{font-size:14px;color:var(--muted)}
+.vh{font:600 24px/1.2 var(--head);margin-top:8px}
 .vprev{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:32px;overflow:hidden;margin:0 auto;background:var(--surface);box-shadow:0 20px 50px rgba(0,0,0,.6);display:block}
 .vprev canvas{width:100%;height:100%;display:block}
 .prog{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
@@ -1227,7 +1242,8 @@ async function handleFile(file, ready) {
 }
 // ---------- своя камера з рамкою по центру
 const FLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
-const CAM = { el: null, stream: null, facing: 'environment', last: null, zoom: 1 };
+const CAM = { el: null, stream: null, facing: 'environment', last: null, zoom: 1, dual: localStorage.getItem('lovy:dual') !== '0', busy: false };
+const DUAL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="6" y="6" width="6" height="8" rx="1.5" fill="currentColor"/></svg>';
 // справжній зум камери, якщо телефон дозволяє, решта — цифровий (обрізка)
 function setZoom(z) {
   z = Math.max(1, Math.min(5, z || 1));
@@ -1256,11 +1272,12 @@ async function openCamera() {
     <div class="ctask"><span class="serif">Лови:</span><b>${esc(r.task)}</b></div>
     <div class="ctop"><button class="cbtn" data-cam="close" aria-label="Закрити">${X_SVG}</button><span class="ctimer">раунд ${r.round}</span><button class="cbtn" data-cam="flip" aria-label="Інша камера">${FLIP_SVG}</button></div>
     <div class="zoom">${[1, 2, 3, 5].map(z => `<button data-cam="zoom" data-z="${z}">${z}×</button>`).join('')}</div>
-    <div class="cbot"><button class="thumb" data-cam="close" aria-label="Мій улов"><span>0</span></button><button class="big" data-cam="snap" aria-label="Сфоткати"></button><span style="width:56px"></span></div>
+    <div class="cbot"><button class="thumb" data-cam="close" aria-label="Мій улов"><span>0</span></button><button class="big" data-cam="snap" aria-label="Сфоткати"></button><button class="dual${CAM.dual ? ' on' : ''}" data-cam="dual" aria-pressed="${CAM.dual}" aria-label="Знімати й селфі одразу">${DUAL_SVG}<small>+ селфі</small></button></div>
+    <div class="selfie">Тепер ти 🤳</div>
     <div class="flash"></div>`;
   document.body.appendChild(el);
   CAM.el = el;
-  el.addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; ({ close: closeCamera, flip: flipCamera, snap: snapPhoto, zoom: () => setZoom(+b.dataset.z) })[b.dataset.cam](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; ({ close: closeCamera, flip: flipCamera, snap: snapPhoto, dual: toggleDual, zoom: () => setZoom(+b.dataset.z) })[b.dataset.cam](); });
   // зум двома пальцями
   let pinch = null;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -1271,8 +1288,9 @@ async function openCamera() {
   updateCamThumb();
   await startStream();
 }
-async function startStream() {
+async function startStream(soft) {
   if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  CAM.stream = null;
   try {
     CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: CAM.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     if (!CAM.el) { CAM.stream.getTracks().forEach(t => t.stop()); return; }
@@ -1281,14 +1299,21 @@ async function startStream() {
     v.style.setProperty('--m', CAM.facing === 'user' ? -1 : 1);
     CAM.hw = 1; setZoom(CAM.zoom);
     await v.play().catch(() => {});
+    return true;
   } catch (e) {
     console.error(e);
+    if (soft) return false;
     closeCamera();
     toast('Немає доступу до камери — відкриваю звичайну');
     $('#cam').click();
   }
 }
-function flipCamera() { CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; startStream(); }
+function flipCamera() { if (CAM.busy) return; CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; startStream(); }
+function toggleDual() {
+  CAM.dual = !CAM.dual; localStorage.setItem('lovy:dual', CAM.dual ? '1' : '0');
+  const b = CAM.el && CAM.el.querySelector('.dual'); if (b) { b.classList.toggle('on', CAM.dual); b.setAttribute('aria-pressed', CAM.dual); }
+  toast(CAM.dual ? 'Фото + селфі одразу' : 'Лише одна камера');
+}
 function closeCamera() {
   if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
   CAM.stream = null;
@@ -1303,9 +1328,9 @@ function updateCamThumb() {
   if (CAM.last) t.style.backgroundImage = `url('${CAM.last}')`;
 }
 // вирізає з відео рівно те, що в рамці: 3:4, обʼєкт по центру
-function snapPhoto() {
+function grabFrame() {
   const v = CAM.el && CAM.el.querySelector('video');
-  if (!v || !v.videoWidth) return;
+  if (!v || !v.videoWidth) return null;
   const fr = CAM.el.querySelector('.frame').getBoundingClientRect(), vr = v.getBoundingClientRect();
   const k = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
   const ox = (vr.width - v.videoWidth * k) / 2, oy = (vr.height - v.videoHeight * k) / 2;
@@ -1320,7 +1345,39 @@ function snapPhoto() {
   if (CAM.facing === 'user') x.setTransform(1, 0, 0, 1, 0, 0);
   const f = CAM.el.querySelector('.flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   navigator.vibrate && navigator.vibrate(25);
+  return c;
+}
+function saveShot(c) {
   c.toBlob(b => { if (!b) return; if (CAM.last) URL.revokeObjectURL(CAM.last); CAM.last = URL.createObjectURL(b); handleFile(b, true); updateCamThumb(); }, 'image/jpeg', .85);
+}
+// фото + селфі: дві камери одночасно браузер не відкриває, тож знімаємо одну за одною якомога швидше
+async function snapPhoto() {
+  if (CAM.busy) return;
+  const main = grabFrame(); if (!main) return;
+  if (!CAM.dual) return saveShot(main);
+  CAM.busy = true; CAM.el.classList.add('busy');
+  const back = CAM.facing, other = back === 'user' ? 'environment' : 'user';
+  let inset = null;
+  try {
+    CAM.facing = other;
+    if (await startStream(true)) {
+      const v = CAM.el && CAM.el.querySelector('video');
+      if (v) {
+        await Promise.race([new Promise(r => { if (v.readyState >= 2 && v.videoWidth) r(); else v.addEventListener('loadeddata', r, { once: true }); }), sleep(2500)]);
+        await sleep(350); // експозиція встигає підлаштуватись
+        inset = grabFrame();
+      }
+    }
+  } catch (e) { console.error(e); }
+  if (CAM.el) { CAM.facing = back; startStream(true); CAM.el.classList.remove('busy'); }
+  CAM.busy = false;
+  if (!inset) { toast('Друга камера не відкрилась — зберегла одне фото'); return saveShot(main); }
+  // селфі в куті, як у BeReal
+  const W = main.width, x = main.getContext('2d');
+  const iw = Math.round(W * .32), ih = Math.round(iw * 4 / 3), m = Math.round(W * .04), r = Math.round(W * .045), bw = Math.max(4, Math.round(W * .008));
+  x.save(); x.fillStyle = '#0B0B0C'; rr(x, m - bw, m - bw, iw + bw * 2, ih + bw * 2, r + bw); x.fill();
+  rr(x, m, m, iw, ih, r); x.clip(); x.drawImage(inset, m, m, iw, ih); x.restore();
+  saveShot(main);
 }
 
 $('#cam').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) handleFile(f); });
@@ -1620,21 +1677,94 @@ function photoCard(c, img, cx, cy, rot, scale, zoom) {
   cover(c, img, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, zoom);
   c.restore();
 }
-function buildTimeline(items) {
+// кліп під біт: кожен удар (~пів секунди) — нове фото, по колу
+function buildTimeline(items, beat) {
   const segs = []; let t = 0;
-  const add = (beats, draw) => { segs.push({ t0: t, dur: beats * BEAT, draw }); t += beats * BEAT; };
-  const per = items.length <= 24 ? 2 : 1;
-  add(4, drawIntro);
-  const rounds = [...new Set(items.map(x => x.p.round))].sort((a, b) => a - b);
-  rounds.forEach(rn => {
-    const list = items.filter(x => x.p.round === rn);
-    const task = list[0].p.task || '';
-    add(3, (c, lt, d) => drawTask(c, lt, d, rn, task));
-    list.forEach((it, k) => add(per, (c, lt, d) => drawPhoto(c, lt, d, it, list[k - 1], k, list.length, task)));
+  const add = (beats, draw) => { segs.push({ t0: t, dur: beats * beat, draw }); t += beats * beat; };
+  const n = items.length;
+  const cuts = Math.max(n, Math.round(12 / beat)), max = Math.round(30 / beat);
+  const order = cuts <= max ? Array.from({ length: cuts }, (_, j) => j % n) : Array.from({ length: max }, (_, j) => Math.floor(j * n / max));
+  add(2, drawIntro);
+  order.forEach((idx, j) => add(1, (c, lt, d) => drawCut(c, lt, d, items[idx], j ? items[order[j - 1]] : null, j, idx, n)));
+  add(8, drawFinale);
+  add(4, drawOutro);
+  return { segs, total: t, beat };
+}
+function drawCut(c, lt, d, it, prev, j, idx, n) {
+  const pl = player(it.p.player_id), col = pcol(pl), task = it.p.task || '';
+  const e = ease.out(cl(lt / Math.min(.16, d * .4)));
+  c.fillStyle = col.bg; c.fillRect(0, 0, VW, VH);
+  const sh = (1 - e) * 16; c.translate(Math.sin(j * 12.9) * sh, Math.cos(j * 7.3) * sh);
+  const dir = j % 2 ? 1 : -1;
+  if (prev) photoCard(c, prev.img, VW / 2 - dir * 20, 600, -dir * 5, .94, 1.05);
+  photoCard(c, it.img, VW / 2, 600, dir * 3 + (1 - e) * dir * 12, 1.22 - .22 * e, 1.02 + .05 * (lt / d));
+  c.fillStyle = col.fg; c.textAlign = 'center';
+  const fit = fitText(c, task.toUpperCase(), 600, 'Unbounded', VW - 120, 34, 24, 1);
+  c.font = `600 ${fit.size}px Unbounded`; c.fillText(fit.lines[0], VW / 2, 118);
+  c.globalAlpha = .7; c.font = '500 28px Unbounded'; c.fillText(`${idx + 1} / ${n}`, VW / 2, 162); c.globalAlpha = 1;
+  // крапки по колу: яке фото з усіх
+  const R = 26, cx = VW - 80, cy = 136;
+  for (let i = 0; i < Math.min(n, 24); i++) { const a = i / Math.min(n, 24) * Math.PI * 2 - Math.PI / 2; c.globalAlpha = i === idx % 24 ? 1 : .3; c.beginPath(); c.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, i === idx % 24 ? 6 : 4, 0, Math.PI * 2); c.fill(); }
+  c.globalAlpha = 1;
+  pill(c, pl, VW / 2, 1110);
+  if (lt < .06) { c.fillStyle = `rgba(255,255,255,${.55 * (1 - lt / .06)})`; c.fillRect(-40, -40, VW + 80, VH + 80); }
+}
+// темп і найгучніший шматок треку
+function analyzeTrack(buf, wantLen) {
+  const sr = buf.sampleRate, hop = Math.round(sr / 200), FR = sr / hop, L = buf.length, chs = Math.min(2, buf.numberOfChannels);
+  const data = Array.from({ length: chs }, (_, k) => buf.getChannelData(k));
+  const nF = Math.floor(L / hop), env = new Float32Array(nF), on = new Float32Array(nF);
+  for (let f = 0; f < nF; f++) { let sum = 0; for (let i = f * hop, e = i + hop; i < e; i += 2) for (const d of data) sum += d[i] * d[i]; env[f] = Math.sqrt(sum / (hop / 2 * chs)); }
+  for (let f = 1; f < nF; f++) on[f] = Math.max(0, env[f] - env[f - 1]);
+  const lo = Math.round(FR * 60 / 180), hi = Math.round(FR * 60 / 70), N = Math.min(nF, Math.round(FR * 90));
+  const ac = []; let best = lo;
+  for (let lag = lo - 1; lag <= hi + 1; lag++) { let v = 0; for (let f = 0; f + lag < N; f++) v += on[f] * on[f + lag]; ac[lag] = v; if (lag >= lo && lag <= hi && v > ac[best]) best = lag; }
+  // уточнюємо темп і фазу разом (гребінь по всіх ударах), щоб за 30 с не «з'їхало»
+  let lag = best, ph = 0, phs = -1;
+  for (let lg = best - 1.5; lg <= best + 1.5; lg += .02) for (let p = 0; p < lg; p++) {
+    let v = 0; for (let x = p; x < N; x += lg) v += on[Math.round(x)];
+    if (v > phs) { phs = v; ph = p; lag = lg; }
+  }
+  const period = lag / FR;
+  const beat = [.5, 1, 2].map(m => period * m).sort((x, y) => Math.abs(x - .5) - Math.abs(y - .5))[0];
+  const dur = L / sr, phase = ph / FR;
+  let start = phase;
+  if (dur > wantLen + 4) {
+    const win = Math.round(wantLen * FR); let s0 = 0, bestS = -1;
+    const pre = new Float64Array(nF + 1); for (let f = 0; f < nF; f++) pre[f + 1] = pre[f] + env[f];
+    for (let m = 0, t = phase; (t + wantLen) * FR < nF; m++, t = phase + m * period) { const f = Math.round(t * FR), v = pre[Math.min(nF, f + win)] - pre[f]; if (v > bestS) { bestS = v; s0 = t; } }
+    start = s0;
+  }
+  return { beat: Math.max(.3, Math.min(.8, beat)), start, bpm: Math.round(60 / period) };
+}
+// свій трек лежить у телефоні (IndexedDB), на сервер не йде
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('photay', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
   });
-  add(6, drawFinale);
-  add(3, drawOutro);
-  return { segs, total: t };
+}
+const getTrack = () => idb('readonly', st => st.get('track')).catch(() => null);
+const setTrack = v => idb('readwrite', st => v ? st.put(v, 'track') : st.delete('track'));
+const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+async function openClip() {
+  if (S.video && S.video.state === 'rec') return;
+  if (!gamePhotos().length) return toast('Ще нема жодного фото');
+  S.video = null;
+  videoSheet('<p class="wait">…</p>');
+  const tr = await getTrack();
+  if (!$('.vsheet')) return;
+  videoSheet(`<h2 class="vh">Музика для кліпу</h2>
+    <div class="mpick">
+      <div class="mrow"><span class="mic">${NOTE}</span><span class="mt"><b>${tr ? esc(tr.name) : 'Біт PHOTAY'}</b><small>${tr ? 'твій трек · кадри під його ритм' : 'вбудований · 120 ударів на хвилину'}</small></span></div>
+      <button class="btn btn-light" data-vact="pick">${tr ? 'Інший трек' : 'Обрати свій трек'}</button>
+      ${tr ? '<button class="btn btn-ghost" data-vact="beat">Повернути біт PHOTAY</button>' : ''}
+      <input type="file" id="trackIn" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav" hidden>
+    </div>
+    <p class="hint">Фото міняються кожні пів секунди в такт музиці й ідуть по колу. Трек можна взяти з «Файлів» або з відео на телефоні.</p>
+    <button class="btn btn-green" data-vact="go">${I.film}Зібрати кліп</button>`);
 }
 function drawIntro(c, lt) {
   c.fillStyle = '#F3F2EE'; c.fillRect(0, 0, VW, VH);
@@ -1722,7 +1852,7 @@ function drawAt(c, tl, time) {
   for (const s of tl.segs) if (time < s.t0 + s.dur) { seg = s; break; }
   c.save(); seg.draw(c, Math.min(time - seg.t0, seg.dur), seg.dur); c.restore();
 }
-function music(ac, out, t0, total) {
+function music(ac, out, t0, total, BEAT) {
   const noise = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate), ch = noise.getChannelData(0);
   for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
   const hit = (t, type, f0, f1, len, vol, filt) => {
@@ -1751,12 +1881,13 @@ function loadBitmap(url) {
 }
 function videoSheet(inner) {
   let s = $('.vsheet');
-  if (!s) { s = document.createElement('div'); s.className = 'vsheet'; document.body.appendChild(s); s.addEventListener('click', onVideoClick); }
+  if (!s) { s = document.createElement('div'); s.className = 'vsheet'; document.body.appendChild(s); s.addEventListener('click', onVideoClick); s.addEventListener('change', onTrackPick); }
   s.innerHTML = `<div class="screen"><div class="top"><button class="icon-btn" data-vact="close" aria-label="Закрити">${X_SVG}</button><span class="neon">Кліп</span><span class="icon-btn ghost"></span></div>${inner}</div>`;
   return s;
 }
 async function makeVideo() {
   if (S.video && S.video.state === 'rec') return;
+  const trackP = getTrack();
   let list = gamePhotos().slice().sort((a, b) => a.round - b.round || a.created_at.localeCompare(b.created_at));
   if (!list.length) return toast('Ще нема жодного фото');
   if (pickMime() === null) return toast('Цей браузер не вміє записувати відео 😕');
@@ -1773,7 +1904,17 @@ async function makeVideo() {
     const items = list.map((p, i) => ({ p, img: imgs[i] })).filter(x => x.img);
     if (!items.length) throw new Error('Не вдалось завантажити фото');
     if (ac) { await Promise.race([ac.resume(), sleep(600)]).catch(() => {}); if (ac.state !== 'running') ac = null; }
-    const blob = await record(buildTimeline(items), ac);
+    let song = null;
+    const tr = await trackP;
+    if (tr && ac) {
+      const m = $('#vmsg'); if (m) m.textContent = 'Слухаємо ритм треку…';
+      try {
+        const buf = await new Promise((res, rej) => { const pr = ac.decodeAudioData(tr.ab.slice(0), res, rej); if (pr && pr.then) pr.then(res, rej); });
+        const est = analyzeTrack(buf, Math.min(30, Math.max(items.length, 24) * .5) + 7);
+        song = { buf, start: est.start, beat: est.beat };
+      } catch (e) { console.error(e); toast('Не вийшло прочитати трек — граємо біт PHOTAY'); }
+    }
+    const blob = await record(buildTimeline(items, song ? song.beat : BEAT), ac, song);
     const type = blob.type || 'video/webm', ext = type.includes('mp4') ? 'mp4' : 'webm';
     S.video = { state: 'done', blob, ext, url: URL.createObjectURL(blob) };
     if (!$('.vsheet')) return;
@@ -1787,7 +1928,7 @@ async function makeVideo() {
     if ($('.vsheet')) videoSheet(`<p class="wait">Не вийшло зібрати кліп 😕<br>${esc(e.message || '')}</p><button class="btn btn-dark" data-vact="again">Спробувати ще</button>`);
   } finally { if (ac) ac.close().catch(() => {}); }
 }
-function record(tl, ac) {
+function record(tl, ac, song) {
   return new Promise((resolve, reject) => {
     const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH;
     const c = cv.getContext('2d');
@@ -1811,10 +1952,16 @@ function record(tl, ac) {
     rec.start(500);
     const clock = () => ac ? ac.currentTime : performance.now() / 1000;
     const t0 = clock() + .15;
-    if (ac) music(ac, out, t0, tl.total);
+    if (ac && song) {
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = song.buf; src.connect(g); g.connect(out);
+      g.gain.setValueAtTime(1, t0 + Math.max(0, tl.total - 1.2)); g.gain.linearRampToValueAtTime(0, t0 + tl.total + .1);
+      src.start(t0, song.start); src.stop(t0 + tl.total + .2);
+    } else if (ac) music(ac, out, t0, tl.total, tl.beat);
     const frame = () => {
       if (!$('.vsheet')) { rec.state !== 'inactive' && rec.stop(); return; }
-      const time = Math.max(0, clock() - t0);
+      // кадр із полотна потрапляє у відео ~80 мс пізніше за звук — малюємо наперед, щоб зміна фото падала рівно на удар
+      const time = Math.max(0, clock() - t0 + .08);
       drawAt(c, tl, time);
       const b = $('#vbar'); if (b) b.style.width = (15 + 85 * Math.min(1, time / tl.total)) + '%';
       if (time < tl.total + .2) requestAnimationFrame(frame);
@@ -1823,11 +1970,21 @@ function record(tl, ac) {
     requestAnimationFrame(frame);
   });
 }
+async function onTrackPick(e) {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (f.size > 40e6) return toast('Файл завеликий — до 40 МБ');
+  const ab = await f.arrayBuffer();
+  await setTrack({ name: f.name.replace(/\.[^.]+$/, ''), ab }).catch(() => toast('Не вийшло зберегти трек'));
+  openClip();
+}
 async function onVideoClick(e) {
   const a = e.target.closest('[data-vact]'); if (!a) return;
   const act = a.dataset.vact;
   if (act === 'close') { const s = $('.vsheet'); s && s.remove(); if (S.video && S.video.state !== 'done') S.video = null; }
-  else if (act === 'again') { S.video = null; makeVideo(); }
+  else if (act === 'again') { S.video = null; openClip(); }
+  else if (act === 'go') makeVideo();
+  else if (act === 'pick') $('#trackIn').click();
+  else if (act === 'beat') { await setTrack(null).catch(() => {}); openClip(); }
   else if (act === 'share' && S.video && S.video.blob) {
     const file = new File([S.video.blob], `lovy-${S.code}.${S.video.ext}`, { type: S.video.blob.type });
     try {
@@ -1908,7 +2065,7 @@ const actions = {
   gfback: () => { const y = S.gallery.y || 0; S.gallery.open = null; render(); window.scrollTo(0, y); },
   gsel: a => { S.gallery.sel = a.dataset.id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   glb: a => { const g = S.gallery.data, p = g.photos.find(x => String(x.id) === String(a.dataset.id)); if (p) showLb(p, g.players.find(x => x.room === p.room && x.id === p.player_id)); },
-  video: makeVideo,
+  video: openClip,
   again: () => { if (confirm('Почати нову гру? Фото цієї гри лишаться в кліпі.')) patchRoom({ status: 'lobby', game: S.room.game + 1, round: 0, played: [], task: null, task_index: null }); },
 };
 $app.addEventListener('click', e => {
