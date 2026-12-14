@@ -128,3 +128,31 @@ revoke execute on function public.hunt_join(text, text) from public, anon, authe
 revoke insert on public.hunt_rooms from authenticated;
 drop policy if exists "hunt rooms read" on public.hunt_rooms;
 create policy "hunt rooms read" on public.hunt_rooms for select to authenticated using (public.hunt_is_member(code));
+
+-- Короткий ключ запрошення: 8 символів без схожих (0/o, 1/l/i)
+create or replace function public.hunt_short_key() returns text
+language sql volatile set search_path = '' as $$
+  select string_agg(substr('abcdefghjkmnpqrstuvwxyz23456789', 1 + get_byte(b, i) % 31, 1), '')
+  from (select extensions.gen_random_bytes(8) b) x, generate_series(0, 7) i
+$$;
+revoke execute on function public.hunt_short_key() from public, anon, authenticated;
+alter table public.hunt_room_keys alter column invite set default public.hunt_short_key();
+
+-- Вхід за посиланням теж з обмеженням спроб
+create or replace function public.hunt_join_invite(inv text, nm text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare c text; r text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if (select count(*) from public.hunt_join_tries where user_id = auth.uid() and at > now() - interval '10 minutes') >= 10 then
+    return jsonb_build_object('error', 'slow');
+  end if;
+  select room into c from public.hunt_room_keys where invite = lower(btrim(coalesce(inv, '')));
+  if c is null then
+    insert into public.hunt_join_tries(user_id) values (auth.uid());
+    return jsonb_build_object('error', 'none');
+  end if;
+  r := public.hunt_seat(c, nm);
+  if r = 'full' then return jsonb_build_object('error', 'full'); end if;
+  return jsonb_build_object('code', c);
+end $$;
