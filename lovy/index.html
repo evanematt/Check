@@ -15,9 +15,18 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="Фото-полювання до 4 гравців: колесо дає завдання, ви фоткаєте на вулиці, в кінці — кліп.">
-<meta property="og:title" content="PHOTAY — фото-полювання">
-<meta property="og:description" content="Колесо дає завдання, ви фоткаєте на вулиці. Хто більше — той переміг.">
-<meta property="og:image" content="https://evanematt.github.io/Check/lovy/img/cat.jpg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PHOTAY">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:url" content="https://evanematt.github.io/Check/lovy/">
+<meta property="og:title" content="PHOTAY — тебе кличуть у гру 📸">
+<meta property="og:description" content="Фото-полювання з друзями: колесо дає завдання, ви ловите кадри на вулиці. Тисни, щоб зайти в лобі.">
+<meta property="og:image" content="https://evanematt.github.io/Check/lovy/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PHOTAY — фото-полювання з друзями">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://evanematt.github.io/Check/lovy/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -687,7 +696,7 @@ async function joinRoom(btn) {
 }
 // посилання-запрошення: ?j=ключ. Ключ ховаємо до входу (навіть якщо спершу треба зареєструватись)
 const urlInv = new URLSearchParams(location.search).get('j');
-if (urlInv && /^[0-9a-f]{16,64}$/.test(urlInv)) { localStorage.setItem('lovy:inv', urlInv); history.replaceState(null, '', location.pathname); }
+if (urlInv && /^[0-9a-z]{6,64}$/i.test(urlInv)) { localStorage.setItem('lovy:inv', urlInv.toLowerCase()); history.replaceState(null, '', location.pathname); }
 async function takeInvite() {
   const inv = localStorage.getItem('lovy:inv');
   if (!inv || !S.user || !nick()) return false;
@@ -695,7 +704,7 @@ async function takeInvite() {
   try {
     const { data, error } = await sb.rpc('hunt_join_invite', { inv, nm: nick() });
     if (error) throw error;
-    if (data && data.error) { render(); toast(data.error === 'full' ? ROOM_ERR.full : 'Запрошення застаріло — попроси нове посилання'); return true; }
+    if (data && data.error) { render(); toast(ROOM_ERR[data.error] && data.error !== 'none' ? ROOM_ERR[data.error] : 'Запрошення застаріло — попроси нове посилання'); return true; }
     await enter(data.code);
     return true;
   } catch (e) { fail(e); return false; }
@@ -734,7 +743,7 @@ async function shareRoom() {
   const key = await getInvite().catch(() => null);
   if (!key) return toast('Не вийшло зробити посилання. Перевір інтернет');
   const url = location.origin + location.pathname + '?j=' + key;
-  const text = `Го ловити фото в PHOTAY! Лобі «${roomName(S.room)}» — тисни посилання, щоб зайти.`;
+  const text = `Го ловити фото в PHOTAY 📸 Лобі «${roomName(S.room)}» — тисни, щоб зайти:`;
   try {
     if (navigator.share) await navigator.share({ title: 'PHOTAY', text, url });
     else { await navigator.clipboard.writeText(text + ' ' + url); toast('Посилання скопійовано'); }
