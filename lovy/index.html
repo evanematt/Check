@@ -2,6 +2,8 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://xneazxzprqiovjhhdccf.supabase.co; connect-src 'self' blob: data: https://xneazxzprqiovjhhdccf.supabase.co wss://xneazxzprqiovjhhdccf.supabase.co; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0C">
 <meta name="color-scheme" content="dark">
@@ -336,7 +338,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="toast"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script>
 (() => {
 'use strict';
@@ -489,13 +491,16 @@ function readName() {
 async function linkUser(u) {
   S.user = u;
   const md = u.user_metadata || {};
-  if (md.player_id && md.player_id !== S.me.id) S.me.id = md.player_id;
   if (!S.me.name && md.name) S.me.name = md.name;
-  saveMe();
-  if (!md.player_id) {
-    const { data } = await sb.auth.updateUser({ data: { player_id: S.me.id, ...(S.me.name ? { name: S.me.name } : {}) } }).catch(() => ({}));
-    if (data && data.user) S.user = data.user;
+  // привʼязуємо id цього телефона (і збережений в акаунті) — сервер повертає всі id акаунта, перший основний
+  let ids = null;
+  for (const pid of [...new Set([S.me.id, md.player_id].filter(Boolean))]) {
+    const { data, error } = await sb.rpc('hunt_claim', { pid });
+    if (!error && Array.isArray(data)) ids = data;
   }
+  S.myIds = ids && ids.length ? ids : [S.me.id];
+  S.me.id = S.myIds[0];
+  saveMe();
 }
 function authError(e) {
   const m = String((e && e.message) || e).toLowerCase();
@@ -562,19 +567,12 @@ async function logout() {
   S.user = null; localStorage.removeItem('lovy:room');
   render();
 }
-async function addPlayer(code, taken) {
-  for (let tries = 0; tries < 4; tries++) {
-    const used = new Set(taken.map(p => p.color));
-    const color = [0, 1, 2, 3].find(c => !used.has(c));
-    if (color === undefined) return 'full';
-    const { error } = await sb.from('hunt_players').insert({ room: code, id: S.me.id, name: S.me.name, color });
-    if (!error) return 'ok';
-    if (error.code !== '23505') throw error;
-    const { data } = await sb.from('hunt_players').select('*').eq('room', code);
-    if (data.some(p => p.id === S.me.id)) return 'ok';
-    taken = data;
-  }
-  return 'full';
+// сервер сам садить у кімнату й вибирає вільний колір
+async function joinAs(code) {
+  const { data, error } = await sb.rpc('hunt_join', { c: code, nm: S.me.name });
+  if (error) throw error;
+  if (data !== 'none' && data !== 'full') S.me.id = data;
+  return data;
 }
 async function createRoom(btn) {
   if (!readName()) return;
@@ -583,7 +581,7 @@ async function createRoom(btn) {
     for (let i = 0; i < 8; i++) {
       const code = String(Math.floor(1000 + Math.random() * 9000));
       const { error } = await sb.from('hunt_rooms').insert({ code, host: S.me.id, tasks: typedTasks() });
-      if (!error) { await addPlayer(code, []); return enter(code); }
+      if (!error) { await joinAs(code); return enter(code); }
       if (error.code !== '23505') throw error;
     }
   } catch (e) { fail(e); } finally { btn.classList.remove('busy'); }
@@ -594,13 +592,9 @@ async function joinRoom(btn) {
   if (code.length !== 4) { toast('Код кімнати — 4 цифри'); return; }
   btn.classList.add('busy');
   try {
-    const { data: room } = await sb.from('hunt_rooms').select('code').eq('code', code).maybeSingle();
-    if (!room) { toast('Такої кімнати нема 🤔'); return; }
-    const { data: pl, error } = await sb.from('hunt_players').select('*').eq('room', code);
-    if (error) throw error;
-    if (!pl.some(p => p.id === S.me.id)) {
-      if (await addPlayer(code, pl) === 'full') { toast('Кімната вже повна — там 4 гравці'); return; }
-    }
+    const res = await joinAs(code);
+    if (res === 'none') { toast('Такої кімнати нема 🤔'); return; }
+    if (res === 'full') { toast('Кімната вже повна — там 4 гравці'); return; }
     await enter(code);
   } catch (e) { fail(e); } finally { btn.classList.remove('busy'); }
 }
@@ -610,12 +604,15 @@ async function enter(code) {
   history.replaceState(null, '', location.pathname + '?r=' + code);
   await syncClock();
   await loadAll();
+  const mine = S.players.find(p => (S.myIds || []).includes(p.id));
+  if (mine) S.me.id = mine.id;
   subscribe();
 }
 function leave(silent) {
   if (!silent && !confirm('Вийти з гри? Повернутись можна за тим самим кодом.')) return;
   if (S.chan) sb.removeChannel(S.chan);
   S.chan = null; S.code = null; S.room = null; S.players = []; S.photos = [];
+  if (S.myIds && S.myIds.length) S.me.id = S.myIds[0];
   localStorage.removeItem('lovy:room');
   history.replaceState(null, '', location.pathname);
   render();
@@ -1217,7 +1214,7 @@ async function openGallery() {
   window.scrollTo(0, 0);
   render();
   try {
-    const { data: mine, error } = await sb.from('hunt_players').select('room').eq('id', S.me.id);
+    const { data: mine, error } = await sb.from('hunt_players').select('room').in('id', S.myIds || [S.me.id]);
     if (error) throw error;
     const rooms = [...new Set(mine.map(x => x.room))];
     let photos = [], players = [];
@@ -1244,8 +1241,9 @@ function galleryHTML() {
   const head = `<div class="top"><button class="icon-btn" data-act="gback" aria-label="Назад">${X_SVG}</button><span class="neon">Галерея</span><span class="icon-btn ghost"></span></div>
     <h1 class="h-l">Увесь <span class="serif blue">улов</span></h1>`;
   if (!data) return `<div class="screen gal">${head}<p class="wait">Збираємо фото…</p></div>`;
-  const mineN = data.photos.filter(p => p.player_id === S.me.id).length;
-  const list = g.mode === 'mine' ? data.photos.filter(p => p.player_id === S.me.id) : data.photos;
+  const isMine = p => (S.myIds || [S.me.id]).includes(p.player_id);
+  const mineN = data.photos.filter(isMine).length;
+  const list = g.mode === 'mine' ? data.photos.filter(isMine) : data.photos;
   const seg = `<div class="seg" style="margin:0"><button data-act="gmode" data-v="mine" class="${g.mode === 'mine' ? 'on' : ''}">Мої · ${mineN}</button><button data-act="gmode" data-v="all" class="${g.mode === 'all' ? 'on' : ''}">Усі · ${data.photos.length}</button></div>`;
   if (!list.length) return `<div class="screen gal">${head}${seg}<div class="card"><p class="lead" style="font-size:15px">${data.photos.length ? 'Твоїх фото тут ще нема — перемкнись на «Усі».' : 'Ще нема жодного фото. Зіграй першу гру — і все наловлене зʼявиться тут.'}</p></div></div>`;
   const sel = list.find(p => String(p.id) === String(g.sel)) || list[0];
@@ -1610,8 +1608,8 @@ async function afterLogin() {
   const urlCode = (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '');
   if (saved && (!urlCode || urlCode === saved)) {
     try {
-      const { data } = await sb.from('hunt_players').select('id').eq('room', saved).eq('id', S.me.id).maybeSingle();
-      if (data) return await enter(saved);
+      const { data } = await sb.from('hunt_players').select('id').eq('room', saved).in('id', S.myIds || [S.me.id]);
+      if (data && data.length) return await enter(saved);
     } catch {}
     localStorage.removeItem('lovy:room');
   }
