@@ -20,19 +20,17 @@
 <meta property="og:image" content="https://evanematt.github.io/Check/lovy/img/cat.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" href="fonts/Univermag.otf" as="font" type="font/otf" crossorigin>
-<link rel="preload" href="fonts/KharkivTone.ttf" as="font" type="font/ttf" crossorigin>
 <style>
 @font-face{font-family:'Univermag';src:url(fonts/Univermag.otf) format('opentype');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Kharkiv';src:url(fonts/KharkivTone.ttf) format('truetype');font-weight:100 900;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   --bg:#0B0B0C;--surface:#1C1C1E;--surface2:#2A2A2D;--ink:#F4F4F0;--muted:#9C9CA1;--line:#333337;--dark:#1C1C1E;
   --accent:#FFF704;--on-accent:#0B0B0C;--green:var(--accent);--blue:var(--accent);--volt:var(--accent);
   --pink:#F6A5C8;--orange:#FF5B2E;--yellow:#FFB71B;--purple:#6A4C9C;--cream:#DDD9C3;--forest:#2B7A3D;--mint:#97D3AF;
   --r:32px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
-  --disp:'Univermag','Kharkiv',system-ui,sans-serif;--head:'Kharkiv',system-ui,sans-serif;--body:'Kharkiv',system-ui,sans-serif;--serif:'Playfair Display',Georgia,serif;
+  --disp:'Univermag','Unbounded',system-ui,sans-serif;--head:'Unbounded',system-ui,sans-serif;--body:'Unbounded',system-ui,sans-serif;--serif:'Playfair Display',Georgia,serif;
 }
 html{background:var(--bg);overflow-x:hidden}
 body{overflow-x:hidden}
@@ -773,9 +771,9 @@ function wheelSVG(tasks, mini) {
     for (const k of [-.24, .24]) { const [x, y] = pt(176, mid + k * seg); s += `<circle cx="${x}" cy="${y}" r="5.5" fill="#0B0B0C"/>`; }
     if (!mini) {
       const lines = splitLabel(t), longest = Math.max(...lines.map(l => l.length));
-      const fs = Math.max(8, Math.min(n <= 8 ? 21 : 16, 104 / (longest * .78), seg * (lines.length > 1 ? .26 : .42)));
+      const fs = Math.max(8, Math.min(n <= 8 ? 21 : 16, 104 / (longest * .92), seg * (lines.length > 1 ? .26 : .42)));
       const ys = lines.length > 1 ? [-fs * .18, fs * .95] : [fs * .36];
-      s += `<g transform="rotate(${(mid - 90).toFixed(2)})"><text text-anchor="end" fill="${fg}" font-family="Kharkiv,sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" letter-spacing="-.3">${lines.map((l, k) => `<tspan x="158" y="${ys[k].toFixed(1)}">${esc(l)}</tspan>`).join('')}</text></g>`;
+      s += `<g transform="rotate(${(mid - 90).toFixed(2)})"><text text-anchor="end" fill="${fg}" font-family="Unbounded,sans-serif" font-weight="600" font-size="${fs.toFixed(1)}" letter-spacing="-.3">${lines.map((l, k) => `<tspan x="158" y="${ys[k].toFixed(1)}">${esc(l)}</tspan>`).join('')}</text></g>`;
     }
   });
   s += `<circle r="${mini ? 50 : 44}" fill="#141414"/>`;
@@ -1358,12 +1356,12 @@ function fitText(c, text, weight, family, maxW, maxSize, minSize, maxLines) {
 function centerLines(c, fit, y, lh) { fit.lines.forEach((l, i) => c.fillText(l, VW / 2, y + i * fit.size * lh)); }
 function pill(c, p, cx, y) {
   const col = pcol(p), name = p ? p.name : '?';
-  c.font = '800 38px Kharkiv'; const tw = c.measureText(name).width;
+  c.font = '600 38px Unbounded'; const tw = c.measureText(name).width;
   const w = tw + 120, h = 84, x = cx - w / 2;
   c.fillStyle = '#fff'; rr(c, x, y, w, h, h / 2); c.fill();
   c.fillStyle = col.bg; c.beginPath(); c.arc(x + 42, y + h / 2, 28, 0, Math.PI * 2); c.fill();
-  c.fillStyle = col.fg; c.font = '800 26px Kharkiv'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name.charAt(0).toUpperCase(), x + 42, y + h / 2 + 1);
-  c.fillStyle = '#141414'; c.font = '800 38px Kharkiv'; c.textAlign = 'left'; c.fillText(name, x + 84, y + h / 2 + 2);
+  c.fillStyle = col.fg; c.font = '600 26px Unbounded'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name.charAt(0).toUpperCase(), x + 42, y + h / 2 + 1);
+  c.fillStyle = '#141414'; c.font = '600 38px Unbounded'; c.textAlign = 'left'; c.fillText(name, x + 84, y + h / 2 + 2);
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
 }
 function photoCard(c, img, cx, cy, rot, scale, zoom) {
@@ -1405,7 +1403,7 @@ function drawIntro(c, lt) {
   drawWord(c, 0, 0, 560, '#141414'); c.restore();
   c.globalAlpha = cl((lt - .7) / .4);
   c.fillStyle = '#2140FF'; c.font = 'italic 600 56px "Playfair Display"'; c.textAlign = 'center'; c.fillText('фото-полювання', VW / 2, 790);
-  c.fillStyle = '#8B8A85'; c.font = '600 30px Kharkiv';
+  c.fillStyle = '#8B8A85'; c.font = '500 30px Unbounded';
   c.fillText(new Date(S.room.round_started_at || Date.now()).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }), VW / 2, 850);
   c.globalAlpha = 1;
 }
@@ -1413,7 +1411,7 @@ function drawTask(c, lt, d, rn, task) {
   const [bg, fg] = taskColor(task);
   c.fillStyle = bg; c.fillRect(0, 0, VW, VH);
   c.fillStyle = fg; c.textAlign = 'center';
-  c.globalAlpha = .7; c.font = '700 34px Kharkiv'; c.fillText(`РАУНД ${rn}`, VW / 2, 300); c.globalAlpha = 1;
+  c.globalAlpha = .7; c.font = '600 34px Unbounded'; c.fillText(`РАУНД ${rn}`, VW / 2, 300); c.globalAlpha = 1;
   const e = ease.back(cl(lt / .45));
   c.save(); c.translate(VW / 2, 0); c.rotate(-.05 * (1 - e));
   c.font = 'italic 700 96px "Playfair Display"'; c.fillText('Лови:', 0, 520);
@@ -1432,8 +1430,8 @@ function drawPhoto(c, lt, d, it, prev, k, n, task) {
   const e = ease.back(cl(lt / .32));
   photoCard(c, it.img, VW / 2, 600 + (1 - e) * 900, rot * e + (1 - e) * 18, 1, 1 + .07 * (lt / d));
   c.fillStyle = col.fg; c.textAlign = 'center';
-  c.font = '800 34px Kharkiv'; c.fillText(task.toUpperCase(), VW / 2, 118);
-  c.globalAlpha = .7; c.font = '600 28px Kharkiv'; c.fillText(`${k + 1} / ${n}`, VW / 2, 162); c.globalAlpha = 1;
+  c.font = '600 34px Unbounded'; c.fillText(task.toUpperCase(), VW / 2, 118);
+  c.globalAlpha = .7; c.font = '500 28px Unbounded'; c.fillText(`${k + 1} / ${n}`, VW / 2, 162); c.globalAlpha = 1;
   pill(c, pl, VW / 2, 1110);
   if (lt < .07) { c.fillStyle = `rgba(255,255,255,${.5 * (1 - lt / .07)})`; c.fillRect(0, 0, VW, VH); }
 }
@@ -1452,8 +1450,8 @@ function drawFinale(c, lt) {
     const a = cl((lt - .6 - i * .15) / .4); c.globalAlpha = a;
     c.fillStyle = col.bg; c.beginPath(); c.arc(bx + bw / 2, base - h - 74, 54, 0, Math.PI * 2); c.fill();
     c.strokeStyle = '#0B0B0C'; c.lineWidth = 6; c.stroke();
-    c.fillStyle = col.fg; c.font = '800 46px Kharkiv'; c.fillText(x.p.name.charAt(0).toUpperCase(), bx + bw / 2, base - h - 58);
-    c.fillStyle = '#fff'; c.font = '700 28px Kharkiv'; c.fillText(x.p.name.slice(0, 10), bx + bw / 2, base - h - 148);
+    c.fillStyle = col.fg; c.font = '600 46px Unbounded'; c.fillText(x.p.name.charAt(0).toUpperCase(), bx + bw / 2, base - h - 58);
+    c.fillStyle = '#fff'; c.font = '600 28px Unbounded'; c.fillText(x.p.name.slice(0, 10), bx + bw / 2, base - h - 148);
     if (x.place === 1) { c.font = '64px sans-serif'; c.fillText('👑', bx + bw / 2, base - h - 196); }
     c.globalAlpha = 1;
   });
@@ -1470,7 +1468,7 @@ function drawOutro(c, lt) {
   c.save(); c.translate(VW / 2, 640); c.scale(e, e); drawWord(c, 0, 0, 560, '#0B0B0C'); c.restore();
   c.globalAlpha = cl((lt - .4) / .4); c.fillStyle = '#0B0B0C'; c.textAlign = 'center';
   c.font = 'italic 600 46px "Playfair Display"'; c.fillText(`${photosWord(gamePhotos().length)} за одну прогулянку`, VW / 2, 760);
-  c.font = '700 30px Kharkiv'; c.fillText(S.players.map(p => p.name).join(' · '), VW / 2, 840);
+  c.font = '600 30px Unbounded'; c.fillText(S.players.map(p => p.name).join(' · '), VW / 2, 840);
   c.globalAlpha = 1;
 }
 function drawAt(c, tl, time) {
@@ -1523,7 +1521,7 @@ async function makeVideo() {
   S.video = { state: 'rec' };
   videoSheet(`<div class="vprev" id="vprev"></div><div class="prog"><i id="vbar"></i></div><p class="wait" id="vmsg">Збираємо фото…</p>`);
   try {
-    await Promise.all(['900 80px Univermag', '800 40px Kharkiv', '700 40px Kharkiv', 'italic 700 60px "Playfair Display"', 'italic 600 60px "Playfair Display"', '600 30px Kharkiv'].map(f => document.fonts.load(f).catch(() => {})));
+    await Promise.all(['900 80px Univermag', '600 40px Unbounded', '600 40px Unbounded', 'italic 700 60px "Playfair Display"', 'italic 600 60px "Playfair Display"', '500 30px Unbounded'].map(f => document.fonts.load(f).catch(() => {})));
     let done = 0;
     const imgs = await Promise.all(list.map(p => loadBitmap(photoUrl(p)).catch(() => null).finally(() => { done++; const b = $('#vbar'); if (b) b.style.width = (done / list.length * 15) + '%'; })));
     const items = list.map((p, i) => ({ p, img: imgs[i] })).filter(x => x.img);
