@@ -1,5 +1,5 @@
 // PHOTAY: працює і з поганим інтернетом. Свіже береться з мережі, а коли її нема — з кешу.
-const CACHE = 'lovy-v17';
+const CACHE = 'lovy-v18';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.json', 'img/icon-192.png', 'img/graffiti.jpg', 'img/sign.jpg', 'img/poster.jpg', 'img/cat.jpg', 'fonts/Univermag.otf'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
