@@ -91,13 +91,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* start */
 .hero{position:relative;height:350px;margin:4px -8px 0}
 .screen.start{height:100dvh;min-height:0;gap:12px;overflow:hidden}
-.start .hero{flex:1 1 0;min-height:120px;height:auto;margin:0 -8px;position:relative}
+.start .hero{flex:0 1 360px;min-height:0;height:auto;margin:0 -8px;position:relative;transition:flex-basis .7s cubic-bezier(.6,0,.2,1) .25s,opacity .4s .25s}
+.start .sp{flex:1 1 0;min-height:0}
+.start .form{display:flex;flex-direction:column;gap:12px;flex:none}
+.start .form>*{flex-shrink:0}
+.start .title-row{transition:opacity .5s,translate .7s cubic-bezier(.2,1.4,.4,1)}
+.start.done .hero{display:none}
+/* інтро: фото → лого → фото зникають, з'являються поля */
+.start.intro .form{max-height:0;opacity:0;overflow:hidden}
+.start.intro .title-row{opacity:0;translate:0 24px}
+.start.intro .hcard{animation:cardIn .6s cubic-bezier(.25,1.5,.5,1) calc(var(--i)*.14s) both,float 6s ease-in-out var(--fd) infinite}
+.start.intro .logo-fig{animation:cardIn .6s cubic-bezier(.25,1.5,.5,1) .56s both,float 5s ease-in-out infinite}
+.start.logo .title-row{opacity:1;translate:0}
+.start.out .hcard{animation:cardOut .45s cubic-bezier(.5,0,.8,.3) calc(var(--i)*.05s) both}
+.start.out .logo-fig{animation:cardOut .45s cubic-bezier(.5,0,.8,.3) .2s both}
+.start.out .hero{flex-basis:0;opacity:0}
+.start.out .form{max-height:var(--fh,600px);opacity:1;transition:max-height .7s cubic-bezier(.6,0,.2,1) .25s,opacity .3s .4s}
+.start.out .form>*{animation:formIn .55s cubic-bezier(.2,1.2,.4,1) calc(.4s + var(--i)*.06s) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(64px) scale(.4) rotate(-14deg)}}
+@keyframes cardOut{to{opacity:0;transform:translateY(-32px) scale(.7)}}
+@keyframes formIn{from{opacity:0;transform:translateY(24px)}}
 .start .hero-in{position:absolute;left:50%;top:50%;width:390px;height:350px;translate:-50% -50%;scale:var(--k,1)}
 .title-row{display:flex;flex-direction:column;gap:2px}
 .start .h-xl{font-size:clamp(50px,8.5dvh,78px)}
 .title-row .lead{font-size:14px;line-height:1.2;color:var(--muted);max-width:none}
 .title-row .lead .serif{font-size:18px}
-.start .input,.start .btn{height:clamp(48px,7dvh,58px)}
+.start .input,.start .btn{height:56px}
 .resume{display:flex;gap:12px;align-items:center}
 .resume-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px 0 20px;border:0;border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent);text-align:left}
 .resume-go svg{width:20px;height:20px;flex:none;color:var(--accent)}
@@ -127,7 +146,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .err{color:#FF7A6B;font-weight:500;font-size:14px;line-height:1.4}
 .err:empty{display:none}
 
-.hcard{position:absolute;width:126px;height:162px;border-radius:24px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.5);font:700 14px/1.05 var(--head);border:4px solid #F4F4F0;animation:float 6s ease-in-out infinite;text-transform:uppercase}
+.hcard{position:absolute;width:126px;height:162px;border-radius:24px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(0,0,0,.5);font:700 14px/1.05 var(--head);border:4px solid #F4F4F0;animation:float 6s ease-in-out var(--fd,0s) infinite;text-transform:uppercase}
 .hcard.photo{padding:0;overflow:hidden;background:#ddd center/cover no-repeat;justify-content:flex-end}
 .hcard.photo span{margin:0 8px 8px;align-self:flex-start;background:#fff;color:#141414;border-radius:12px;padding:4px 8px;font:600 12px/1 var(--head)}
 .install{display:flex;align-items:center;gap:16px;background:var(--surface);color:#fff;border-radius:24px;padding:16px 16px 16px 16px}
@@ -695,8 +714,11 @@ setInterval(() => {
 }, 250);
 
 // ---------- старт
+let introPlayed = false;
 function mountStart() {
   night(false);
+  const play = !introPlayed && !S.home && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  introPlayed = true;
   const urlCode = S.home ? '' : (new URLSearchParams(location.search).get('r') || '').replace(/\D/g, '').slice(0, 4);
   const cards = [
     ['Графіті', 'graffiti', 1, 18, -8, 0],
@@ -705,12 +727,15 @@ function mountStart() {
     ['Мем на стіні', 'poster', 50, 164, -7, .6],
   ];
   $app.innerHTML = `
-  <div class="screen start">
+  <div class="screen start ${play ? 'intro' : 'done'}">
+    <div class="sp"></div>
     <div class="hero"><div class="hero-in">
-      ${cards.map(([t, img, l, top, rot, d]) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');animation-delay:-${d}s"><span>${t}</span></div>`).join('')}
+      ${cards.map(([t, img, l, top, rot, d], i) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');--fd:-${d}s;--i:${i}"><span>${t}</span></div>`).join('')}
       <div class="mini logo-fig">${LOGO_FIG}</div>
     </div></div>
     <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl logo-word" aria-label="PHOTAY">${LOGO_WORD}</h1></div>
+    <div class="sp"></div>
+    <div class="form">
     ${S.room && S.home ? `<div class="resume"><button class="resume-go" data-act="resume"><span class="rs-dot"></span><span class="rs-t"><b>Назад у гру ${esc(S.code)}</b><small id="resumeSub">${esc(resumeText())}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="icon-btn" data-act="leave" aria-label="Вийти з гри ${esc(S.code)} назовсім">${X_SVG}</button></div>` : ''}
     <input class="input" id="name" placeholder="Твоє імʼя" maxlength="16" value="${esc(S.me.name)}" autocomplete="given-name">
     <button class="btn btn-green" data-act="create">Створити гру</button>
@@ -723,8 +748,23 @@ function mountStart() {
       ${installed() ? '' : `<button class="btn btn-light" data-act="install">${I.install}На екран</button>`}
       <button class="btn btn-light sq" data-act="logout" aria-label="Вийти з акаунта ${esc(S.user && S.user.email || '')}">${I.logout}</button>
     </div>
+    </div>
   </div>`;
   fitHero();
+  if (play) runIntro();
+}
+function runIntro() {
+  const el = $('.screen.start'), f = el.querySelector('.form'), T = [];
+  [...f.children].forEach((c, i) => c.style.setProperty('--i', i));
+  const at = (ms, fn) => T.push(setTimeout(() => { if (el.isConnected) fn(); }, ms));
+  const done = () => { T.forEach(clearTimeout); el.classList.remove('intro', 'logo', 'out'); el.classList.add('done'); f.style.removeProperty('--fh'); };
+  const out = () => {
+    if (el.classList.contains('out')) return;
+    el.classList.add('logo'); f.style.setProperty('--fh', f.scrollHeight + 'px'); el.classList.add('out'); at(1400, done);
+  };
+  at(1000, () => el.classList.add('logo'));
+  at(2500, out);
+  el.addEventListener('pointerdown', out, { once: true });
 }
 // блок із фото стискається під висоту екрана, щоб нічого не треба було гортати
 function resumeText() {
