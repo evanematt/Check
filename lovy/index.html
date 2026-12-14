@@ -512,7 +512,7 @@ function mountAuth() {
     <div class="auth-hero">${LOGO_FIG}</div>
     <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl logo-word" aria-label="PHOTAY">${LOGO_WORD}</h1></div>
     ${codeStep ? `
-      <p class="hint">Код надіслали на <b>${esc(a.email)}</b>. Лист може бути в «Спамі».</p>
+      <p class="hint">Лист надіслали на <b>${esc(a.email)}</b>. Введи код із нього або просто натисни посилання в листі. Лист може бути в «Спамі».</p>
       <label class="flabel" for="otp">Код із листа</label>
       <input class="input code-input otp" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······">
       <button class="btn btn-green" data-act="verify">Увійти</button>
@@ -1619,6 +1619,13 @@ async function afterLogin() {
 }
 sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'SIGNED_OUT' && S.user) { S.user = null; render(); }
+  // вхід через посилання з листа (у цій або сусідній вкладці)
+  if (ev === 'SIGNED_IN' && session && !S.user) setTimeout(() => { if (!S.user) linkUser(session.user).then(afterLogin); }, 400);
+});
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || S.user) return;
+  const { data } = await sb.auth.getSession().catch(() => ({ data: {} }));
+  if (data && data.session && !S.user) { await linkUser(data.session.user); afterLogin(); }
 });
 (async () => {
   let session = null;
