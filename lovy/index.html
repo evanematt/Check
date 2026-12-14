@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#0B0B0C">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Лови!">
-<title>Лови! — фото-полювання</title>
+<meta name="apple-mobile-web-app-title" content="PHOTAY">
+<title>PHOTAY — фото-полювання</title>
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="icon" type="image/png" sizes="64x64" href="img/icon-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="Фото-полювання до 4 гравців: колесо дає завдання, ви фоткаєте на вулиці, в кінці — кліп.">
-<meta property="og:title" content="Лови! — фото-полювання">
+<meta property="og:title" content="PHOTAY — фото-полювання">
 <meta property="og:description" content="Колесо дає завдання, ви фоткаєте на вулиці. Хто більше — той переміг.">
 <meta property="og:image" content="https://evanematt.github.io/Check/lovy/img/cat.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   --bg:#0B0B0C;--surface:#1C1C1E;--surface2:#2A2A2D;--ink:#F4F4F0;--muted:#9C9CA1;--line:#333337;--dark:#1C1C1E;
-  --accent:#E2FF3B;--on-accent:#0B0B0C;--green:var(--accent);--blue:var(--accent);--volt:var(--accent);
+  --accent:#FFF704;--on-accent:#0B0B0C;--green:var(--accent);--blue:var(--accent);--volt:var(--accent);
   --pink:#F6A5C8;--orange:#FF5B2E;--yellow:#FFB71B;--purple:#6A4C9C;--cream:#DDD9C3;--forest:#2B7A3D;--mint:#97D3AF;
   --r:28px;
   --disp:'Univermag','Kharkiv',system-ui,sans-serif;--head:'Kharkiv',system-ui,sans-serif;--body:'Kharkiv',system-ui,sans-serif;--serif:'Playfair Display',Georgia,serif;
@@ -63,7 +63,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn svg,.ico{width:20px;height:20px;flex:none}
 .btn-dark{background:var(--ink);color:#0B0B0C}
 .btn-light{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.btn-green{background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 4px rgba(226,255,59,.12),0 10px 34px rgba(226,255,59,.28)}
+.btn-green{background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 4px rgba(255,247,4,.12),0 10px 34px rgba(255,247,4,.28)}
 .btn-ghost{background:transparent;height:44px;font-size:14px;color:var(--muted)}
 .btn.sm{height:44px;font-size:14px;padding:0 18px;width:auto}
 .icon-btn{width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--ink);border:0;display:grid;place-items:center;font-size:18px;flex:none;box-shadow:inset 0 0 0 1px var(--line);transition:transform .12s}
@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
 .chip{background:var(--surface);border-radius:999px;height:40px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;font:600 14px var(--body);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
-.neon{display:inline-flex;align-items:center;gap:12px;background:var(--accent);color:var(--on-accent);border-radius:999px;height:40px;padding:0 16px;box-shadow:0 0 24px rgba(226,255,59,.3);font:700 14px var(--head);white-space:nowrap}
+.neon{display:inline-flex;align-items:center;gap:12px;background:var(--accent);color:var(--on-accent);border-radius:999px;height:40px;padding:0 16px;box-shadow:0 0 24px rgba(255,247,4,.3);font:700 14px var(--head);white-space:nowrap}
 .neon .sp{display:inline-flex;align-items:center;gap:5px}
 .neon .sp i{width:12px;height:12px;border-radius:50%;border:2px solid var(--on-accent)}
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 17px var(--head);flex:none;border:3px solid var(--bg)}
@@ -116,6 +116,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sheet li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:800 13px var(--head)}
 .hcard .em{font-size:42px;line-height:1}
 .hero .mini{position:absolute;right:1%;top:40px;width:96px;height:96px;animation:spin 18s linear infinite;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))}
+.hero .logo-fig{right:-2%;top:18px;width:132px;height:116px;animation:float 5s ease-in-out infinite;color:var(--accent)}
+.logo-fig svg{width:100%;height:100%;display:block}
+.logo-word{display:block;height:clamp(40px,6.6dvh,60px);color:var(--accent)}
+.logo-word svg{height:100%;width:auto;display:block}
 @keyframes float{50%{translate:0 -8px}}
 @keyframes spin{to{rotate:360deg}}
 
@@ -199,7 +203,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fi figcaption i{width:18px;height:18px;border-radius:50%}
 .quiet{background:var(--surface);border-radius:22px;padding:18px;color:var(--muted);font-weight:500;break-inside:avoid}
 .cambar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:30px 20px calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;background:linear-gradient(rgba(11,11,12,0),var(--bg) 45%);pointer-events:none}
-.shutter{pointer-events:auto;width:86px;height:86px;border-radius:50%;background:var(--accent);border:6px solid var(--bg);box-shadow:0 0 0 2px var(--accent),0 16px 34px rgba(226,255,59,.25);display:grid;place-items:center;color:var(--on-accent);transition:transform .12s}
+.shutter{pointer-events:auto;width:86px;height:86px;border-radius:50%;background:var(--accent);border:6px solid var(--bg);box-shadow:0 0 0 2px var(--accent),0 16px 34px rgba(255,247,4,.25);display:grid;place-items:center;color:var(--on-accent);transition:transform .12s}
 .shutter:active{transform:scale(.92)}
 .shutter svg{width:34px;height:34px}
 .shutter:disabled{opacity:.3}
@@ -285,7 +289,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gfind{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border:4px solid var(--volt);border-radius:26px;
   -webkit-mask:linear-gradient(90deg,#000 34%,transparent 34% 66%,#000 66%),linear-gradient(#000 34%,transparent 34% 66%,#000 66%);-webkit-mask-composite:source-in;
   mask:linear-gradient(90deg,#000 34%,transparent 34% 66%,#000 66%),linear-gradient(#000 34%,transparent 34% 66%,#000 66%);mask-composite:intersect;
-  filter:drop-shadow(0 0 8px rgba(226,255,59,.5));pointer-events:none;animation:gfind 2.6s ease-in-out infinite}
+  filter:drop-shadow(0 0 8px rgba(255,247,4,.5));pointer-events:none;animation:gfind 2.6s ease-in-out infinite}
 @keyframes gfind{50%{scale:1.05}}
 .gpair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gvolt{aspect-ratio:1/1.08;border-radius:30px;background:var(--volt);color:#0B0B0C;display:flex;flex-direction:column;overflow:hidden;border:4px solid var(--volt);cursor:pointer}
@@ -360,6 +364,10 @@ const I = {
   trophy: IC('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>'),
   crown: IC('<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/>').replace('class="ico"', 'class="ico crown"'),
 };
+const LOGO_WORD = '<svg viewBox="148 660 682 122" aria-hidden="true"><path fill="currentColor" d="M151.311 666.637H194.9C208.336 666.637 218.908 669.813 226.615 676.167C234.323 682.416 238.177 691.113 238.177 702.258C238.177 713.298 234.323 721.995 226.615 728.349C218.908 734.702 208.336 737.879 194.9 737.879H175.996V776H151.311V666.637ZM195.213 718.037C200.629 718.037 204.951 716.683 208.18 713.975C211.513 711.267 213.179 707.622 213.179 703.039C213.179 698.456 211.565 694.811 208.336 692.103C205.107 689.395 200.733 688.041 195.213 688.041H175.996V718.037H195.213ZM259.637 666.637H284.634V709.445H332.129V666.637H357.127V776H332.129V733.192H284.634V776H259.637V666.637ZM437.479 778.344C426.647 778.344 416.857 775.896 408.108 771.001C399.358 766.001 392.484 759.179 387.485 750.534C382.589 741.785 380.142 732.046 380.142 721.318C380.142 710.59 382.589 700.904 387.485 692.259C392.484 683.51 399.358 676.688 408.108 671.792C416.857 666.793 426.647 664.293 437.479 664.293C448.312 664.293 458.102 666.793 466.851 671.792C475.6 676.688 482.423 683.51 487.318 692.259C492.317 700.904 494.817 710.59 494.817 721.318C494.817 732.046 492.317 741.785 487.318 750.534C482.423 759.179 475.6 766.001 466.851 771.001C458.102 775.896 448.312 778.344 437.479 778.344ZM437.479 754.44C443.52 754.44 448.937 753.034 453.728 750.221C458.623 747.305 462.425 743.347 465.133 738.348C467.945 733.244 469.351 727.568 469.351 721.318C469.351 715.069 467.945 709.445 465.133 704.445C462.425 699.341 458.623 695.383 453.728 692.571C448.937 689.655 443.52 688.197 437.479 688.197C431.438 688.197 425.97 689.655 421.075 692.571C416.284 695.383 412.482 699.341 409.67 704.445C406.962 709.445 405.608 715.069 405.608 721.318C405.608 727.568 406.962 733.244 409.67 738.348C412.482 743.347 416.284 747.305 421.075 750.221C425.97 753.034 431.438 754.44 437.479 754.44ZM541.642 690.54H502.271V666.637H605.854V690.54H566.639V776H541.642V690.54ZM644.181 666.637H676.834L718.236 776H691.52L683.396 753.034H636.995L628.87 776H602.779L644.181 666.637ZM676.522 733.036L660.586 688.197H659.648L643.713 733.036H676.522ZM755.457 737.723L709.993 666.637H739.365L768.737 713.663L797.484 666.637H825.762L780.455 737.723V776H755.457V737.723Z"/></svg>';
+const LOGO_FIG = '<svg viewBox="200 145 562 492" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M299.412 173.444C299.412 175.342 299.122 180.048 294.944 209.436C292.881 223.943 293.556 246.242 294.159 260.555C295.009 280.738 299.977 290.265 303.288 296.389C307.601 304.368 321.477 312.238 335.472 316.422C348.351 320.272 359.608 312.287 377.121 301.508C409.054 281.852 411.004 271.779 413.41 264.932C415.897 257.859 415.371 247.296 414.075 233.682C412.312 215.166 406.809 202.863 404.616 198.432C402.127 193.404 398.354 187.889 391.121 179.528C378.953 165.464 368.439 157.19 365.258 155.489C356.215 150.653 332.716 151.377 321.372 152.248C311.103 156.546 301.742 163.681 298.992 168.619C298.622 169.903 298.354 171.344 298.077 172.828M348.136 222.862H336.004C324.034 222.862 300.18 222.862 287.867 223.605C275.555 224.348 275.507 225.835 276.188 227.37C279.931 235.806 292.615 240.758 304.528 243.514C322.075 247.574 334.005 240.216 339.665 237.407C341.423 236.063 342.809 234.172 343.709 231.272C344.046 229.562 344.141 227.368 344.239 225.108M321.64 225.408V239.271M372.031 224.307C371.947 224.307 391.1 224.372 421.447 224.663C435.138 224.795 438.759 226.013 439.964 226.979C443.102 229.496 435.309 234.48 427.529 240.016C416.765 247.677 408.932 247.682 388.299 248.267C382.104 248.443 379.093 246.578 376.681 245.213C372.423 242.802 370.752 235.928 369.276 230.577C368.903 229.178 368.427 227.511 368.224 226.081C368.021 224.651 368.105 223.509 369.81 221.318M407.085 230.516V230.515C407.085 230.515 407.082 234.516 406.834 240.127C406.082 240.734 404.485 232.26 402.834 223.667C402.263 222.524 402.233 227.915 402.202 233.469M340.904 273.544C341.751 274.81 346.49 278.813 352.591 280.448C362.724 283.163 370.205 277.763 373.572 274.55C374.24 273.619 374.76 272.638 375.099 271.571C375.438 270.505 375.581 269.383 375.6 267.463M321.973 315.045V354.673M352.07 320.868V326.995C352.07 333.043 352.07 345.098 352.124 351.89C352.178 358.681 352.287 359.844 352.706 363.646M352.706 350.435C352.706 354.48 353.319 364.603 356.121 368.1C357.6 369.946 362.1 371.201 369.152 373.705C378.327 376.962 396.051 380.013 418.618 384.516C437.545 388.293 448.193 392.795 454.274 395.03C469.467 400.615 473.962 403.66 477.802 406.443C478.821 407.166 479.954 407.929 481.531 409.239C483.108 410.548 485.095 412.382 488.222 414.476M320.187 351.425C317.601 355.382 309.484 366.962 294.054 380.679C278.684 394.343 263.195 401.823 255.339 406.773C238.961 417.09 230.996 429.813 225.686 442.012C224.391 446.399 223.376 452.499 222.414 462.492C222.046 468.157 221.924 475.028 222.357 484.727M449.456 481.179C449.456 481.218 449.456 481.257 449.851 498.582C450.246 515.907 451.036 550.516 451.774 571.506C453.121 609.79 457.487 619.477 458.703 620.982C459.295 621.716 460.522 621.666 461.364 621.186C463.212 620.131 465.332 616.555 476.754 606.924C486.102 599.042 503.277 585.826 516.992 576.174C530.708 566.521 540.6 561.023 550.225 556.076C559.849 551.129 568.906 546.9 574.692 544.378C580.478 541.857 582.72 541.171 586.655 538.218M494.628 531.993C494.628 533.814 495.208 539.961 496.851 543.817C497.555 545.47 503.113 543.128 511.768 540.922C537.748 534.58 553.029 529.906 558.487 529.413C562.048 529.241 567.218 529.229 571.843 527.061M576.869 526.552C576.673 525.301 575.33 520.567 573.684 514.931C570.743 504.865 568.926 496.229 568.088 489.524C567.867 487.756 567.908 485.864 568.441 485.049C570.806 481.439 590.267 498.69 602.989 508.881C604.515 510.103 605.026 511.338 605.014 511.27C604.097 505.927 598.23 498.799 597.59 493.308C597.491 492.463 599.223 492.686 600.364 493.182C606.598 495.891 612.859 502.736 617.016 506.601C618.688 508.156 619.576 508.77 620.062 506.001C621.616 497.152 621.023 489.564 621.946 487.644C622.845 485.773 627.309 494.144 632.105 506.104C633.589 509.807 634.907 507.873 635.892 506.572C637.674 504.219 640.585 502.864 643.396 502.022C644.611 501.659 645.592 502.463 646.072 503.814C648.675 511.136 647.472 519.828 647.296 526.4C647.238 528.599 634.442 530.078 617.077 532.895C606.213 534.848 596.988 537.09 588.215 539.533C584.825 540.504 583.59 540.929 579.949 542.234M490.341 206.666C490.341 206.786 490.341 206.907 490.379 226.331C490.418 245.755 490.495 284.478 490.75 315.474C491.004 346.471 491.434 368.567 492.453 387.443C493.473 406.32 495.069 421.308 496.394 432.45C497.719 443.592 498.725 450.434 499.618 459.471C501.596 479.499 502.934 494.926 504.518 501.844C505.547 506.338 506.849 509.731 508.432 512.792C509.635 515.121 512.395 516.117 517.545 516.916C526.921 518.371 545.623 517.31 564.9 516.48C571.566 515.771 571.904 514.477 572.079 513.275C572.253 512.073 572.253 511.003 572.253 509.9M490.575 205.676C498.726 205.676 516.925 205.362 542.125 204.193C565.182 203.125 609.124 201.956 639.235 200.746C669.346 199.536 684.304 198.541 695.11 197.975C720.16 196.663 726.76 199.658 733.262 201.509C738.294 202.942 744.787 203.844 749.365 205.689C751.509 206.553 752.369 209.342 753.654 212.832C755.748 218.518 756.432 233.026 755.052 261.456C754.196 279.109 750.809 303.168 748.709 331.205C746.609 359.243 745.332 390.493 744.738 412.356C744.143 434.22 744.269 445.751 744.279 452.738C744.288 459.725 744.177 461.819 742.14 464.494M742.937 459.944C742.937 460.022 742.792 480.092 742.452 511.021C742.333 521.921 742.018 523.083 741.526 524.092C741.034 525.1 740.296 525.92 729.256 526.613C718.215 527.306 696.893 527.846 684.91 527.947C670.961 527.691 664.725 526.514 657.873 525.221L657.827 525.213C655.133 524.731 654.046 524.606 652.454 524.198M689.256 229.531C689.256 233.917 689.557 243.64 690.491 245.468C695.221 254.727 719.374 247.791 736.507 248.07C740.048 248.128 740.926 247.287 741.404 245.801C743.637 238.856 740.484 235.392 739.597 233.423C733.788 231.424 722.104 232.044 702.54 232.758C698.638 232.923 697.593 233.141 694.225 233.19M245.021 472.551C245.021 472.59 245.021 472.629 244.94 498.214C244.86 523.798 244.698 574.927 243.221 613.819C241.745 652.712 238.957 677.819 237.478 694.378C236.028 710.606 235.916 717.895 235.842 722.699L235.837 722.991C235.763 727.792 235.703 729.924 233.937 732.839M220.193 475.372C220.193 475.414 220.193 475.456 219.164 514.371L219.143 515.168C218.108 554.34 216.072 631.374 215.072 675.397C214.066 719.721 214.173 728.225 211.47 737.015M208.198 746.226C207.586 748.259 205.835 757.253 208.206 763.048C211.856 771.971 221.152 773.819 225.906 774.634C228.274 775.04 229.945 772.354 231.172 770.073C231.784 768.668 232.373 766.763 232.923 760.157C233.474 753.551 233.967 742.302 234.393 730.494M257.698 457.398C257.611 457.398 256.522 457.525 254.731 458.251C250.197 460.088 250.448 468.274 247.825 473.641C247.063 474.888 246.316 475.915 245.664 476.916C245.011 477.917 244.476 478.86 243.625 480.259M452.454 488.082C452.454 487.897 452.454 481.815 451.948 472.548C451.767 469.234 450.429 468.876 449.252 468.639C443.11 467.613 435.357 464.59 430.407 461.058C429.05 459.94 427.369 458.496 423.375 457.476M278.772 448.289V493.056C278.772 537.744 278.772 627.08 278.029 717.484M414.69 461.903C414.69 462.023 414.69 462.144 413.616 497.151C412.542 532.159 410.394 602.049 408.323 646.462C406.251 690.874 404.322 707.69 403.323 716.877C402.324 726.065 402.315 727.114 401.697 725.402M279.676 713.916H292.356C305.12 713.916 330.692 713.916 344.696 714.088C363.299 714.317 367.239 718.231 375.917 720.723C379.325 721.582 383.86 722.835 387.055 723.773C390.251 724.711 391.971 725.298 395.911 726.186M301.387 375.337C316.922 375.287 349.222 374.811 351.631 373.771C353.816 372.16 356.513 368.915 359.313 364.899C360.475 363.152 361.11 361.998 361.765 360.808M258.141 412.287C258.141 412.447 261.551 418.751 267.193 429.776C270.378 437.774 272.524 447.418 274.301 458.79C274.915 463.811 274.942 467.309 274.97 470.912M432.812 389.796C432.812 390.04 432.738 392.269 430.981 401.375C429.299 408.378 426.011 420.216 424.2 432.297C422.388 444.377 422.152 456.34 421.909 468.666M495.961 449.535C495.961 449.603 495.961 461.172 496.002 480.432C496.293 496.594 496.626 501.677 496.959 517.396C497.043 521.994 497.124 526.166 497.209 529.937M271.214 450.372C271.144 450.372 269.381 450.372 265.416 451.745C263.179 453.118 260.486 455.863 258.77 457.661C257.054 459.459 256.396 460.226 255.719 461.017"/></svg>';
+const LOGO_PATH = new Path2D('M151.311 666.637H194.9C208.336 666.637 218.908 669.813 226.615 676.167C234.323 682.416 238.177 691.113 238.177 702.258C238.177 713.298 234.323 721.995 226.615 728.349C218.908 734.702 208.336 737.879 194.9 737.879H175.996V776H151.311V666.637ZM195.213 718.037C200.629 718.037 204.951 716.683 208.18 713.975C211.513 711.267 213.179 707.622 213.179 703.039C213.179 698.456 211.565 694.811 208.336 692.103C205.107 689.395 200.733 688.041 195.213 688.041H175.996V718.037H195.213ZM259.637 666.637H284.634V709.445H332.129V666.637H357.127V776H332.129V733.192H284.634V776H259.637V666.637ZM437.479 778.344C426.647 778.344 416.857 775.896 408.108 771.001C399.358 766.001 392.484 759.179 387.485 750.534C382.589 741.785 380.142 732.046 380.142 721.318C380.142 710.59 382.589 700.904 387.485 692.259C392.484 683.51 399.358 676.688 408.108 671.792C416.857 666.793 426.647 664.293 437.479 664.293C448.312 664.293 458.102 666.793 466.851 671.792C475.6 676.688 482.423 683.51 487.318 692.259C492.317 700.904 494.817 710.59 494.817 721.318C494.817 732.046 492.317 741.785 487.318 750.534C482.423 759.179 475.6 766.001 466.851 771.001C458.102 775.896 448.312 778.344 437.479 778.344ZM437.479 754.44C443.52 754.44 448.937 753.034 453.728 750.221C458.623 747.305 462.425 743.347 465.133 738.348C467.945 733.244 469.351 727.568 469.351 721.318C469.351 715.069 467.945 709.445 465.133 704.445C462.425 699.341 458.623 695.383 453.728 692.571C448.937 689.655 443.52 688.197 437.479 688.197C431.438 688.197 425.97 689.655 421.075 692.571C416.284 695.383 412.482 699.341 409.67 704.445C406.962 709.445 405.608 715.069 405.608 721.318C405.608 727.568 406.962 733.244 409.67 738.348C412.482 743.347 416.284 747.305 421.075 750.221C425.97 753.034 431.438 754.44 437.479 754.44ZM541.642 690.54H502.271V666.637H605.854V690.54H566.639V776H541.642V690.54ZM644.181 666.637H676.834L718.236 776H691.52L683.396 753.034H636.995L628.87 776H602.779L644.181 666.637ZM676.522 733.036L660.586 688.197H659.648L643.713 733.036H676.522ZM755.457 737.723L709.993 666.637H739.365L768.737 713.663L797.484 666.637H825.762L780.455 737.723V776H755.457V737.723Z');
+function drawWord(c, cx, cy, w, color) { const k = w / 675; c.save(); c.translate(cx - (151 + 675 / 2) * k, cy - (664 + 114 / 2) * k); c.scale(k, k); c.fillStyle = color; c.fill(LOGO_PATH); c.restore(); }
 const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 
@@ -516,7 +524,7 @@ async function shareRoom() {
   const url = location.origin + location.pathname + '?r=' + S.code;
   const text = `Го ловити фото! Код кімнати: ${S.code}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'Лови!', text, url });
+    if (navigator.share) await navigator.share({ title: 'PHOTAY', text, url });
     else { await navigator.clipboard.writeText(text + ' ' + url); toast('Посилання скопійовано'); }
   } catch {}
 }
@@ -581,9 +589,9 @@ function mountStart() {
   <div class="screen start">
     <div class="hero"><div class="hero-in">
       ${cards.map(([t, img, l, top, rot, d]) => `<div class="hcard photo" style="left:${l}%;top:${top}px;rotate:${rot}deg;background-image:url('img/${img}.jpg');animation-delay:-${d}s"><span>${t}</span></div>`).join('')}
-      <div class="mini">${wheelSVG(DEFAULT_TASKS, true)}</div>
+      <div class="mini logo-fig">${LOGO_FIG}</div>
     </div></div>
-    <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl">Лови!</h1></div>
+    <div class="title-row"><p class="lead"><span class="serif">фото-полювання</span> · до 4 гравців</p><h1 class="h-xl logo-word" aria-label="PHOTAY">${LOGO_WORD}</h1></div>
     <input class="input" id="name" placeholder="Твоє імʼя" maxlength="16" value="${esc(S.me.name)}" autocomplete="given-name">
     <button class="btn btn-green" data-act="create">Створити гру</button>
     <div class="join-row">
@@ -1225,7 +1233,7 @@ function drawIntro(c, lt) {
   });
   const e = ease.back(cl((lt - .25) / .5));
   c.save(); c.translate(VW / 2, 640); c.scale(e, e);
-  c.fillStyle = '#141414'; c.textAlign = 'center'; c.font = '900 170px Univermag'; c.fillText('Лови!', 0, 40); c.restore();
+  drawWord(c, 0, 0, 560, '#141414'); c.restore();
   c.globalAlpha = cl((lt - .7) / .4);
   c.fillStyle = '#2140FF'; c.font = 'italic 600 56px "Playfair Display"'; c.textAlign = 'center'; c.fillText('фото-полювання', VW / 2, 790);
   c.fillStyle = '#8B8A85'; c.font = '600 30px Kharkiv';
@@ -1288,10 +1296,10 @@ function drawFinale(c, lt) {
   }
 }
 function drawOutro(c, lt) {
-  c.fillStyle = '#1FC24F'; c.fillRect(0, 0, VW, VH);
+  c.fillStyle = '#FFF704'; c.fillRect(0, 0, VW, VH);
   const e = ease.back(cl(lt / .5));
-  c.save(); c.translate(VW / 2, 640); c.scale(e, e); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 160px Univermag'; c.fillText('Лови!', 0, 40); c.restore();
-  c.globalAlpha = cl((lt - .4) / .4); c.fillStyle = '#fff'; c.textAlign = 'center';
+  c.save(); c.translate(VW / 2, 640); c.scale(e, e); drawWord(c, 0, 0, 560, '#0B0B0C'); c.restore();
+  c.globalAlpha = cl((lt - .4) / .4); c.fillStyle = '#0B0B0C'; c.textAlign = 'center';
   c.font = 'italic 600 46px "Playfair Display"'; c.fillText(`${photosWord(gamePhotos().length)} за одну прогулянку`, VW / 2, 760);
   c.font = '700 30px Kharkiv'; c.fillText(S.players.map(p => p.name).join(' · '), VW / 2, 840);
   c.globalAlpha = 1;
@@ -1410,7 +1418,7 @@ async function onVideoClick(e) {
   else if (act === 'share' && S.video && S.video.blob) {
     const file = new File([S.video.blob], `lovy-${S.code}.${S.video.ext}`, { type: S.video.blob.type });
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Лови!' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'PHOTAY' });
       else { const l = document.createElement('a'); l.href = S.video.url; l.download = file.name; l.click(); }
     } catch {}
   }
@@ -1420,7 +1428,7 @@ async function onVideoClick(e) {
 let installEvt = null;
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-window.addEventListener('appinstalled', () => { installEvt = null; toast('Готово! Лови! вже на головному екрані'); if (S.screen === 'start') { S.screen = null; render(); } });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('Готово! PHOTAY вже на головному екрані'); if (S.screen === 'start') { S.screen = null; render(); } });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   // нова версія підхопилась — перезавантажуємо, але не посеред зйомки чи запису кліпу
@@ -1436,7 +1444,7 @@ async function install() {
     : ['Відкрий меню браузера <b>⋮</b> у правому верхньому куті', 'Обери <b>Додати на головний екран</b> або <b>Встановити застосунок</b>', 'Підтверди — іконка зʼявиться поруч з іншими апками'];
   const d = document.createElement('div');
   d.className = 'sheet';
-  d.innerHTML = `<div class="in"><h3>Лови! на головний екран</h3>${ios && /crios|fxios|edgios|opios/i.test(navigator.userAgent) ? '<p class="label">Відкрий цю сторінку в Safari — інші браузери на iPhone так не вміють.</p>' : ''}<ol>${steps.map(x => `<li><span>${x}</span></li>`).join('')}</ol><button class="btn btn-dark">Зрозуміло</button></div>`;
+  d.innerHTML = `<div class="in"><h3>PHOTAY на головний екран</h3>${ios && /crios|fxios|edgios|opios/i.test(navigator.userAgent) ? '<p class="label">Відкрий цю сторінку в Safari — інші браузери на iPhone так не вміють.</p>' : ''}<ol>${steps.map(x => `<li><span>${x}</span></li>`).join('')}</ol><button class="btn btn-dark">Зрозуміло</button></div>`;
   d.onclick = e => { if (e.target === d || e.target.closest('.btn')) d.remove(); };
   document.body.appendChild(d);
 }
