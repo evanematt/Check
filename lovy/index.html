@@ -321,6 +321,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gdots .m i{aspect-ratio:1;border-radius:50%;background:#48484B}
 .gdots .m i.y{background:#F5D90A}.gdots .m i.o{background:#FF7A1A}.gdots .m i.r{background:#FF3B2F;box-shadow:0 0 8px #FF3B2F}
 .gdots b{font:700 12px var(--head);color:#A6A6AB;letter-spacing:.04em;text-transform:uppercase}
+.folders{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+.fold{appearance:none;border:0;background:none;padding:0;display:block;width:100%;cursor:pointer;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transition:transform .15s}
+.fold:active{transform:scale(.96)}
+.fold svg{display:block;width:100%;height:auto;overflow:visible}
+.fold .fn{font:700 6.5px var(--head);fill:#fff;opacity:.95}
+.fold .ft{font:400 12px var(--disp);letter-spacing:.02em;fill:#4A4142}
+.fold .fs{font:600 7px var(--body);fill:rgba(20,20,22,.55)}
+.fold .fk{font:800 10px var(--head);fill:#fff}
 .gal .gt.on{outline:3px solid var(--volt);outline-offset:2px}
 .vsheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;animation:fade .25s}
 .vprev{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:28px;overflow:hidden;margin:0 auto;background:var(--surface);box-shadow:0 20px 50px rgba(0,0,0,.6);display:block}
@@ -1238,6 +1246,7 @@ function dotMatrix(n) {
 }
 function galleryHTML() {
   const g = S.gallery, data = g.data;
+  if (data && g.open) return folderHTML();
   const head = `<div class="top"><button class="icon-btn" data-act="gback" aria-label="Назад">${X_SVG}</button><span class="neon">Галерея</span><span class="icon-btn ghost"></span></div>
     <h1 class="h-l">Увесь <span class="serif blue">улов</span></h1>`;
   if (!data) return `<div class="screen gal">${head}<p class="wait">Збираємо фото…</p></div>`;
@@ -1256,16 +1265,74 @@ function galleryHTML() {
         <div><i style="background:${pcol(selPl).bg}"></i>${esc(selPl ? selPl.name : 'Гравець')} · ${esc(sel.room)}</div></div>
       <div class="gdots"><div class="m">${dotMatrix(list.length)}</div><b>${photosWord(list.length)}</b></div>
     </div>`;
-  const groups = new Map();
-  list.forEach(p => { const k = p.room + '-' + p.game; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
-  const secs = [...groups.values()].map(ps => {
-    const f = ps[0], pls = data.players.filter(x => x.room === f.room).sort((a, b) => a.color - b.color);
-    const date = new Date(ps[ps.length - 1].created_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
-    const tiles = ps.map(p => { const pl = pls.find(x => x.id === p.player_id); return `<div class="gt${p === sel ? ' on' : ''}" data-act="gsel" data-id="${p.id}"><img src="${esc(photoUrl(p))}" loading="lazy" alt="">${g.mode === 'all' ? `<i style="background:${pcol(pl).bg}"></i>` : ''}</div>`; }).join('');
-    return `<div class="gsec"><div class="gs-h"><b>Гра ${esc(f.room)}${f.game > 1 ? ' · ' + f.game : ''}</b><span>${date} · ${photosWord(ps.length)}</span></div>
-      <div class="gs-av">${pls.map(x => avatar(x)).join('')}</div><div class="ggrid">${tiles}</div></div>`;
-  }).join('');
+  const dmy = d => new Date(d).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const games = new Map(), people = new Map();
+  list.forEach(p => {
+    const k = p.room + '-' + p.game; if (!games.has(k)) games.set(k, []); games.get(k).push(p);
+    const pl = data.players.find(x => x.room === p.room && x.id === p.player_id);
+    const n = (pl ? pl.name : 'Гравець').trim(), pk = n.toLowerCase();
+    if (!people.has(pk)) people.set(pk, { name: n, pl, ps: [] }); people.get(pk).ps.push(p);
+  });
+  const gameFolders = [...games.entries()].map(([k, ps], i) => folderSVG(ps, `гра: ${ps[0].room}${ps[0].game > 1 ? '·' + ps[0].game : ''}`, dmy(ps[ps.length - 1].created_at), FOLDER_C[i % FOLDER_C.length], 'game', k)).join('');
+  const peopleFolders = [...people.entries()].sort((a, b) => b[1].ps.length - a[1].ps.length).map(([k, x]) => folderSVG(x.ps, x.name, photosWord(x.ps.length), pcol(x.pl).bg, 'player', k)).join('');
+  const secs = `<div class="gsec"><div class="gs-h"><b>Ігри</b><span>${games.size}</span></div><div class="folders">${gameFolders}</div></div>
+    <div class="gsec"><div class="gs-h"><b>Гравці</b><span>${people.size}</span></div><div class="folders">${peopleFolders}</div></div>`;
   return `<div class="screen gal">${head}${hero}${seg}${secs}</div>`;
+}
+// ---------- папки галереї: задня стінка кольору гри чи гравця, фото визирають, спереду матове скло
+const FOLDER_C = ['#FFDD61', '#E32828', '#FF5B2E', '#6A4C9C', '#2B7A3D', '#97D3AF', '#F6A5C8'];
+const F_BACK = 'M0 61.33C0 55.62 4.93 50.99 11.01 50.99H73.06C85.07 50.99 86.07 35 99.08 35H159.13C165.21 35 170.14 39.63 170.14 45.34V152.56C170.14 158.27 165.21 162.9 159.13 162.9H11.01C4.93 162.9 0 158.27 0 152.56Z';
+const F_GLASS = 'M0 75.01C0 68.93 4.93 64 11.01 64H59.05C72.06 64 73.06 80.01 86.07 80.01H159.13C165.21 80.01 170.14 84.94 170.14 91.02V152.07C170.14 158.15 165.21 163.08 159.13 163.08H11.01C4.93 163.08 0 158.15 0 152.07Z';
+let folderN = 0;
+function folderSVG(ps, title, sub, color, kind, key) {
+  const id = 'f' + (++folderN);
+  const pos = [[17, 61], [18.5, 68.6], [15, 76.2]];
+  const shown = ps.slice(0, 3).reverse();
+  const files = shown.map((p, i) => { const [x, y] = pos[i + 3 - shown.length];
+    return `<g clip-path="url(#${id}c${i})"><rect x="${x}" y="${y}" width="136" height="92" fill="#2A2A2D"/><image href="${esc(photoUrl(p))}" x="${x}" y="${y}" width="136" height="92" preserveAspectRatio="xMidYMid slice"/>
+      <rect x="${x}" y="${y}" width="136" height="20" fill="url(#${id}sh)"/><text class="fn" x="${x + 7}" y="${y + 12}">${esc((p.task || '').slice(0, 22))}</text></g>`; }).join('');
+  const clips = shown.map((p, i) => { const [x, y] = pos[i + 3 - shown.length]; return `<clipPath id="${id}c${i}"><rect x="${x}" y="${y}" width="136" height="92" rx="8"/></clipPath>`; }).join('');
+  const blurred = shown.map((p, i) => { const [x, y] = pos[i + 3 - shown.length]; return `<image href="${esc(photoUrl(p))}" x="${x}" y="${y}" width="136" height="92" preserveAspectRatio="xMidYMid slice"/>`; }).join('');
+  const dark = /^#(6A4C9C|2B7A3D|E32828)$/i.test(color);
+  return `<button class="fold" data-act="gfold" data-k="${esc(kind)}:${esc(key)}" aria-label="${esc(title)}, ${esc(photosWord(ps.length))}">
+  <svg viewBox="0 33 170 131" aria-hidden="true"><defs>${clips}
+    <clipPath id="${id}fc"><rect x="0" y="0" width="170" height="160"/></clipPath>
+    <clipPath id="${id}g"><path d="${F_GLASS}"/></clipPath>
+    <filter id="${id}b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="${id}gl" x1="0" y1="64" x2="0" y2="163" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".42" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#FCFCFC" stop-opacity=".93"/></linearGradient>
+    <linearGradient id="${id}gs" x1="0" y1="64" x2="0" y2="163" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="${id}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${id}k"><stop offset="0" stop-color="#5E5E5E"/><stop offset=".55" stop-color="#3E3E3E"/><stop offset="1" stop-color="#323232"/></radialGradient>
+  </defs>
+  <path d="${F_BACK}" fill="${color}" stroke="${dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.08)'}" stroke-width=".5"/>
+  <g clip-path="url(#${id}fc)">${files}</g>
+  <g clip-path="url(#${id}g)"><path d="${F_BACK}" fill="${color}"/><g filter="url(#${id}b)">${blurred}</g></g>
+  <path d="${F_GLASS}" fill="url(#${id}gl)" stroke="url(#${id}gs)" stroke-width="1.2"/>
+  <text class="ft" x="11" y="139">${esc(title.length > 13 ? title.slice(0, 12) + '…' : title)}</text>
+  <text class="fs" x="11" y="152">${esc(sub)}</text>
+  <rect x="130" y="123" width="29" height="29" rx="9" fill="url(#${id}k)"/><rect x="130" y="123" width="29" height="29" rx="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".5"/>
+  <text class="fk" x="144.5" y="141.5" text-anchor="middle">${ps.length > 99 ? '99+' : ps.length}</text>
+  </svg></button>`;
+}
+function folderHTML() {
+  const g = S.gallery, data = g.data, [kind, ...rest] = g.open.split(':'), key = rest.join(':');
+  const isMine = p => (S.myIds || [S.me.id]).includes(p.player_id);
+  const list = g.mode === 'mine' ? data.photos.filter(isMine) : data.photos;
+  const plOf = p => data.players.find(x => x.room === p.room && x.id === p.player_id);
+  const ps = kind === 'game' ? list.filter(p => p.room + '-' + p.game === key) : list.filter(p => ((plOf(p) || {}).name || 'Гравець').trim().toLowerCase() === key);
+  if (!ps.length) { g.open = null; return galleryHTML(); }
+  const f = ps[0];
+  const title = kind === 'game' ? `Гра ${esc(f.room)}${f.game > 1 ? ' · ' + f.game : ''}` : esc((plOf(f) || {}).name || 'Гравець');
+  const date = new Date(ps[ps.length - 1].created_at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+  const pls = kind === 'game' ? data.players.filter(x => x.room === f.room).sort((a, b) => a.color - b.color) : [];
+  const games = kind === 'player' ? new Set(ps.map(p => p.room + '-' + p.game)).size : 0;
+  const tiles = ps.map(p => `<div class="gt" data-act="glb" data-id="${p.id}"><img src="${esc(photoUrl(p))}" loading="lazy" alt="">${kind === 'game' ? `<i style="background:${pcol(plOf(p)).bg}"></i>` : ''}</div>`).join('');
+  return `<div class="screen gal">
+    <div class="top"><button class="icon-btn" data-act="gfback" aria-label="До папок">${X_SVG}</button><span class="neon">${photosWord(ps.length)}</span><span class="icon-btn ghost"></span></div>
+    <h1 class="h-l">${title}</h1>
+    <p class="label">${kind === 'game' ? date : (games === 1 ? '1 гра' : games + ' ' + (games < 5 ? 'гри' : 'ігор'))}</p>
+    ${pls.length ? `<div class="gs-av">${pls.map(x => avatar(x)).join('')}</div>` : ''}
+    <div class="ggrid">${tiles}</div></div>`;
 }
 
 // ---------- кліп
@@ -1579,7 +1646,9 @@ const actions = {
   chmail: () => { S.auth = { step: 'email', email: S.auth.email, wait: 0 }; mountAuth(); },
   logout: () => logout(),
   gback: () => { S.gallery = null; render(); },
-  gmode: a => { S.gallery.mode = a.dataset.v; S.gallery.sel = null; render(); },
+  gmode: a => { S.gallery.mode = a.dataset.v; S.gallery.sel = null; S.gallery.open = null; render(); },
+  gfold: a => { S.gallery.open = a.dataset.k; S.gallery.y = window.scrollY; render(); window.scrollTo(0, 0); },
+  gfback: () => { const y = S.gallery.y || 0; S.gallery.open = null; render(); window.scrollTo(0, y); },
   gsel: a => { S.gallery.sel = a.dataset.id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   glb: a => { const g = S.gallery.data, p = g.photos.find(x => String(x.id) === String(a.dataset.id)); if (p) showLb(p, g.players.find(x => x.room === p.room && x.id === p.player_id)); },
   video: makeVideo,
