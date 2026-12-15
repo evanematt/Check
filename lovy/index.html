@@ -366,6 +366,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lbx{position:fixed;inset:0;z-index:50;background:rgba(8,8,9,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;animation:fade .2s}
 .lbx .lbimg{display:flex;justify-content:center;max-width:100%}
 .lbx .lbimg img,.lbx .lbimg canvas{max-width:100%;max-height:60dvh;border-radius:24px;display:block}
+.lbwrap{position:relative;max-width:100%}
+.lbwrap.swp{animation:swp .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes swp{0%{scale:.94;opacity:.6}100%{scale:1;opacity:1}}
+.lbswap{position:absolute;left:4%;top:3%;width:32%;aspect-ratio:3/4;border:0;border-radius:16px;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lbswap:active{background:rgba(255,255,255,.12)}
+.lbhint{color:var(--muted);font:500 13px var(--body);margin-top:-8px;text-align:center}
 .fstrip{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px 4px;scrollbar-width:none}
 .fthumb{flex:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font:600 12px var(--head)}
 .fthumb canvas{width:58px;height:77px;object-fit:cover;border-radius:16px;border:2px solid transparent}
@@ -531,6 +537,10 @@ const initial = n => esc((n || '?').trim().charAt(0).toUpperCase());
 const gamePhotos = () => S.photos.filter(p => p.game === S.room.game);
 const roundPhotos = () => gamePhotos().filter(p => p.round === S.room.round);
 const photoUrl = p => S.local[p.path] || sb.storage.from('hunt').getPublicUrl(p.path).data.publicUrl;
+// фото на дві камери: поруч лежить друга версія (селфі велике, основне в куті), як у BeReal
+const isDual = p => /-d\.jpg$/.test(p.path || '');
+const altPath = path => path.replace(/\.jpg$/, '.alt.jpg');
+const altUrl = p => photoUrl({ path: altPath(p.path) });
 const wcIdx = (i, n) => { let c = i % WC.length; if (i === n - 1 && c === 0 && n > 1) c = 4; return c; };
 const taskColor = (task) => { const r = S.room; const n = sectors(r).length; return WC[wcIdx(Math.max(0, sectorOf(r, task)), n)]; };
 function avatar(p, extra = '') { const c = pcol(p); return `<span class="av" style="background:${c.bg};color:${c.fg};${extra}">${initial(p && p.name)}</span>`; }
@@ -1215,7 +1225,7 @@ function compress(file, max = 1440, q = .82) {
     img.src = url;
   });
 }
-async function handleFile(file, ready) {
+async function handleFile(file, ready, alt) {
   const r = S.room;
   if (!r || r.status !== 'round') return;
   const round = r.round, game = r.game, task = r.task;
@@ -1223,10 +1233,14 @@ async function handleFile(file, ready) {
   S.pending.push(tmp); updateHunt();
   try {
     const blob = ready ? file : await compress(file);
-    const path = `${r.code}/${game}-${round}/${S.me.id}-${Date.now()}.jpg`;
-    const up = await sb.storage.from('hunt').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    let path = `${r.code}/${game}-${round}/${S.me.id}-${Date.now()}${alt ? '-d' : ''}.jpg`;
+    const opts = { contentType: 'image/jpeg', upsert: false };
+    // спершу друга версія: якщо вона не завантажилась, фото збережеться як звичайне
+    if (alt) { const a = await sb.storage.from('hunt').upload(altPath(path), alt, opts); if (a.error) { console.error(a.error); alt = null; path = path.replace(/-d\.jpg$/, '.jpg'); } }
+    const up = await sb.storage.from('hunt').upload(path, blob, opts);
     if (up.error) throw up.error;
     S.local[path] = URL.createObjectURL(blob);
+    if (alt) S.local[altPath(path)] = URL.createObjectURL(alt);
     const { data, error } = await sb.from('hunt_photos').insert({ room: r.code, game, player_id: S.me.id, round, task, path }).select().single();
     if (error) throw error;
     if (!S.photos.some(p => p.id === data.id)) S.photos.push(data);
@@ -1347,9 +1361,22 @@ function grabFrame() {
   navigator.vibrate && navigator.vibrate(25);
   return c;
 }
-function saveShot(c) {
-  c.toBlob(b => { if (!b) return; if (CAM.last) URL.revokeObjectURL(CAM.last); CAM.last = URL.createObjectURL(b); handleFile(b, true); updateCamThumb(); }, 'image/jpeg', .85);
+function saveShot(c, alt) {
+  c.toBlob(b => {
+    if (!b) return; if (CAM.last) URL.revokeObjectURL(CAM.last); CAM.last = URL.createObjectURL(b);
+    if (!alt) { handleFile(b, true); updateCamThumb(); return; }
+    alt.toBlob(a => { handleFile(b, true, a || undefined); updateCamThumb(); }, 'image/jpeg', .85);
+  }, 'image/jpeg', .85);
 }
+// маленьке фото в кутку, як у BeReal; та сама геометрія і в перегляді (DUAL_BOX)
+const DUAL_BOX = { m: .04, w: .32 };
+function putInset(base, small) {
+  const W = base.width, x = base.getContext('2d');
+  const iw = Math.round(W * DUAL_BOX.w), ih = Math.round(iw * 4 / 3), m = Math.round(W * DUAL_BOX.m), r = Math.round(W * .045), bw = Math.max(4, Math.round(W * .008));
+  x.save(); x.fillStyle = '#0B0B0C'; rr(x, m - bw, m - bw, iw + bw * 2, ih + bw * 2, r + bw); x.fill();
+  rr(x, m, m, iw, ih, r); x.clip(); x.drawImage(small, m, m, iw, ih); x.restore();
+}
+function cloneCanvas(c, w, h) { const d = document.createElement('canvas'); d.width = w || c.width; d.height = h || c.height; d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); return d; }
 // фото + селфі: дві камери одночасно браузер не відкриває, тож знімаємо одну за одною якомога швидше
 async function snapPhoto() {
   if (CAM.busy) return;
@@ -1372,12 +1399,10 @@ async function snapPhoto() {
   if (CAM.el) { CAM.facing = back; startStream(true); CAM.el.classList.remove('busy'); }
   CAM.busy = false;
   if (!inset) { toast('Друга камера не відкрилась — зберегла одне фото'); return saveShot(main); }
-  // селфі в куті, як у BeReal
-  const W = main.width, x = main.getContext('2d');
-  const iw = Math.round(W * .32), ih = Math.round(iw * 4 / 3), m = Math.round(W * .04), r = Math.round(W * .045), bw = Math.max(4, Math.round(W * .008));
-  x.save(); x.fillStyle = '#0B0B0C'; rr(x, m - bw, m - bw, iw + bw * 2, ih + bw * 2, r + bw); x.fill();
-  rr(x, m, m, iw, ih, r); x.clip(); x.drawImage(inset, m, m, iw, ih); x.restore();
-  saveShot(main);
+  // дві версії: основне + селфі в куті, і навпаки — у перегляді між ними можна перемикатись
+  const alt = cloneCanvas(inset, main.width, main.height), mainCopy = cloneCanvas(main);
+  putInset(main, inset); putInset(alt, mainCopy);
+  saveShot(main, alt);
 }
 
 $('#cam').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) handleFile(f); });
@@ -1455,14 +1480,19 @@ function drawFiltered(img, w, id) {
 async function showLb(p, pl) {
   const d = document.createElement('div');
   d.className = 'lbx';
-  d.innerHTML = `<div class="lbimg"><img src="${esc(photoUrl(p))}" alt=""></div><span class="who"><i style="background:${pcol(pl).bg}"></i>${esc(pl ? pl.name : '?')} · ${esc(p.task || '')}</span>
+  const dual = isDual(p); let flip = false;
+  const url = () => flip ? altUrl(p) : photoUrl(p);
+  d.innerHTML = `<div class="lbimg"><div class="lbwrap"><img src="${esc(photoUrl(p))}" alt="">${dual ? `<button class="lbswap" data-swap aria-label="Поміняти фото місцями"></button>` : ''}</div></div>${dual ? '<span class="lbhint">Торкнись маленького фото, щоб поміняти</span>' : ''}<span class="who"><i style="background:${pcol(pl).bg}"></i>${esc(pl ? pl.name : '?')} · ${esc(p.task || '')}</span>
     <div class="fstrip"></div>
     <div class="lbtn"><button class="btn btn-green" data-save>Зберегти</button><button class="btn btn-light" data-close>Закрити</button></div>`;
   document.body.appendChild(d);
   let img = null, cur = 'orig';
-  try { img = await loadBitmap(photoUrl(p)); } catch {}
-  if (img) {
-    const strip = d.querySelector('.fstrip');
+  const strip = d.querySelector('.fstrip');
+  let tok = 0;
+  async function loadFilters() {
+    const my = ++tok; img = null; strip.innerHTML = '';
+    let b = null; try { b = await loadBitmap(url()); } catch {}
+    if (my !== tok || !b) return; img = b;
     FILTERS.forEach(([id, name]) => {
       const b = document.createElement('button'); b.className = 'fthumb' + (id === 'orig' ? ' on' : ''); b.dataset.f = id;
       const t = drawFiltered(img, 120, id); b.appendChild(t);
@@ -1470,21 +1500,27 @@ async function showLb(p, pl) {
       strip.appendChild(b);
     });
   }
+  loadFilters();
+  const show = () => { const w = d.querySelector('.lbwrap'), el = cur === 'orig' || !img ? Object.assign(new Image(), { src: url() }) : drawFiltered(img, Math.min(img.width, 1080), cur); w.replaceChild(el, w.firstElementChild); };
   d.onclick = async e => {
+    if (e.target.closest('[data-swap]')) {
+      flip = !flip; cur = 'orig';
+      const w = d.querySelector('.lbwrap'); w.classList.remove('swp'); void w.offsetWidth; w.classList.add('swp');
+      show(); navigator.vibrate && navigator.vibrate(15); loadFilters();
+      return;
+    }
     const fb = e.target.closest('[data-f]');
     if (fb && img) {
       cur = fb.dataset.f;
       d.querySelectorAll('.fthumb').forEach(x => x.classList.toggle('on', x === fb));
-      const box = d.querySelector('.lbimg');
-      box.innerHTML = '';
-      box.appendChild(cur === 'orig' ? Object.assign(new Image(), { src: photoUrl(p) }) : drawFiltered(img, Math.min(img.width, 1080), cur));
+      show();
       return;
     }
     if (e.target.closest('[data-save]')) {
       try {
-        const blob = cur === 'orig' || !img ? await (await fetch(photoUrl(p))).blob()
+        const blob = cur === 'orig' || !img ? await (await fetch(url())).blob()
           : await new Promise(r => drawFiltered(img, img.width, cur).toBlob(r, 'image/jpeg', .92));
-        const file = new File([blob], `lovy-${p.room}-${p.id}${cur === 'orig' ? '' : '-' + cur}.jpg`, { type: 'image/jpeg' });
+        const file = new File([blob], `lovy-${p.room}-${p.id}${flip ? '-selfie' : ''}${cur === 'orig' ? '' : '-' + cur}.jpg`, { type: 'image/jpeg' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
         else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
       } catch {}
