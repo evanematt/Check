@@ -34,11 +34,17 @@
     <div class="guide-grid"></div>
   </div>
 
+  <svg id="detSvg" class="det"></svg>
+  <div class="det-label" id="detLabel">Шукаю…</div>
+
   <header class="top">
     <div class="logo">СКАН<span>/стіни</span></div>
-    <button class="round" id="torchBtn" hidden aria-label="Ліхтарик">
-      <svg viewBox="0 0 24 24"><path d="M7 2h10l-1 6H8L7 2zm1 6h8l-2 6v8h-4v-8L8 8z"/></svg>
-    </button>
+    <div class="top-right">
+      <button class="toggle" id="autoBtn" aria-label="Автопошук">АВТО</button>
+      <button class="round" id="torchBtn" hidden aria-label="Ліхтарик">
+        <svg viewBox="0 0 24 24"><path d="M7 2h10l-1 6H8L7 2zm1 6h8l-2 6v8h-4v-8L8 8z"/></svg>
+      </button>
+    </div>
   </header>
   <p class="hint" id="camHint">Впиши стіну в рамку — кути підженеш потім</p>
 
@@ -47,7 +53,7 @@
       <img id="galThumb" alt="">
       <span class="badge" id="galCount">0</span>
     </button>
-    <button class="shutter" id="shutter" aria-label="Зняти"><span></span></button>
+    <button class="shutter" id="shutter" aria-label="Зняти"><i class="ring"></i><span></span></button>
     <button class="round lg" id="importBtn" aria-label="З галереї">
       <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 16l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="9" r="1.6"/></svg>
     </button>
@@ -104,7 +110,10 @@
   <header class="top solid">
     <button class="round" id="galBack" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="title">Мої скани</div>
-    <button class="pill" id="galPdf">PDF</button>
+    <div class="top-right">
+      <button class="pill pink" id="galClip">▶ КЛІП</button>
+      <button class="pill" id="galPdf">PDF</button>
+    </div>
   </header>
   <div class="grid" id="grid"></div>
   <div class="empty hidden" id="galEmpty">
@@ -120,8 +129,22 @@
   <div class="vmeta" id="vMeta"></div>
   <div class="vbar">
     <button class="btn ghost" id="vDel">Видалити</button>
-    <button class="btn ghost" id="vDown">Завантажити</button>
+    <button class="btn ghost" id="vEdit">Кути</button>
+    <button class="btn ghost" id="vDown">Зберегти</button>
     <button class="btn lime" id="vShare">Поділитись</button>
+  </div>
+</div>
+
+<!-- ============ CLIP ============ -->
+<div class="clip hidden" id="clip">
+  <button class="round close" id="clipClose" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <canvas id="clipCanvas" width="720" height="1280"></canvas>
+  <div class="clip-bar">
+    <div class="clip-prog"><i id="clipProg"></i></div>
+    <div class="vbar">
+      <button class="btn ghost" id="clipAgain">Ще раз</button>
+      <button class="btn lime" id="clipShare" disabled>Зберегти відео</button>
+    </div>
   </div>
 </div>
 
