@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="СКАН">
+<title>СКАН — сканер стін</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ CAMERA ============ -->
+<section class="screen" id="cam">
+  <video id="video" playsinline muted autoplay></video>
+  <div class="cam-empty hidden" id="camEmpty">
+    <div class="big">📷</div>
+    <p id="camEmptyText">Камера недоступна.</p>
+    <button class="btn lime" id="camRetry">Дати доступ до камери</button>
+    <button class="btn ghost" id="camPick">Обрати фото з галереї</button>
+  </div>
+
+  <div class="guide" id="guide">
+    <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br brr"></i>
+    <div class="guide-sweep"></div>
+    <div class="guide-grid"></div>
+  </div>
+
+  <header class="top">
+    <div class="logo">СКАН<span>/стіни</span></div>
+    <button class="round" id="torchBtn" hidden aria-label="Ліхтарик">
+      <svg viewBox="0 0 24 24"><path d="M7 2h10l-1 6H8L7 2zm1 6h8l-2 6v8h-4v-8L8 8z"/></svg>
+    </button>
+  </header>
+  <p class="hint" id="camHint">Впиши стіну в рамку — кути підженеш потім</p>
+
+  <footer class="bar">
+    <button class="gal-btn" id="galBtn" aria-label="Мої скани">
+      <img id="galThumb" alt="">
+      <span class="badge" id="galCount">0</span>
+    </button>
+    <button class="shutter" id="shutter" aria-label="Зняти"><span></span></button>
+    <button class="round lg" id="importBtn" aria-label="З галереї">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 16l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="9" r="1.6"/></svg>
+    </button>
+  </footer>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div class="flash" id="flash"></div>
+</section>
+
+<!-- ============ CORNERS ============ -->
+<section class="screen hidden" id="crop">
+  <header class="top solid">
+    <button class="round" id="cropBack" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="title">Кути стіни</div>
+    <button class="round" id="cropRotate" aria-label="Повернути"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </header>
+  <div class="stage" id="cropStage">
+    <canvas id="cropCanvas"></canvas>
+    <svg id="cropSvg"></svg>
+    <canvas id="loupe" class="loupe hidden" width="240" height="240"></canvas>
+  </div>
+  <p class="hint inline">Тягни кружечки на кути стіни — перспективу вирівняю сам</p>
+  <footer class="bar solid">
+    <button class="btn ghost" id="cropAll">Весь кадр</button>
+    <button class="btn lime grow" id="cropGo">Сканувати <b>→</b></button>
+  </footer>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section class="screen hidden" id="result">
+  <header class="top solid">
+    <button class="round" id="resBack" aria-label="До кутів"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="title" id="resTitle">Сканую…</div>
+    <button class="round" id="resShare" aria-label="Поділитись"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </header>
+  <div class="stage" id="resStage">
+    <div class="scanwrap" id="scanwrap">
+      <canvas id="out"></canvas>
+      <canvas id="raw"></canvas>
+      <div class="trail"></div>
+      <div class="laser"></div>
+      <div class="busy-line"></div>
+      <div class="readout" id="readout">000%</div>
+    </div>
+  </div>
+  <div class="filters" id="filters"></div>
+  <footer class="bar solid">
+    <button class="btn ghost" id="resRetake">Перезняти</button>
+    <button class="btn lime grow" id="resSave">Зберегти ✓</button>
+  </footer>
+</section>
+
+<!-- ============ GALLERY ============ -->
+<section class="screen hidden" id="gal">
+  <header class="top solid">
+    <button class="round" id="galBack" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="title">Мої скани</div>
+    <button class="pill" id="galPdf">PDF</button>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="empty hidden" id="galEmpty">
+    <div class="big">🧱</div>
+    <p>Тут поки пусто. Іди відскануй якусь стіну.</p>
+  </div>
+</section>
+
+<!-- ============ VIEWER ============ -->
+<div class="viewer hidden" id="viewer">
+  <button class="round close" id="vClose" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <img id="vImg" alt="">
+  <div class="vmeta" id="vMeta"></div>
+  <div class="vbar">
+    <button class="btn ghost" id="vDel">Видалити</button>
+    <button class="btn ghost" id="vDown">Завантажити</button>
+    <button class="btn lime" id="vShare">Поділитись</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
