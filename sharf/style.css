@@ -91,4 +91,4 @@ header p{font-size:14px}
  #panel{padding:16px 16px 28px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:480px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header p{max-width:84px;line-height:1.25}}
+@media(max-width:480px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header{top:58px}}
