@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Майстерня шарфів</title>
+<meta name="claude:search" content="Конструктор шарфа у 3D, scarf designer. Людина міняє форму, довжину, матеріал, колір і візерунок, додає принти, текст, гудзики й бахрому та бачить результат на манекені, складеним або розкладеним; малюнок може бути зв'язаний петлями, як на жакардовому шарфі. Темний інтерфейс: 3D-модель зліва, панель налаштувань справа. Схоже на product configurator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Jacquard+24&family=Onest:wght@400;500;600&family=Playfair+Display:wght@700&family=Rubik+Mono+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="gl" tabindex="0" aria-label="3D-модель шарфа"></canvas>
+  <header>
+    <h1>Майстерня шарфів</h1>
+    <p id="dims"></p>
+  </header>
+  <div class="tools">
+    <button id="undo" aria-label="Скасувати" title="Скасувати, Ctrl+Z"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12"/></svg></button>
+    <button id="redo" aria-label="Повернути" title="Повернути, Ctrl+Shift+Z"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0 0 12"/></svg></button>
+    <button id="fit" aria-label="Показати весь шарф" title="Показати весь шарф"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button id="more" class="pri" aria-expanded="false" aria-controls="menu">Зберегти</button>
+    <div id="menu" hidden></div>
+  </div>
+  <div id="pose" role="group" aria-label="Як показати шарф"></div>
+  <p id="msg" role="status">Завантажую 3D…</p>
+</main>
+<aside>
+  <nav id="tabs" role="tablist" aria-label="Налаштування"></nav>
+  <section id="panel" role="tabpanel"></section>
+</aside>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileProj" accept=".json,application/json" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
