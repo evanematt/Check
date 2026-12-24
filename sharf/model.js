@@ -121,7 +121,7 @@ function frames(S, sArr) {
         F[i].N.add(a).add(b).normalize();
       }
     }
-  } else if (S.pose === 'fold' && !tri) { // складений навпіл, кінці розходяться літерою V
+  } else if ((S.pose === 'fold' || loop) && !tri) { // складений навпіл, кінці розходяться літерою V
     const R = .003 + H * .8, q = Math.PI * R, top = 1.6;
     for (const s of sArr) {
       let d = loop ? s - L / 2 : s - L * .44, a, y = 0, z;
@@ -130,11 +130,9 @@ function frames(S, sArr) {
       else if (Math.abs(d) < q / 2 + str) { z = Math.sign(d); F.push({ C: V(0, top - (Math.abs(d) - q / 2), z * R), N: V(0, 0, z) }); }
       else { a = Math.PI / 2 * Math.sign(d) + (d - Math.sign(d) * (q / 2 + str)) / R; F.push({ C: V(0, top - str + Math.cos(a) * R, Math.sin(a) * R), N: V(0, Math.cos(a), Math.sin(a)) }); }
       const f = F[F.length - 1]; f.h = 1; f.w = 1; f.bulge = 0;
+      if (loop && S.pose === 'flat') { f.C.set(top - f.C.y - L / 4, 1, f.C.z); f.N.set(-f.N.y, 0, f.N.z); }
       if (!loop) { const g = .125 * (smooth(-R * 3, R * 3, d) * 2 - 1), y = f.C.y - top; f.C.x = y * Math.sin(g); f.C.y = top + y * Math.cos(g); }
     }
-  } else if (loop) {
-    const r = L / 2 / Math.PI;
-    for (const s of sArr) { const a = s / L * 2 * Math.PI - Math.PI; F.push({ C: V(Math.sin(a) * r, 1, Math.cos(a) * r), N: V(Math.sin(a), 0, Math.cos(a)), h: 0, w: 1, bulge: .012, flat: 1 }); }
   } else for (const s of sArr) F.push({ C: V(s - L / 2, 1, 0), N: V(0, 0, 1), h: 0, w: 1, bulge: 0, flat: 1 });
   for (let i = 0; i < n; i++) {
     const a = i ? i - 1 : loop ? n - 2 : 0, b = i < n - 1 ? i + 1 : loop ? 1 : n - 1;
@@ -205,7 +203,7 @@ export function buildScarf(S) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv[sd], 2));
-    g.setIndex(idx); normals(g); g.computeBoundingBox(); g.computeBoundingSphere(); g.boundingSphere.radius += 1; // запас, бо тканину відтягують
+    g.setIndex(idx); normals(g); g.computeBoundingBox(); g.computeBoundingSphere(); g.boundingSphere.radius += 4; // запас, бо шарф рухається і може впасти
     return g;
   });
   const skin = src => { offset(src); geos.forEach(g => { g.attributes.position.needsUpdate = true; normals(g); }); };
@@ -221,7 +219,7 @@ export function buildScarf(S) {
     T.addScaledVector(N, -T.dot(N)).normalize();
     return { p: bil(P), n: N, t: T, a: N.clone().cross(T) };
   }
-  return { geos, at, skin, mid, n, m, sArr };
+  return { geos, at, skin, mid, n, m, sArr, xArr };
 }
 
-export const pushOut = push;
+

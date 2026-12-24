@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildScarf, edgePaths, pushOut, clamp } from './model.js';
-import { makeSim } from './sim.js';
+import { buildScarf, edgePaths, clamp } from './model.js';
+import { makeSim, clearBody } from './sim.js';
 import { makeFigure } from './figure.js';
 import { makeBox } from './box.js';
 import { MATS, PATS, MOTIFS, FONTS, heightTile, matThumb, patThumb, paint, itemBox, outline } from './paint.js';
@@ -101,12 +101,13 @@ for (const sd of [0, 1]) {
   fm.frustumCulled = false; fm.raycast = () => {}; fm.receiveShadow = true; world.add(fm); furs.push(fm);
 }
 uni.sc = { value: new THREE.Vector2(1, 1) };
-let model, sim;
+let model, sim, relay = false, told = false; // relay: вкласти шарф заново
 function doGeo() {
-  model = buildScarf(S); sim = null; if (drag?.kind === 'pull') drag = null;
+  const keep = sim && !relay && sim.shape === S.shape && sim.pose === S.pose && sim.size === S.len + '×' + S.wid ? sim : null; relay = false; if (drag?.kind === 'pull') drag = null;
+  model = buildScarf(S); sim = makeSim(model, S, MATS[S.mat], fig.floor, keep); told = false; wall.position.z = sim.wall;
   meshes.forEach((q, i) => { q.geometry.dispose(); q.geometry = furs[i].geometry = model.geos[i]; });
   const p = S.pose, tri = S.shape === 'tri', worn = p === 'wrap' || p === 'drape';
-  bust.visible = floor.visible = worn; fig.tentacles.visible = S.tent; wall.visible = !worn && (p === 'fold' || S.shape !== 'snood');
+  bust.visible = floor.visible = worn; fig.tentacles.visible = S.tent; wall.visible = !worn;
   world.rotation.z = 0; world.position.set(0, 0, 0);
   if (wall.visible && p === 'flat' && !tri && cam.aspect < .9) { world.rotation.z = -Math.PI / 2; world.position.set(-1, 1, 0); }
   world.updateMatrixWorld(true);
@@ -140,7 +141,9 @@ function moveEdge(dt) {
   for (const a of fr.an) {
     const m = frameAt(a.u, a.v).multiply(a.inv), p = a.p.clone().applyMatrix4(m);
     a.vel.lerp(D.copy(p).sub(a.now).divideScalar(dt), .3); a.now.copy(p); // нитки трохи відстають від руху
-    D.copy(a.dir).transformDirection(m); d1.copy(D).addScaledVector(a.vel, -.22).normalize();
+    D.copy(a.dir).transformDirection(m); d1.copy(D).addScaledVector(a.vel, -.12);
+    if (bust.visible) { d1.y -= 1.6; d1.normalize(); const e = D.copy(p).addScaledVector(d1, S.edgeLen / 100); clearBody(e, S.tent, .01); d1.copy(e.sub(p)); D.copy(a.dir).transformDirection(m); } else if (S.pose !== 'flat' && S.shape !== 'tri' || d1.z < 0) d1.z *= .25;
+    d1.normalize();
     a.m.makeTranslation(p).multiply(T.makeRotationFromQuaternion(q.setFromUnitVectors(D, d1))).multiply(O.makeTranslation(-p.x, -p.y, -p.z)).multiply(m);
   }
   for (const { im, m0, ai } of fr.ims) { for (let i = 0; i < ai.length; i++) im.setMatrixAt(i, T.multiplyMatrices(fr.an[ai[i]].m, m0[i])); im.instanceMatrix.needsUpdate = true; }
@@ -161,7 +164,7 @@ function doEdge() {
       let dx = b[1] - a[1], dy = a[0] - b[0]; const l = Math.hypot(dx, dy) || 1;
       const u = s / L * 100, v = t / W * 100 + .5, q = model.at(0, u, v), r = model.at(1, 1 - u, v), dir = q.t.clone().multiplyScalar(dx / l).addScaledVector(q.a, dy / l), p = q.p.clone().add(r.p).multiplyScalar(.5);
       if (!flat || tri) dir.addScaledVector(new THREE.Vector3(0, -1, 0), flat ? .8 : 2.2).normalize();
-      if (worn) { const e = p.clone().addScaledVector(dir, len); pushOut(e, .012); dir.copy(e.sub(p)).normalize(); }
+      if (worn) { const e = p.clone().addScaledVector(dir, len); clearBody(e, S.tent, .01); dir.copy(e.sub(p)).normalize(); }
       A.push([p, dir]); fr.an.push({ u, v, p: p.clone(), now: p.clone(), dir: dir.clone(), vel: new THREE.Vector3(), m: new THREE.Matrix4(), inv: frameAt(u, v).invert() });
     }
   }
@@ -218,9 +221,8 @@ function moveBtns() {
 /* ---------- оновлення ---------- */
 const dirty = new Set(['geo', 'tex', 'mat', 'edge', 'btn']); let draw = true;
 function mark(...w) { w.forEach(k => dirty.add(k)); if (dirty.has('geo')) { dirty.add('edge'); dirty.add('btn'); dirty.add('mat'); } draw = true; }
-const wake = () => sim ||= makeSim(model, S, MATS[S.mat]);
 const all = () => mark('geo', 'tex');
-function flush() { if (!dirty.size) return; const d = new Set(dirty); dirty.clear(); if (d.has('geo')) doGeo(); if (d.has('tex')) doTex(); if (d.has('mat')) { doMat(); if (sim && !sim.awake) sim = null; } if (d.has('edge')) doEdge(); if (d.has('btn')) doBtns(); }
+function flush() { if (!dirty.size) return; const d = new Set(dirty); dirty.clear(); if (d.has('geo')) doGeo(); if (d.has('tex')) doTex(); if (d.has('mat')) doMat(); if (d.has('edge')) doEdge(); if (d.has('btn')) doBtns(); }
 
 /* ---------- камера і дотики ---------- */
 const cv = $('gl'), ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(), tmpV = new THREE.Vector3(); let drag = null, down = null, hand = true;
@@ -245,7 +247,7 @@ cv.addEventListener('pointermove', e => {
   if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
   if (drag.kind === 'pull') {
     drag.x = e.clientX; drag.y = e.clientY; aim(e);
-    if (!drag.moved) { drag.moved = true; cv.style.cursor = 'grabbing'; plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()), drag.p); wake().grab(world.worldToLocal(drag.p.clone())); }
+    if (!drag.moved) { drag.moved = true; cv.style.cursor = 'grabbing'; plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()), drag.p); sim.grab(world.worldToLocal(drag.p.clone())); }
     if (ray.ray.intersectPlane(plane, tmpV)) sim?.pull(world.worldToLocal(tmpV)); return;
   }
   drag.moved = true; aim(e); const c = hitCloth(); if (!c) return; const { it } = drag;
@@ -271,7 +273,7 @@ function fit(reset) {
   const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), t = Math.tan(cam.fov * Math.PI / 360);
   const vh = $('stage').clientHeight, free = vh / Math.max(120, vh - 150); // місце під заголовок і перемикач виду
   const d = Math.max(z.y / t / 2 * free * 1.05, z.x / t / 2 / cam.aspect * 1.2) + z.z / 2;
-  const dir = reset ? new THREE.Vector3(bust.visible ? .32 : S.shape === 'snood' ? .25 : .1, S.shape === 'snood' && S.pose === 'flat' ? .45 : .06, 1).normalize() : cam.position.clone().sub(ctl.target).normalize();
+  const dir = reset ? new THREE.Vector3(bust.visible ? .32 : .1, .06, 1).normalize() : cam.position.clone().sub(ctl.target).normalize();
   ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d); ctl.update(); draw = true;
 }
 let portrait;
@@ -283,7 +285,7 @@ let last = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000 || .016)); last = now;
   if (ctl.update()) draw = true; flush();
-  if (sim?.awake && sim.step(dt)) { moveEdge(dt); moveBtns(); draw = true; }
+  if (sim?.awake && sim.step(dt)) { moveEdge(dt); moveBtns(); draw = true; if (!told && !sim.grabbed && sim.fallen) { told = true; say('Шарф упав. Поверни його кнопкою «Поправити» вгорі.'); } }
   if (draw) { draw = false; cam.updateMatrixWorld(); R.render(scene, cam); frame.draw(); }
 }
 
@@ -326,6 +328,7 @@ const seg = (act, set, cur) => `<div class="row">${Object.entries(set).map(([k, 
 const svg = (p, vb = '0 0 56 36') => `<svg viewBox="${vb}" aria-hidden="true"><path d="${p}"/></svg>`;
 const swatches = (act, cur) => `<div class="sw">${YARN.map(c => `<button data-a="${act}" data-v="${c}" style="--c:${c}" aria-label="Колір ${c}" aria-pressed="${c === cur}"></button>`).join('')}</div>`;
 const grp = (h, body, sep) => `<div class="grp${sep ? ' sep' : ''}">${h ? `<h2>${h}</h2>` : ''}${body}</div>`;
+const feel = ([, b, mu]) => `${b < .001 ? 'Дуже м’яка тканина, лягає дрібними складками' : b < .005 ? 'М’яка тканина, добре облягає' : b < .02 ? 'Щільна тканина, складки великі' : 'Жорсткий матеріал, тримає форму'}. ${mu < .3 ? 'Слизька, легко сповзає з плечей.' : mu < .6 ? 'Помірно тримається на плечах.' : 'Добре тримається на плечах.'}`;
 const nameOf = i => i.k === 'btn' ? `${BTNS[i.type]}, ${i.size.toFixed(1).replace('.', ',')} см` : i.k === 'txt' ? `«${i.text}»` : i.k === 'img' ? 'Картинка' : MOTIFS[i.mot].n;
 const list = f => { const a = S.items.filter(f); return a.length ? `<ul class="list">${a.map(i => `<li><button data-a="sel" data-v="${i.id}" aria-pressed="${i.id === sel}"><i style="--c:${i.k === 'img' ? `url(${srcs[i.img]})` : i.col}"></i><span>${esc(nameOf(i))}</span></button><button data-a="del" data-v="${i.id}" aria-label="Видалити ${esc(nameOf(i))}">${svg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', '0 0 24 24')}</button></li>`).join('')}</ul>` : ''; };
 
@@ -334,11 +337,11 @@ const VIEW = {
     const l = LIM[S.shape], tri = S.shape === 'tri', sn = S.shape === 'snood';
     const size = grp('Розмір', rng('len', sn ? 'Довжина по колу' : 'Довжина', S.len, l[0], l[1], 1, 'см', field('len', ['geo', 'tex'], { fit: 1 }))
         + rng('wid', tri ? 'Глибина' : sn ? 'Висота' : 'Ширина', S.wid, l[2], l[3], 1, 'см', field('wid', ['geo', 'tex'], { fit: 1 }))
-        + rng('thick', 'Товщина', S.thick, 1, 14, .5, 'мм', field('thick', ['geo'])) + rng('folds', 'Складки', S.folds, 0, 100, 1, '%', field('folds', ['geo'])), 1);
+        + rng('thick', 'Товщина', S.thick, 1, 14, .5, 'мм', field('thick', ['geo'])) + rng('folds', 'М’якість', S.folds, 0, 100, 1, '%', field('folds', ['geo'])), 1);
     return grp('Готові', `<div class="tiles">${PRESETS.map(([n], i) => `<button data-a="preset" data-v="${i}"><canvas data-s="${i}"></canvas>${n}</button>`).join('')}</div>`)
       + size + grp('Форма', tiles('shape', SHAPES, S.shape, k => svg(SHAPE_ICON[k])), 1) + (S.pose === 'wrap' || S.pose === 'drape' ? grp('Фігура', chk('tent', 'Щупальця', S.tent, field('tent', ['geo'])), 1) : '');
   },
-  mat: () => grp('Матеріал', tiles('mat', MATS, S.mat, k => `<canvas data-m="${k}"></canvas>`) + `<p class="note">Тягнеться приблизно на ${Math.round((MATS[S.mat].el[1] - 1) * 100)}%. Потягни шарф мишкою, щоб відчути.</p>`) + grp('Малюнок', chk('knit', "Зв'язаний петлями", S.knit, field('knit', ['tex'])) + (S.knit ? rng('gauge', 'Петель на сантиметр', S.gauge, 2, 8, .5, '', field('gauge', ['tex', 'mat'])) : '') + (S.mat === 'jacq' ? '' : rng('tex', 'Розмір фактури', S.tex, 50, 250, 5, '%', field('tex', ['mat']))), 1)
+  mat: () => grp('Матеріал', tiles('mat', MATS, S.mat, k => `<canvas data-m="${k}"></canvas>`) + `<p class="note">${feel(MATS[S.mat].el)}</p>`) + grp('Малюнок', chk('knit', "Зв'язаний петлями", S.knit, field('knit', ['tex'])) + (S.knit ? rng('gauge', 'Петель на сантиметр', S.gauge, 2, 8, .5, '', field('gauge', ['tex', 'mat'])) : '') + (S.mat === 'jacq' ? '' : rng('tex', 'Розмір фактури', S.tex, 50, 250, 5, '%', field('tex', ['mat']))), 1)
     + grp('Виворіт', seg('back', BACK, S.back) + (S.back === 'neg' ? '<p class="note">Той самий малюнок, але основний і другий колір міняються місцями.</p>' : '') + (S.back === 'plain' ? col('cb', 'Колір вивороту', S.cb, field('cb', ['tex', 'mat'])) : ''), 1),
   color: () => grp('Основний колір', swatches('c1', S.c1) + col('c1', 'Свій колір', S.c1, field('c1', ['tex', 'mat'])))
     + grp('Візерунок', tiles('pat', PATS, S.pat, k => `<canvas data-p="${k}"></canvas>`) + (S.pat === 'none' ? '' : (S.pat === 'grad' ? '' : rng('patSize', 'Розмір візерунка', S.patSize, 2, 20, .5, 'см', field('patSize', ['tex'])))
@@ -396,7 +399,7 @@ const loadFont = k => document.fonts.load(`${FONTS[k][1]} 40px "${FONTS[k][2]}"`
 $('panel').onclick = e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, v = b.dataset.v, it = S.items.find(i => i.id === sel);
   const done = (...w) => { mark(...w); commit(); ui(); };
-  if (a === 'preset') { const { pose, tent } = S; S = { ...fresh(+v), pose, tent }; sel = null; all(); fit(true); commit(); ui(); say('Варіант змінено. Повернути старий: «Скасувати».'); }
+  if (a === 'preset') { const { pose, tent } = S; S = { ...fresh(+v), pose, tent }; relay = true; sel = null; all(); fit(true); commit(); ui(); say('Варіант змінено. Повернути старий: «Скасувати».'); }
   else if (a === 'shape') { const was = S.shape; S.shape = v; const l = LIM[v]; if ((v === 'tri') !== (was === 'tri') || (v === 'snood') !== (was === 'snood')) { [S.len, S.wid] = v === 'tri' ? [140, 60] : v === 'snood' ? [70, 28] : [160, 20]; } S.len = clamp(S.len, l[0], l[1]); S.wid = clamp(S.wid, l[2], l[3]); all(); fit(true); done(); }
   else if (a === 'mat') { S.mat = v; S.thick = MATS[v].t; S.knit = KNITS.includes(v); done('geo', 'tex'); }
   else if (a === 'c1') { S.c1 = v; done('tex', 'mat'); }
@@ -478,7 +481,7 @@ $('menu').innerHTML = Object.entries(EXPORT).map(([k, [n]]) => `<button data-x="
 const menu = o => { $('menu').hidden = !o; $('more').setAttribute('aria-expanded', o); };
 $('more').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { menu(false); EXPORT[b.dataset.x][1](); } };
 addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) menu(false); }, true);
-$('undo').onclick = () => go(-1); $('redo').onclick = () => go(1); $('fit').onclick = () => fit(true); $('hand').onclick = () => { hand = !hand; $('hand').setAttribute('aria-pressed', hand); say(hand ? 'Тягни шарф, щоб рухати тканину. Камера крутиться за фон.' : 'Тепер камера крутиться й за шарф.'); };
+$('undo').onclick = () => go(-1); $('redo').onclick = () => go(1); $('fit').onclick = () => fit(true); $('lay').onclick = () => { relay = true; mark('geo'); }; $('hand').onclick = () => { hand = !hand; $('hand').setAttribute('aria-pressed', hand); say(hand ? 'Бери шарф мишкою й перекладай. Камера крутиться за фон.' : 'Тепер камера крутиться й за шарф.'); };
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('menu').hidden) { menu(false); $('more').focus(); } else if (sel) select(null); return; }
   if (/^(text|number)$/.test(e.target.type)) return;
@@ -491,6 +494,6 @@ function start(d) {
   if (!d?.s) try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (d?.s) { loadImgs(d.imgs); S = sanitize(d.s); }
   Object.keys(FONTS).forEach(loadFont);
-  ui(); poseUI(); commit(); btns(); roView.observe($('stage')); say('Потягни шарф, він пружинить. Камеру крути за фон.'); requestAnimationFrame(loop);
+  ui(); poseUI(); commit(); btns(); roView.observe($('stage')); say('Бери шарф мишкою й перекладай. Камеру крути за фон.'); requestAnimationFrame(loop);
 }
 const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);

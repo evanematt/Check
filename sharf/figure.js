@@ -8,7 +8,7 @@ export function makeFigure() {
   const group = new THREE.Group(), at = new THREE.Float32BufferAttribute(verts, 3), part = {};
   for (const k in LOOK) { // suit перший: ним перевіряємо, чи не затуляє тулуб тканину
     let g = new THREE.BufferGeometry(); g.setAttribute('position', at); g.setIndex(faces[k]); g = toCreasedNormals(g, k === 'suit' ? .75 : 1.1);
-    const m = part[k] = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: LOOK[k][0], roughness: LOOK[k][1], side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; group.add(m);
+    const m = part[k] = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: LOOK[k][0], roughness: LOOK[k][1], side: THREE.DoubleSide, polygonOffset: k !== 'tent' && k !== 'skin', polygonOffsetFactor: 0, polygonOffsetUnits: 2500 })); m.castShadow = m.receiveShadow = true; group.add(m);
   }
   return { group, tentacles: part.tent, floor: -.887 };
 }
