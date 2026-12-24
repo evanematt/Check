@@ -504,6 +504,7 @@ function start(d) {
   if (!d?.s) try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (d?.s) { loadImgs(d.imgs); S = sanitize(d.s); }
   Object.keys(FONTS).forEach(loadFont);
+  try { sessionStorage.removeItem('sharf-try'); } catch {}
   ui(); poseUI(); commit(); btns(); roView.observe($('stage')); say('Бери шарф мишкою й перекладай. Камеру крути за фон.'); requestAnimationFrame(loop);
 }
 const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);

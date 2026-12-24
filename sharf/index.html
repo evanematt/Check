@@ -38,6 +38,11 @@
 </aside>
 <input type="file" id="fileImg" accept="image/*" hidden>
 <input type="file" id="fileProj" accept=".json,application/json" hidden>
-<script type="module" src="app.js"></script>
+<script>
+// файл не довантажився через зв'язок: пробуємо ще двічі, далі кажемо про це
+function noLoad(){var k='sharf-try',n=0;try{n=+sessionStorage.getItem(k)||0;sessionStorage.setItem(k,n+1)}catch(e){n=2}
+if(n<2)setTimeout(function(){location.reload()},700);else{try{sessionStorage.removeItem(k)}catch(e){}document.getElementById('msg').textContent='Не вдалося завантажити. Перевір інтернет і онови сторінку.'}}
+</script>
+<script type="module" src="app.js" onerror="noLoad()"></script>
 </body>
 </html>
