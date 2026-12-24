@@ -7,7 +7,7 @@ export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const mix = (a, b, k) => a + (b - a) * k;
 
-/* ---------- манекен як поле відстаней ---------- */
+/* ---------- фігура як поле відстаней ---------- */
 const ELL = [[0, 1.295, -.012, .205, .085, .092], [0, 1.15, 0, .168, .23, .118], [0, .9, 0, .16, .22, .112]];
 const ell = (x, y, z, e) => {
   const a = (x - e[0]) / e[3], b = (y - e[1]) / e[4], c = (z - e[2]) / e[5];
@@ -15,12 +15,16 @@ const ell = (x, y, z, e) => {
   return k1 < 1e-9 ? -.1 : k0 * (k0 - 1) / k1;
 };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
-export function sdf(x, y, z) {
+export function torso(x, y, z) {
   const ny = clamp(y, 1.3, 1.62);
   let d = Math.hypot(x, y - ny, z + .012) - .057;
   d = smin(d, ell(x, y, z, ELL[0]), .09);
   d = smin(d, ell(x, y, z, ELL[1]), .06);
   return smin(d, ell(x, y, z, ELL[2]), .08);
+}
+export function sdf(x, y, z) { // тулуб і руки
+  const t = clamp((1.28 - y) / .7, 0, 1);
+  return Math.min(torso(x, y, z), Math.hypot(Math.abs(x) - .205 - .03 * t, y - 1.28 + .7 * t, z + .014 - .03 * t) - .046 + .016 * t);
 }
 function push(p, min) {
   for (let i = 0; i < 3; i++) {
@@ -32,12 +36,12 @@ function push(p, min) {
     p.x += gx * k; p.y += gy * k; p.z += gz * k;
   }
 }
-export function bustGeometry() {
-  const pos = [], idx = [], ny = 90, na = 72, y0 = .74, y1 = 1.56;
+export function torsoGeometry(y0, y1) {
+  const pos = [], idx = [], ny = 90, na = 72;
   for (let i = 0; i <= ny; i++) for (let j = 0; j <= na; j++) {
     const y = mix(y0, y1, i / ny), a = j / na * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
     let lo = 0, hi = .5;
-    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; sdf(m * sx, y, m * cz - .01) < 0 ? lo = m : hi = m; }
+    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; torso(m * sx, y, m * cz - .01) < 0 ? lo = m : hi = m; }
     pos.push(lo * sx, y, lo * cz - .01);
     if (i < ny && j < na) { const q = i * (na + 1) + j; idx.push(q, q + 1, q + na + 2, q, q + na + 2, q + na + 1); }
   }
@@ -180,23 +184,33 @@ export function buildScarf(S) {
     }
   }
   const get = (i, j) => (i * row + j) * 3, sides = [new Float32Array(mid.length), new Float32Array(mid.length)];
-  const uv = [new Float32Array(row * (n + 1) * 2), new Float32Array(row * (n + 1) * 2)];
-  const A = V(0, 0, 0), B = V(0, 0, 0);
+  const uv = [new Float32Array(row * (n + 1) * 2), new Float32Array(row * (n + 1) * 2)], half = new Float32Array(row * (n + 1));
   for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
-    const i0 = i ? i - 1 : loop ? n - 1 : 0, i1 = i < n ? i + 1 : loop ? 1 : n, j0 = Math.max(0, j - 1), j1 = Math.min(m, j + 1);
-    const a = get(i0, j), b = get(i1, j), c = get(i, j0), d = get(i, j1), o = get(i, j);
-    A.set(mid[b] - mid[a], mid[b + 1] - mid[a + 1], mid[b + 2] - mid[a + 2]);
-    B.set(mid[d] - mid[c], mid[d + 1] - mid[c + 1], mid[d + 2] - mid[c + 2]);
-    A.cross(B).normalize(); if (!A.lengthSq()) A.copy(F[i].N);
-    const [eb, et] = E[i], q = mix(eb, et, (xArr[j] + 1) / 2), s = sArr[i];
-    const e = Math.min(q - eb, et - q, loop ? 9 : Math.min(s, L - s)), k = Math.min(1, e / (H / 2)), h = H / 2 * Math.sqrt(Math.max(0, 1 - (1 - k) ** 2)) + .00015;
-    const g = (i * row + j) * 2;
-    for (let sd = 0; sd < 2; sd++) {
-      const z = sd ? -h : h;
-      sides[sd][o] = mid[o] + A.x * z; sides[sd][o + 1] = mid[o + 1] + A.y * z; sides[sd][o + 2] = mid[o + 2] + A.z * z;
-      uv[sd][g] = sd ? 1 - s / L : s / L; uv[sd][g + 1] = q / W + .5;
+    const [eb, et] = E[i], q = mix(eb, et, (xArr[j] + 1) / 2), s = sArr[i], g = i * row + j;
+    const e = Math.min(q - eb, et - q, loop ? 9 : Math.min(s, L - s)), k = Math.min(1, e / (H / 2));
+    half[g] = H / 2 * Math.sqrt(Math.max(0, 1 - (1 - k) ** 2)) + .00015;
+    for (let sd = 0; sd < 2; sd++) { uv[sd][g * 2] = sd ? 1 - s / L : s / L; uv[sd][g * 2 + 1] = q / W + .5; }
+  }
+  const A = V(0, 0, 0), B = V(0, 0, 0);
+  // середина тканини -> лице й виворіт на відстані половини товщини
+  function offset(src) {
+    for (let i = 0; i <= n; i++) {
+      const i0 = i ? i - 1 : loop ? n - 1 : 0, i1 = i < n ? i + 1 : loop ? 1 : n;
+      for (let j = 0; j <= m; j++) {
+        const a = get(i0, j), b = get(i1, j), c = get(i, j ? j - 1 : 0), d = get(i, j < m ? j + 1 : m), o = get(i, j);
+        const ax = src[b] - src[a], ay = src[b + 1] - src[a + 1], az = src[b + 2] - src[a + 2], bx = src[d] - src[c], by = src[d + 1] - src[c + 1], bz = src[d + 2] - src[c + 2];
+        let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.sqrt(x * x + y * y + z * z), h = half[i * row + j];
+        if (l > 1e-12) { x *= h / l; y *= h / l; z *= h / l; } else { x = F[i].N.x * h; y = F[i].N.y * h; z = F[i].N.z * h; }
+        sides[0][o] = src[o] + x; sides[0][o + 1] = src[o + 1] + y; sides[0][o + 2] = src[o + 2] + z;
+        sides[1][o] = src[o] - x; sides[1][o + 1] = src[o + 1] - y; sides[1][o + 2] = src[o + 2] - z;
+      }
     }
   }
+  const normals = g => {
+    g.computeVertexNormals(); if (!loop) return;
+    const N = g.attributes.normal; for (let j = 0; j <= m; j++) { const k = n * row + j; A.fromBufferAttribute(N, j); B.fromBufferAttribute(N, k); A.add(B).normalize(); N.setXYZ(j, A.x, A.y, A.z); N.setXYZ(k, A.x, A.y, A.z); }
+  };
+  offset(mid);
   const geos = sides.map((pos, sd) => {
     const idx = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
@@ -205,11 +219,10 @@ export function buildScarf(S) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv[sd], 2));
-    g.setIndex(idx); g.computeVertexNormals();
-    if (loop) { const N = g.attributes.normal; for (let j = 0; j <= m; j++) { const k = n * row + j; A.fromBufferAttribute(N, j); B.fromBufferAttribute(N, k); A.add(B).normalize(); N.setXYZ(j, A.x, A.y, A.z); N.setXYZ(k, A.x, A.y, A.z); } }
-    g.computeBoundingSphere(); g.computeBoundingBox();
+    g.setIndex(idx); normals(g); g.computeBoundingBox(); g.computeBoundingSphere(); g.boundingSphere.radius += 1; // запас, бо тканину відтягують
     return g;
   });
+  const skin = src => { offset(src); geos.forEach(g => { g.attributes.position.needsUpdate = true; normals(g); }); };
   // точка поверхні за координатами сторони u,v (0..1)
   const find = (arr, x) => { let a = 0, b = arr.length - 1; while (b - a > 1) { const k = a + b >> 1; arr[k] <= x ? a = k : b = k; } return [a, clamp((x - arr[a]) / (arr[b] - arr[a] || 1), 0, 1)]; };
   function at(side, u, v) {
@@ -222,7 +235,7 @@ export function buildScarf(S) {
     T.addScaledVector(N, -T.dot(N)).normalize();
     return { p: bil(P), n: N, t: T, a: N.clone().cross(T) };
   }
-  return { geos, at };
+  return { geos, at, skin, mid, n, m, sArr };
 }
 
 export const pushOut = push;

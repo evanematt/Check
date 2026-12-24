@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Майстерня шарфів</title>
-<meta name="claude:search" content="Конструктор шарфа у 3D, scarf designer. Людина міняє форму, довжину, матеріал, колір і візерунок, додає принти, текст, гудзики й бахрому та бачить результат на манекені, складеним або розкладеним; малюнок може бути зв'язаний петлями, як на жакардовому шарфі. Темний інтерфейс: 3D-модель зліва, панель налаштувань справа. Схоже на product configurator.">
+<meta name="claude:search" content="Конструктор шарфа у 3D, scarf designer. Людина міняє форму, довжину, матеріал, колір і візерунок, додає принти, текст, гудзики й бахрому та бачить результат на високій фігурі без обличчя, може потягнути тканину мишкою, складеним або розкладеним; малюнок може бути зв'язаний петлями, як на жакардовому шарфі. Темний інтерфейс: 3D-модель зліва, панель налаштувань справа. Схоже на product configurator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a1a1b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Jacquard+24&family=Onest:wght@400;500;600&family=Playfair+Display:wght@700&family=Rubik+Mono+One&display=swap">
@@ -15,6 +15,7 @@
 <body>
 <main id="stage">
   <canvas id="gl" tabindex="0" aria-label="3D-модель шарфа"></canvas>
+  <svg id="box" hidden aria-hidden="true"></svg>
   <header>
     <h1>Майстерня шарфів</h1>
     <p id="dims"></p>
@@ -22,6 +23,7 @@
   <div class="tools">
     <button id="undo" aria-label="Скасувати" title="Скасувати, Ctrl+Z"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12"/></svg></button>
     <button id="redo" aria-label="Повернути" title="Повернути, Ctrl+Shift+Z"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0 0 12"/></svg></button>
+    <button id="hand" aria-pressed="true" aria-label="Тягнути тканину" title="Тягнути тканину. Вимкни, щоб крутити камеру й за шарф"><svg viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v6V9a1.500 1.500 0 0 1 3 0v5c0 4-2.500 7-6.500 7-3 0-4.500-1.200-6-3.500L4.300 13.800a1.500 1.500 0 0 1 2.500-1.600L8 14"/></svg></button>
     <button id="fit" aria-label="Показати весь шарф" title="Показати весь шарф"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button id="more" class="pri" aria-expanded="false" aria-controls="menu">Зберегти</button>
     <div id="menu" hidden></div>

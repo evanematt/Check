@@ -23,24 +23,25 @@ function voronoi(x, y, p) {
   return b - a;
 }
 // f: висота 0..1; tile: см на плитку; h: рельєф, мм; k: наскільки темніють западини; t: типова товщина, мм
+// el: як тягнеться [жорсткість, межа розтягу, сила повернення, затухання, згин]
 export const MATS = {
-  jacq: { n: 'Жакард', tile: 2, h: .7, k: .42, t: 4, r: .95, sheen: .25, f: (x, y) => stitch(y * 8, x * 8) },
-  knit: { n: "В'язка", tile: 4, h: 1.5, k: .62, t: 7, r: .95, sheen: .35, f: (x, y) => stitch(y * 6, x * 8) },
-  rib: { n: 'Резинка', tile: 4, h: 3, k: .72, t: 8, r: .95, sheen: .35, f: (x, y) => { const e = Math.sin(Math.PI * fr(y * 2)); return stitch(y * 8, x * 8) * (.25 + .75 * Math.pow(e, .7)); } },
-  cable: { n: 'Коси', tile: 9, h: 5, k: .7, t: 10, r: .95, sheen: .35, f: (x, y) => {
+  jacq: { n: 'Жакард', el: [0.02, 1.25, 18, 2.4, 0.02], tile: 2, h: .7, k: .42, t: 4, r: .95, sheen: .25, f: (x, y) => stitch(y * 8, x * 8) },
+  knit: { n: "В'язка", el: [0.006, 1.5, 14, 1.7, 0.008], tile: 4, h: 1.5, k: .62, t: 7, r: .95, sheen: .35, f: (x, y) => stitch(y * 6, x * 8) },
+  rib: { n: 'Резинка', el: [0.004, 1.75, 20, 1.5, 0.006], tile: 4, h: 3, k: .72, t: 8, r: .95, sheen: .35, f: (x, y) => { const e = Math.sin(Math.PI * fr(y * 2)); return stitch(y * 8, x * 8) * (.25 + .75 * Math.pow(e, .7)); } },
+  cable: { n: 'Коси', el: [0.015, 1.35, 14, 2.6, 0.03], tile: 9, h: 5, k: .7, t: 10, r: .95, sheen: .35, f: (x, y) => {
     const c = .5 + .17 * Math.sin(x * 2 * Math.PI), d = .5 - .17 * Math.sin(x * 2 * Math.PI), o = Math.cos(x * 2 * Math.PI);
     const s = (q, z, sg) => { const e = 1 - ((y - q) / .15) ** 2; return e > 0 ? Math.sqrt(e) * (.72 + .2 * z) * (.72 + .28 * stitch((y - q) * 14 + .5, x * 12)) : 0; };
     return Math.max(s(c, o), s(d, -o), Math.abs(y - .5) > .38 ? .1 + .3 * stitch(y * 16, x * 12) : .06);
   } },
-  wool: { n: 'Вовна', tile: 3, h: .5, k: .4, t: 3, r: .95, sheen: .5, f: (x, y) => .55 * (.5 + .5 * Math.sin((x * 14 + y * 14) * 2 * Math.PI)) + .45 * fbm(x, y, 16) },
-  cash: { n: 'Кашемір', tile: 5, h: .25, k: .16, t: 2.5, r: .85, sheen: .9, f: (x, y) => .7 * fbm(x, y * 1, 12) + .3 * noise(x * 6, y * 60, 60) },
-  mohair: { n: 'Мохер', tile: 4, h: 1, k: .4, t: 6, r: 1, sheen: .6, fur: .011, f: (x, y) => .5 * stitch(x * 5, y * 6) + .5 * fbm(x, y, 10) },
-  fleece: { n: 'Фліс', tile: 5, h: 1.2, k: .3, t: 5, r: 1, sheen: .5, f: (x, y) => { const v = fbm(x, y, 14); return Math.min(1, Math.max(0, (v - .25) * 2)); } },
-  cotton: { n: 'Бавовна', tile: 1.6, h: .22, k: .3, t: 1.5, r: .9, sheen: .1, f: (x, y) => { const a = x * 16, b = y * 16, o = (Math.floor(a) + Math.floor(b)) % 2; return Math.sin(Math.PI * fr(o ? a : b)) * (.75 + .25 * Math.sin(Math.PI * fr(o ? b : a))); } },
-  silk: { n: 'Шовк', tile: 2, h: .02, k: .04, t: 1, r: .32, sheen: .3, spec: 1, f: (x, y) => .5 + .5 * Math.sin((x * 40 + y * 20) * 2 * Math.PI) },
-  velvet: { n: 'Оксамит', tile: 4, h: .15, k: .14, t: 3, r: .8, sheen: 1, dark: .55, f: (x, y) => fbm(x, y, 24) },
-  chiffon: { n: 'Шифон', tile: 1, h: .05, k: .2, t: 1, r: .7, sheen: .2, op: .62, f: (x, y) => .5 + .25 * (Math.sin(x * 20 * Math.PI) + Math.sin(y * 20 * Math.PI)) },
-  leather: { n: 'Шкіра', tile: 6, h: .5, k: .45, t: 2, r: .48, sheen: 0, spec: .6, f: (x, y) => Math.min(1, voronoi(x * 22, y * 22, 22) * 3.2) * .8 + .2 * fbm(x, y, 12) },
+  wool: { n: 'Вовна', el: [0.12, 1.1, 18, 3, 0.04], tile: 3, h: .5, k: .4, t: 3, r: .95, sheen: .5, f: (x, y) => .55 * (.5 + .5 * Math.sin((x * 14 + y * 14) * 2 * Math.PI)) + .45 * fbm(x, y, 16) },
+  cash: { n: 'Кашемір', el: [0.05, 1.16, 11, 2.6, 0.01], tile: 5, h: .25, k: .16, t: 2.5, r: .85, sheen: .9, f: (x, y) => .7 * fbm(x, y * 1, 12) + .3 * noise(x * 6, y * 60, 60) },
+  mohair: { n: 'Мохер', el: [0.008, 1.4, 9, 2.8, 0.008], tile: 4, h: 1, k: .4, t: 6, r: 1, sheen: .6, fur: .011, f: (x, y) => .5 * stitch(x * 5, y * 6) + .5 * fbm(x, y, 10) },
+  fleece: { n: 'Фліс', el: [0.03, 1.25, 15, 3, 0.03], tile: 5, h: 1.2, k: .3, t: 5, r: 1, sheen: .5, f: (x, y) => { const v = fbm(x, y, 14); return Math.min(1, Math.max(0, (v - .25) * 2)); } },
+  cotton: { n: 'Бавовна', el: [0.3, 1.05, 20, 3, 0.03], tile: 1.6, h: .22, k: .3, t: 1.5, r: .9, sheen: .1, f: (x, y) => { const a = x * 16, b = y * 16, o = (Math.floor(a) + Math.floor(b)) % 2; return Math.sin(Math.PI * fr(o ? a : b)) * (.75 + .25 * Math.sin(Math.PI * fr(o ? b : a))); } },
+  silk: { n: 'Шовк', el: [0.4, 1.03, 7, 1.2, 0.002], tile: 2, h: .02, k: .04, t: 1, r: .32, sheen: .3, spec: 1, f: (x, y) => .5 + .5 * Math.sin((x * 40 + y * 20) * 2 * Math.PI) },
+  velvet: { n: 'Оксамит', el: [0.15, 1.1, 13, 3, 0.03], tile: 4, h: .15, k: .14, t: 3, r: .8, sheen: 1, dark: .55, f: (x, y) => fbm(x, y, 24) },
+  chiffon: { n: 'Шифон', el: [0.3, 1.06, 5, 1.5, 0.001], tile: 1, h: .05, k: .2, t: 1, r: .7, sheen: .2, op: .62, f: (x, y) => .5 + .25 * (Math.sin(x * 20 * Math.PI) + Math.sin(y * 20 * Math.PI)) },
+  leather: { n: 'Шкіра', el: [0.6, 1.01, 34, 5, 0.35], tile: 6, h: .5, k: .45, t: 2, r: .48, sheen: 0, spec: .6, f: (x, y) => Math.min(1, voronoi(x * 22, y * 22, 22) * 3.2) * .8 + .2 * fbm(x, y, 12) },
 };
 const hCache = {};
 export function heightTile(id) {
@@ -107,10 +108,11 @@ export const FONTS = { goth: ['Готика, Abc', '400', 'Jacquard 24'], onest:
 const meas = document.createElement('canvas').getContext('2d');
 const font = (it, px) => `${FONTS[it.font][1]} ${px}px "${FONTS[it.font][2]}", sans-serif`;
 // розмір елемента в см [ширина, висота]; size — висота літер для тексту, ширина для решти
-export function itemBox(it, imgs) {
-  if (it.k === 'txt') { meas.font = font(it, 100); return [Math.max(1, meas.measureText(it.text || ' ').width / 100 * it.size), it.size * 1.2]; }
-  if (it.k === 'img') { const im = imgs[it.img]; return [it.size, it.size * (im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1)]; }
-  return [it.size, it.size];
+export function itemBox(it, imgs) { // sq — розтяг у висоту
+  const q = it.sq || 1;
+  if (it.k === 'txt') { meas.font = font(it, 100); return [Math.max(1, meas.measureText(it.text || ' ').width / 100 * it.size), it.size * 1.2 * q]; }
+  if (it.k === 'img') { const im = imgs[it.img]; return [it.size, it.size * (im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1) * q]; }
+  return [it.size, it.size * q];
 }
 function stamp(g, it, imgs, px) {
   const [w, h] = itemBox(it, imgs);
@@ -118,7 +120,7 @@ function stamp(g, it, imgs, px) {
   if (it.k === 'img') { const im = imgs[it.img]; if (im && im.naturalWidth) g.drawImage(im, -w / 2, -h / 2, w, h); return; }
   // контур: літера, навколо неї смужка основи, далі тонка лінія кольору принта
   const pass = (fill, line) => { if (it.out) { const o = it.k === 'txt' ? it.size * .034 : w * .035; line(it.col, o * 4.4); line(it.bg, o * 2.2); } fill(it.col); };
-  g.save();
+  g.save(); g.scale(1, it.sq || 1);
   if (it.k === 'txt') { g.scale(1 / px, 1 / px); g.font = font(it, it.size * px); g.textAlign = 'center'; g.textBaseline = 'middle';
     pass(c => { g.fillStyle = c; g.fillText(it.text, 0, 0); }, (c, o) => { g.strokeStyle = c; g.lineWidth = o * px; g.strokeText(it.text, 0, 0); }); }
   else { const m = MOTIFS[it.mot], p = new Path2D(m.s || m.p), b = m.s ? .15 : 0, k = w / 2; g.scale(k, k); g.lineCap = 'round';
@@ -199,14 +201,11 @@ function layer(S, side, imgs, w, h) { // один бік цілком
   return c;
 }
 // side: 0 лице, 1 виворіт
-export function paint(cv, S, side, imgs, sel, maxLen = 3072) {
+export function paint(cv, S, side, imgs, maxLen = 3072) {
   const L = S.len, W = S.wid, px = Math.min(maxLen / L, 2048 / W), g = cv.getContext('2d'), st = S.knit ? Math.min(S.gauge, px) : px;
   const w = Math.round(L * st), h = Math.round(W * st), up = S.knit ? Math.max(1, Math.floor(px / st)) : 1, c = layer(S, side, imgs, w, h);
   if (cv.width !== w * up || cv.height !== h * up) { cv.width = w * up; cv.height = h * up; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, cv.width, cv.height);
-  const it = sel && S.items.find(i => i.id === sel && i.k !== 'btn' && i.side === side && i.mode !== 'tile'); if (!it) return;
-  const [bw, bh] = itemBox(it, imgs); g.setTransform(cv.width / L, 0, 0, cv.height / W, 0, 0); g.translate(it.u * L, (1 - it.v) * W); g.rotate(it.rot * Math.PI / 180);
-  g.lineWidth = .35; g.strokeStyle = '#000'; g.setLineDash([]); g.strokeRect(-bw / 2 - .5, -bh / 2 - .5, bw + 1, bh + 1); g.setLineDash([1, 1]); g.strokeStyle = '#fff'; g.strokeRect(-bw / 2 - .5, -bh / 2 - .5, bw + 1, bh + 1); g.setLineDash([]);
 }
 export function patThumb(cv, id, S) {
   cv.width = 200; cv.height = 104; const g = cv.getContext('2d'); g.scale(4, 4);

@@ -13,6 +13,14 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 
 #stage{position:relative;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 38%,#67676a,#38383a 62%,#29292b)}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+#box{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none;overflow:hidden}
+#box [hidden]{display:none}
+#box .ln,#box .st{stroke:#fff;stroke-width:1.6}
+#box .bk{stroke:#0009;stroke-width:4}
+#box g{pointer-events:all;touch-action:none}
+#box g rect,#box g circle{fill:#fff;stroke:#1a1a1b;stroke-width:1.5}
+#box g path{stroke:#1a1a1b;stroke-width:1.6}
+#box .hit{fill:transparent!important;stroke:none!important}
 header{position:absolute;left:20px;top:18px;pointer-events:none}
 h1{font-size:20px;font-weight:600;line-height:1.2;margin:0}
 header p{margin:2px 0 0;font-size:15px;color:#d8d5cf;font-variant-numeric:tabular-nums}
@@ -76,9 +84,11 @@ input[type=text]{width:100%;height:44px;border-radius:10px;border:0;background:v
 .list li button+button{width:44px;padding:0;display:grid;place-items:center}
 @media(max-width:760px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,52fr) minmax(0,48fr)}
- header{left:16px;top:12px}h1{font-size:16px;max-width:110px}header p{font-size:14px}
+ header{left:16px;top:12px}h1{font-size:16px;max-width:84px}
+header p{font-size:14px}
  .tools{right:10px;top:8px}
  #pose{bottom:10px}#pose button{padding:0 8px;font-size:14px}#msg{bottom:66px;font-size:14px}
  #panel{padding:16px 16px 28px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:480px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header p{max-width:84px;line-height:1.25}}

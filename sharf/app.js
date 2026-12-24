@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildScarf, bustGeometry, edgePaths, pushOut, clamp } from './model.js';
+import { buildScarf, edgePaths, pushOut, clamp } from './model.js';
+import { makeSim } from './sim.js';
+import { makeFigure } from './figure.js';
+import { makeBox } from './box.js';
 import { MATS, PATS, MOTIFS, FONTS, heightTile, matThumb, patThumb, paint, itemBox, outline } from './paint.js';
 
 const $ = id => document.getElementById(id);
@@ -45,9 +48,9 @@ function sanitize(o) { // проєкт міг прийти з файлу: бер
   pick('back', BACK); r.knit = !!o.knit; r.stitch = !!o.stitch;
   r.items = (Array.isArray(o.items) ? o.items : []).slice(0, 200).map(i => {
     const n = (v, a, b, d) => Number.isFinite(v) ? clamp(v, a, b) : d, c = (v, d) => okCol(v) ? v : d;
-    const q = { id: uid(), k: i.k, side: i.side ? 1 : 0, u: n(i.u, 0, 1, .5), v: n(i.v, 0, 1, .5), size: n(i.size, 1, 80, 5), rot: n(i.rot, -180, 180, 0) };
+    const q = { id: uid(), k: i.k, side: i.side ? 1 : 0, u: n(i.u, 0, 1, .5), v: n(i.v, 0, 1, .5), size: n(i.size, 1, 160, 5), rot: n(i.rot, -180, 180, 0) };
     if (i.k === 'btn') return { ...q, type: Object.hasOwn(BTNS, i.type) ? i.type : 'b4', bm: Object.hasOwn(BMAT, i.bm) ? i.bm : 'plastic', col: c(i.col, '#ffffff'), thr: c(i.thr, '#ffffff') };
-    Object.assign(q, { op: n(i.op, 5, 100, 100), mode: ['one', 'both', 'tile'].includes(i.mode) ? i.mode : 'one', col: c(i.col, '#ffffff'), out: !!i.out });
+    Object.assign(q, { op: n(i.op, 5, 100, 100), mode: ['one', 'both', 'tile'].includes(i.mode) ? i.mode : 'one', col: c(i.col, '#ffffff'), out: !!i.out, sq: n(i.sq, .15, 6, 1) });
     if (i.k === 'txt') return { ...q, text: String(i.text ?? '').slice(0, 60), font: Object.hasOwn(FONTS, i.font) ? i.font : 'onest' };
     if (i.k === 'mot' && Object.hasOwn(MOTIFS, i.mot)) return { ...q, mot: i.mot };
     if (i.k === 'img' && typeof i.img === 'string' && Object.hasOwn(srcs, i.img)) return { ...q, img: i.img, duo: !!i.duo, inv: !!i.inv, lvl: n(i.lvl, 0, 100, 50) };
@@ -73,9 +76,8 @@ const rim = new THREE.DirectionalLight('#cfe0ff', 1.3); rim.position.set(-2.4, 2
 const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const cast = (m, c = true) => { m.castShadow = c; m.receiveShadow = true; return m; };
 const bust = new THREE.Group(), wall = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShadowMaterial({ opacity: .3 })), floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.ShadowMaterial({ opacity: .34 }));
-{ const wood = std('#7a5a40', .6), iron = std('#2b2b2d', .4, .8), cyl = (r1, r2, h, y, m) => { const q = cast(new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 40), m)); q.position.y = y; return q; };
-  const b = cast(new THREE.Mesh(bustGeometry(), std('#4b4a49', .95))); bust.add(b, cyl(.05, .058, .018, 1.567, wood), cyl(.012, .02, .03, 1.59, wood), cyl(.115, .1, .012, .738, wood), cyl(.014, .014, .74, .37, iron), cyl(.17, .18, .02, .01, iron)); b.children.forEach(q => q.position.z = -.01);
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = wall.receiveShadow = true; wall.position.set(0, 1, -.09); scene.add(floor, wall); world.add(bust); }
+const fig = makeFigure(); bust.add(...fig.group.children);
+{  floor.rotation.x = -Math.PI / 2; floor.position.y = fig.floor; floor.receiveShadow = wall.receiveShadow = true; wall.position.set(0, 1, -.09); scene.add(floor, wall); world.add(bust); }
 
 /* ---------- тканина ---------- */
 const cvs = [0, 1].map(() => document.createElement('canvas')), maps = [null, null], bumps = {}, meshes = [], furs = [];
@@ -99,9 +101,9 @@ for (const sd of [0, 1]) {
   fm.frustumCulled = false; fm.raycast = () => {}; fm.receiveShadow = true; world.add(fm); furs.push(fm);
 }
 uni.sc = { value: new THREE.Vector2(1, 1) };
-let model;
+let model, sim;
 function doGeo() {
-  model = buildScarf(S);
+  model = buildScarf(S); sim = null; if (drag?.kind === 'pull') drag = null;
   meshes.forEach((q, i) => { q.geometry.dispose(); q.geometry = furs[i].geometry = model.geos[i]; });
   const p = S.pose, tri = S.shape === 'tri', worn = p === 'wrap' || p === 'drape';
   bust.visible = floor.visible = worn; wall.visible = !worn && (p === 'fold' || S.shape !== 'snood');
@@ -112,7 +114,7 @@ function doGeo() {
 }
 function doTex() {
   for (const i of [0, 1]) {
-    const w = cvs[i].width, h = cvs[i].height; paint(cvs[i], S, i, imgs, sel);
+    const w = cvs[i].width, h = cvs[i].height; paint(cvs[i], S, i, imgs);
     if (!maps[i] || w !== cvs[i].width || h !== cvs[i].height) { maps[i]?.dispose(); const t = maps[i] = new THREE.CanvasTexture(cvs[i]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; meshes[i].material.map = furs[i].material.map = t; meshes[i].material.needsUpdate = furs[i].material.needsUpdate = true; }
     maps[i].needsUpdate = true;
   }
@@ -131,12 +133,24 @@ function doMat() {
 }
 
 /* ---------- край: бахрома, китиці, помпони ---------- */
+let fr = { an: [], ims: [] }; // кріплення й екземпляри: рухаються разом із тканиною
+const frameAt = (u, v) => { const q = model.at(0, u, v); return new THREE.Matrix4().makeBasis(q.t, q.a, q.n).setPosition(q.p.add(model.at(1, 1 - u, v).p).multiplyScalar(.5)); };
+function moveEdge(dt) {
+  const D = new THREE.Vector3(), d1 = new THREE.Vector3(), q = new THREE.Quaternion(), T = new THREE.Matrix4(), O = new THREE.Matrix4();
+  for (const a of fr.an) {
+    const m = frameAt(a.u, a.v).multiply(a.inv), p = a.p.clone().applyMatrix4(m);
+    a.vel.lerp(D.copy(p).sub(a.now).divideScalar(dt), .3); a.now.copy(p); // нитки трохи відстають від руху
+    D.copy(a.dir).transformDirection(m); d1.copy(D).addScaledVector(a.vel, -.22).normalize();
+    a.m.makeTranslation(p).multiply(T.makeRotationFromQuaternion(q.setFromUnitVectors(D, d1))).multiply(O.makeTranslation(-p.x, -p.y, -p.z)).multiply(m);
+  }
+  for (const { im, m0, ai } of fr.ims) { for (let i = 0; i < ai.length; i++) im.setMatrixAt(i, T.multiplyMatrices(fr.an[ai[i]].m, m0[i])); im.instanceMatrix.needsUpdate = true; }
+}
 const edgeG = new THREE.Group(); world.add(edgeG);
 const strand = (r, seg = 7) => { const g = new THREE.CylinderGeometry(r * .75, r, 1, 6, seg); g.translate(0, .5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + Math.sin(y * 5) * r * 1.6 * y); p.setZ(i, p.getZ(i) + Math.sin(y * 7 + 1) * r * y); } g.computeVertexNormals(); return g; };
 const pomG = (() => { const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const h = Math.abs(Math.sin(v.x * 91.7 + v.y * 57.3 + v.z * 73.1) * 437.5) % 1; v.multiplyScalar(.8 + h * .3); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; })();
 function doEdge() {
   edgeG.children.slice().forEach(c => { edgeG.remove(c); c.dispose?.(); c.geometry !== pomG && c.geometry.dispose(); c.material.dispose(); });
-  if (S.edge === 'none') return;
+  fr = { an: [], ims: [] }; if (S.edge === 'none') return;
   const L = S.len, W = S.wid, gap = S.edgeGap / 100, len = S.edgeLen / 100, A = [], flat = S.pose === 'flat' || S.shape === 'tri' && S.pose === 'fold', tri = S.shape === 'tri', worn = bust.visible;
   for (const P of edgePaths(S)) {
     let tot = 0; const D = [0]; for (let i = 1; i < P.length; i++) D.push(tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -148,22 +162,22 @@ function doEdge() {
       const u = s / L * 100, v = t / W * 100 + .5, q = model.at(0, u, v), r = model.at(1, 1 - u, v), dir = q.t.clone().multiplyScalar(dx / l).addScaledVector(q.a, dy / l), p = q.p.clone().add(r.p).multiplyScalar(.5);
       if (!flat || tri) dir.addScaledVector(new THREE.Vector3(0, -1, 0), flat ? .8 : 2.2).normalize();
       if (worn) { const e = p.clone().addScaledVector(dir, len); pushOut(e, .012); dir.copy(e.sub(p)).normalize(); }
-      A.push([p, dir]);
+      A.push([p, dir]); fr.an.push({ u, v, p: p.clone(), now: p.clone(), dir: dir.clone(), vel: new THREE.Vector3(), m: new THREE.Matrix4(), inv: frameAt(u, v).invert() });
     }
   }
   const mat = std('#fff', .95), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(), cols = [S.edgeCol, S.edge === 'fringe' ? S.edgeCol2 : S.edgeCol].map(x => new THREE.Color(x)), c = new THREE.Color();
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const inst = (g, list) => { const im = cast(new THREE.InstancedMesh(g, mat, list.length)); list.forEach(([p, q, s], i) => { im.setMatrixAt(i, M.compose(p, q, s)); im.setColorAt(i, c.copy(cols[rnd() < .5 ? 0 : 1]).multiplyScalar(.82 + rnd() * .3)); }); im.frustumCulled = false; edgeG.add(im); };
+  const inst = (g, list) => { const im = cast(new THREE.InstancedMesh(g, mat, list.length)); list.forEach(([p, q, s], i) => { im.setMatrixAt(i, M.compose(p, q, s)); im.setColorAt(i, c.copy(cols[rnd() < .5 ? 0 : 1]).multiplyScalar(.82 + rnd() * .3)); }); im.frustumCulled = false; edgeG.add(im); fr.ims.push({ im, ai: list.map(l => l[3]), m0: list.map(([p, q, s]) => new THREE.Matrix4().compose(p, q, s)) }); };
   const spin = d => new THREE.Quaternion().setFromUnitVectors(Y, d).multiply(Q.setFromAxisAngle(Y, rnd() * 6.28)).clone();
   const jig = (d, k) => d.clone().add(new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(k)).normalize();
   if (S.edge === 'pom') {
-    const r = len / 2; inst(pomG, A.map(([p, d]) => [p.clone().addScaledVector(d, r * .9 + .006), spin(d), new THREE.Vector3(r, r, r)]));
+    const r = len / 2; inst(pomG, A.map(([p, d], i) => [p.clone().addScaledVector(d, r * .9 + .006), spin(d), new THREE.Vector3(r, r, r), i]));
   } else {
     const tas = S.edge === 'tassel', per = tas ? 26 : 9, list = [], kn = [], r = tas ? .0011 : .0013;
-    for (const [p, d] of A) {
+    for (const [ai, [p, d]] of A.entries()) {
       const h = tas ? Math.min(.02, len * .25) : .004, o = p.clone().addScaledVector(d, h);
-      kn.push([p.clone().addScaledVector(d, tas ? h * .75 : .001), spin(d), tas ? new THREE.Vector3(.0065, .009, .0065) : new THREE.Vector3(.0032, .005, .0032)]);
-      for (let i = 0; i < per; i++) { const e = jig(d, tas ? .3 : .32); list.push([(tas ? o : p).clone().add(new THREE.Vector3(rnd() - .5, 0, rnd() - .5).multiplyScalar(tas ? .008 : .006)), spin(e), new THREE.Vector3(1, len * (.88 + rnd() * .14) - (tas ? h : 0), 1)]); }
+      kn.push([p.clone().addScaledVector(d, tas ? h * .75 : .001), spin(d), tas ? new THREE.Vector3(.0065, .009, .0065) : new THREE.Vector3(.0032, .005, .0032), ai]);
+      for (let i = 0; i < per; i++) { const e = jig(d, tas ? .3 : .32); list.push([(tas ? o : p).clone().add(new THREE.Vector3(rnd() - .5, 0, rnd() - .5).multiplyScalar(tas ? .008 : .006)), spin(e), new THREE.Vector3(1, len * (.88 + rnd() * .14) - (tas ? h : 0), 1), ai]); }
     }
     inst(strand(r), list); inst(new THREE.SphereGeometry(1, 14, 10), kn);
   }
@@ -193,38 +207,56 @@ function doBtns() {
     const line = (a, b) => { const q = cast(new THREE.Mesh(box, th)); q.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, it.type === 'toggle' ? .47 : .25); q.scale.set(Math.hypot(a[0] - b[0], a[1] - b[1]) + .08, 1, 1); q.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); G.add(q); };
     if (H.length === 4) { line(H[0], H[2]); line(H[1], H[3]); } else if (H.length) line(H[0], H[1]);
     if (sel === it.id) { const q = new THREE.Mesh(ringG, ringM); q.position.z = .3; q.renderOrder = 5; q.raycast = () => {}; G.add(q); }
-    const q = model.at(it.side, it.u, it.v), M = new THREE.Matrix4().makeBasis(q.t, q.a, q.n); G.quaternion.setFromRotationMatrix(M).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -it.rot * Math.PI / 180));
-    G.position.copy(q.p); G.scale.setScalar(it.size / 200); G.userData = { id: it.id, mats: [body, th] }; btnG.add(G);
+    G.scale.setScalar(it.size / 200); G.userData = { id: it.id, it, mats: [body, th] }; btnG.add(G);
   }
+  moveBtns();
+}
+function moveBtns() {
+  for (const G of btnG.children) { const it = G.userData.it, q = model.at(it.side, it.u, it.v); G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(q.t, q.a, q.n)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -it.rot * Math.PI / 180)); G.position.copy(q.p); }
 }
 
 /* ---------- оновлення ---------- */
 const dirty = new Set(['geo', 'tex', 'mat', 'edge', 'btn']); let draw = true;
 function mark(...w) { w.forEach(k => dirty.add(k)); if (dirty.has('geo')) { dirty.add('edge'); dirty.add('btn'); dirty.add('mat'); } draw = true; }
+const wake = () => sim ||= makeSim(model, S, MATS[S.mat]);
 const all = () => mark('geo', 'tex');
-function flush() { if (!dirty.size) return; const d = new Set(dirty); dirty.clear(); if (d.has('geo')) doGeo(); if (d.has('tex')) doTex(); if (d.has('mat')) doMat(); if (d.has('edge')) doEdge(); if (d.has('btn')) doBtns(); }
+function flush() { if (!dirty.size) return; const d = new Set(dirty); dirty.clear(); if (d.has('geo')) doGeo(); if (d.has('tex')) doTex(); if (d.has('mat')) { doMat(); if (sim && !sim.awake) sim = null; } if (d.has('edge')) doEdge(); if (d.has('btn')) doBtns(); }
 
 /* ---------- камера і дотики ---------- */
-const cv = $('gl'), ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let drag = null, down = null;
+const cv = $('gl'), ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(), tmpV = new THREE.Vector3(); let drag = null, down = null, hand = true;
 const aim = e => { const b = cv.getBoundingClientRect(); ptr.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(ptr, cam); };
-const hitCloth = () => { const h = ray.intersectObjects(bust.visible ? [...meshes, bust.children[0]] : meshes, false)[0]; return h && h.object.userData.side !== undefined ? { side: h.object.userData.side, u: h.uv.x, v: h.uv.y, d: h.distance } : null; };
+const hitCloth = () => { const h = ray.intersectObjects(bust.visible ? [...meshes, bust.children[0]] : meshes, false)[0]; return h && h.object.userData.side !== undefined ? { side: h.object.userData.side, u: h.uv.x, v: h.uv.y, d: h.distance, p: h.point } : null; };
 const hitBtn = c => { const h = ray.intersectObjects(btnG.children, true)[0]; if (!h || c && h.distance > c.d + .012) return null; let o = h.object; while (!o.userData.id) o = o.parent; return S.items.find(i => i.id === o.userData.id); };
 const hitPrint = c => c && S.items.filter(i => i.k !== 'btn' && i.side === c.side && i.mode !== 'tile').reverse().find(i => { const [w, h] = itemBox(i, imgs), x = (c.u - i.u) * S.len, y = -(c.v - i.v) * S.wid, a = -i.rot * Math.PI / 180, X = x * Math.cos(a) - y * Math.sin(a), Y = x * Math.sin(a) + y * Math.cos(a); return Math.abs(X) < Math.max(w / 2, 1.5) && Math.abs(Y) < Math.max(h / 2, 1.5); });
 cv.addEventListener('pointerdown', e => {
-  down = { x: e.clientX, y: e.clientY }; if (!e.isPrimary || e.button) return; aim(e);
+  if (!e.isTrusted) return;
+  if (!e.isPrimary) { // другий палець: відпускаємо тканину й віддаємо обидва дотики камері
+    if (drag?.kind === 'pull') { const d = drag; drag = null; down = null; sim?.release(); ctl.enabled = true; cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: d.pid, pointerType: 'touch', clientX: d.x, clientY: d.y, button: 0, buttons: 1 })); }
+    return;
+  }
+  down = { x: e.clientX, y: e.clientY }; if (e.button) return; aim(e);
   const c = hitCloth(), b = hitBtn(c), p = !b && hitPrint(c), it = b || (p && p.id === sel ? p : null);
-  if (it) { drag = { it, du: c && it.side === c.side ? it.u - c.u : 0, dv: c && it.side === c.side ? it.v - c.v : 0, moved: false }; ctl.enabled = false; cv.setPointerCapture(e.pointerId); }
+  if (it) { drag = { kind: 'item', it, du: c && it.side === c.side ? it.u - c.u : 0, dv: c && it.side === c.side ? it.v - c.v : 0, moved: false }; ctl.enabled = false; cv.setPointerCapture(e.pointerId); }
+  else if (hand && c) { drag = { kind: 'pull', p: c.p, pid: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; ctl.enabled = false; cv.setPointerCapture(e.pointerId); }
 });
 cv.addEventListener('pointermove', e => {
-  if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) { aim(e); const c = hitCloth(); cv.style.cursor = hitBtn(c) || hitPrint(c) ? 'pointer' : tap && tab === 'btn' && c ? 'copy' : 'grab'; } return; }
+  if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) { aim(e); const c = hitCloth(); const p = hitPrint(c); cv.style.cursor = hitBtn(c) || p && p.id === sel ? 'move' : p ? 'pointer' : tap && tab === 'btn' && c ? 'copy' : hand && c ? 'grab' : 'default'; } return; }
+  if (drag.kind === 'pull' && e.pointerId !== drag.pid) return;
   if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
+  if (drag.kind === 'pull') {
+    drag.x = e.clientX; drag.y = e.clientY; aim(e);
+    if (!drag.moved) { drag.moved = true; cv.style.cursor = 'grabbing'; plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()), drag.p); wake().grab(world.worldToLocal(drag.p.clone())); }
+    if (ray.ray.intersectPlane(plane, tmpV)) sim?.pull(world.worldToLocal(tmpV)); return;
+  }
   drag.moved = true; aim(e); const c = hitCloth(); if (!c) return; const { it } = drag;
   if (c.side !== it.side) { it.side = c.side; drag.du = drag.dv = 0; }
   it.u = clamp(c.u + drag.du, 0, 1); it.v = clamp(c.v + drag.dv, 0, 1); if (Math.abs(it.v - .5) * S.wid < .7) it.v = .5;
   mark(it.k === 'btn' ? 'btn' : 'tex');
 });
 const up = e => {
+  if (!e.isPrimary) return;
   const still = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5; ctl.enabled = true;
+  if (drag?.kind === 'pull') { const m = drag.moved; drag = null; cv.style.cursor = ''; if (m) { sim?.release(); down = null; return; } }
   if (drag) { const d = drag; drag = null; if (d.moved) commit(); select(d.it.id); }
   else if (still && e.type === 'pointerup') { aim(e); const c = hitCloth(), p = hitPrint(c);
     if (tap && tab === 'btn' && c) add({ ...btn(c.u, c.v, newBtn), side: c.side }); else if (p) select(p.id); else if (sel) select(null); }
@@ -235,7 +267,7 @@ const ctl = new OrbitControls(cam, cv); Object.assign(ctl, { enableDamping: true
 function fit(reset) {
   flush(); const b = new THREE.Box3(), g = new THREE.Box3(); meshes.forEach(m => b.union(g.setFromObject(m)));
   if (S.edge !== 'none') b.expandByScalar(S.edgeLen / 100 * .6);
-  if (bust.visible) b.union(new THREE.Box3(new THREE.Vector3(-.2, .92, -.1), new THREE.Vector3(.2, 1.6, .1)));
+  if (bust.visible) b.union(new THREE.Box3(new THREE.Vector3(-.24, .95, -.1), new THREE.Vector3(.24, 1.86, .1)));
   const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), t = Math.tan(cam.fov * Math.PI / 360);
   const vh = $('stage').clientHeight, free = vh / Math.max(120, vh - 150); // місце під заголовок і перемикач виду
   const d = Math.max(z.y / t / 2 * free * 1.05, z.x / t / 2 / cam.aspect * 1.2) + z.z / 2;
@@ -244,7 +276,16 @@ function fit(reset) {
 }
 let portrait;
 const roView = new ResizeObserver(() => { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, 8, w, h); const p = w / h < .9; if (p !== portrait) { portrait = p; mark('geo'); } if (!roView.t) { roView.t = 1; fit(true); } else fit(false); });
-function loop() { requestAnimationFrame(loop); if (ctl.update()) draw = true; flush(); if (draw) { draw = false; R.render(scene, cam); } }
+ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }; ctl.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+const frame = makeBox($('box'), { item: () => tab === 'print' && S.items.find(i => i.id === sel && i.k !== 'btn'), S: () => S, imgs: () => imgs, model: () => model, cam, world, size: () => [$('stage').clientWidth, $('stage').clientHeight],
+  change: () => mark('tex'), done: () => { commit(); ui(); } });
+let last = 0;
+function loop(now) {
+  requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000 || .016)); last = now;
+  if (ctl.update()) draw = true; flush();
+  if (sim?.awake && sim.step(dt)) { moveEdge(dt); moveBtns(); draw = true; }
+  if (draw) { draw = false; cam.updateMatrixWorld(); R.render(scene, cam); frame.draw(); }
+}
 
 /* ================= історія та збереження ================= */
 const KEY = 'sharf-v1'; let hist = [], pos = -1;
@@ -255,7 +296,7 @@ const btns = () => { $('undo').disabled = pos <= 0; $('redo').disabled = pos >= 
 let msgT; function say(t) { $('msg').textContent = t; clearTimeout(msgT); if (t) msgT = setTimeout(() => $('msg').textContent = '', 3800); }
 
 function add(it) { S.items.push(it); sel = it.id; mark('tex', 'btn'); commit(); ui(); }
-function select(id) { const it = S.items.find(i => i.id === id); if (sel === (id || null) && !it) return; sel = it ? id : null; if (it) tab = it.k === 'btn' ? 'btn' : 'print'; mark('tex', 'btn'); ui(); }
+function select(id) { const it = S.items.find(i => i.id === id); if (sel === (id || null) && !it) return; sel = it ? id : null; if (it) tab = it.k === 'btn' ? 'btn' : 'print'; mark('btn'); ui(); }
 function del(id) { S.items = S.items.filter(i => i.id !== id); if (sel === id) sel = null; mark('tex', 'btn'); commit(); ui(); }
 function spot() { // видиме місце для нового елемента в поточній позі
   if (S.shape === 'tri') return { u: .5, v: .5, rot: 0 }; if (S.shape === 'snood') return { u: S.pose === 'wrap' || S.pose === 'drape' ? (S.len > 105 ? .75 : .5) : S.pose === 'fold' ? .7 : .5, v: .5, rot: 0 };
@@ -297,7 +338,7 @@ const VIEW = {
     return grp('Готові', `<div class="tiles">${PRESETS.map(([n], i) => `<button data-a="preset" data-v="${i}"><canvas data-s="${i}"></canvas>${n}</button>`).join('')}</div>`)
       + size + grp('Форма', tiles('shape', SHAPES, S.shape, k => svg(SHAPE_ICON[k])), 1);
   },
-  mat: () => grp('Матеріал', tiles('mat', MATS, S.mat, k => `<canvas data-m="${k}"></canvas>`)) + grp('Малюнок', chk('knit', "Зв'язаний петлями", S.knit, field('knit', ['tex'])) + (S.knit ? rng('gauge', 'Петель на сантиметр', S.gauge, 2, 8, .5, '', field('gauge', ['tex', 'mat'])) : '') + (S.mat === 'jacq' ? '' : rng('tex', 'Розмір фактури', S.tex, 50, 250, 5, '%', field('tex', ['mat']))), 1)
+  mat: () => grp('Матеріал', tiles('mat', MATS, S.mat, k => `<canvas data-m="${k}"></canvas>`) + `<p class="note">Тягнеться приблизно на ${Math.round((MATS[S.mat].el[1] - 1) * 100)}%. Потягни шарф мишкою, щоб відчути.</p>`) + grp('Малюнок', chk('knit', "Зв'язаний петлями", S.knit, field('knit', ['tex'])) + (S.knit ? rng('gauge', 'Петель на сантиметр', S.gauge, 2, 8, .5, '', field('gauge', ['tex', 'mat'])) : '') + (S.mat === 'jacq' ? '' : rng('tex', 'Розмір фактури', S.tex, 50, 250, 5, '%', field('tex', ['mat']))), 1)
     + grp('Виворіт', seg('back', BACK, S.back) + (S.back === 'neg' ? '<p class="note">Той самий малюнок, але основний і другий колір міняються місцями.</p>' : '') + (S.back === 'plain' ? col('cb', 'Колір вивороту', S.cb, field('cb', ['tex', 'mat'])) : ''), 1),
   color: () => grp('Основний колір', swatches('c1', S.c1) + col('c1', 'Свій колір', S.c1, field('c1', ['tex', 'mat'])))
     + grp('Візерунок', tiles('pat', PATS, S.pat, k => `<canvas data-p="${k}"></canvas>`) + (S.pat === 'none' ? '' : (S.pat === 'grad' ? '' : rng('patSize', 'Розмір візерунка', S.patSize, 2, 20, .5, 'см', field('patSize', ['tex'])))
@@ -307,9 +348,9 @@ const VIEW = {
     return grp('Додати принт', `<div class="row"><button class="pri" data-a="img">Завантажити картинку</button><button data-a="txt">Додати текст</button></div><p class="note">Картинку можна й просто перетягнути на шарф. PNG з прозорим фоном ляже найкраще.</p>` + tiles('mot', MOTIFS, null, k => `<svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><path d="${MOTIFS[k].s || MOTIFS[k].p}" ${MOTIFS[k].s ? 'stroke-width=".15"' : 'fill="currentColor" stroke="none"'}/></svg>`))
       + (S.items.some(i => i.k !== 'btn') ? grp('На шарфі', list(i => i.k !== 'btn'), 1) : '')
       + (it ? grp('Вибраний принт', (it.k === 'txt' ? (reg('i-text', ifield(it, 'text')), `<input type="text" id="i-text" data-f="i-text" maxlength="60" aria-label="Текст" value="${esc(it.text)}">` + seg('font', Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v[0]])), it.font)) : '')
-        + rng('i-size', it.k === 'txt' ? 'Висота літер' : 'Ширина', it.size, 1, 80, .5, 'см', ifield(it, 'size')) + rng('i-rot', 'Поворот', it.rot, -180, 180, 1, '°', ifield(it, 'rot')) + rng('i-op', 'Непрозорість', it.op, 5, 100, 1, '%', ifield(it, 'op'))
+        + rng('i-size', it.k === 'txt' ? 'Висота літер' : 'Ширина', it.size, 1, 160, .5, 'см', ifield(it, 'size')) + rng('i-rot', 'Поворот', it.rot, -180, 180, 1, '°', ifield(it, 'rot')) + rng('i-op', 'Непрозорість', it.op, 5, 100, 1, '%', ifield(it, 'op'))
         + (it.k === 'img' && S.knit ? chk('i-duo', 'У дві нитки', it.duo, ifield(it, 'duo')) + (it.duo ? chk('i-inv', 'Поміняти світле й темне', it.inv, ifield(it, 'inv')) + rng('i-lvl', 'Скільки світлого', it.lvl, 0, 100, 1, '%', ifield(it, 'lvl')) : '') : '')
-        + (it.k === 'img' && !(S.knit && it.duo) ? '' : col('i-col', 'Колір', it.col, ifield(it, 'col'))) + (it.k === 'img' ? '' : chk('i-out', 'Контур', it.out, ifield(it, 'out'))) + seg('mode', { one: 'Один', both: 'На двох кінцях', tile: 'По всьому' }, it.mode) + seg('side', { 0: 'Лице', 1: 'Виворіт' }, it.side) + pads(it), 1) : S.items.some(i => i.k !== 'btn') ? '<p class="note">Торкнись принта на моделі, щоб вибрати, потім тягни його.</p>' : '');
+        + (it.k === 'img' && !(S.knit && it.duo) ? '' : col('i-col', 'Колір', it.col, ifield(it, 'col'))) + (it.k === 'img' ? '' : chk('i-out', 'Контур', it.out, ifield(it, 'out'))) + seg('mode', { one: 'Один', both: 'На двох кінцях', tile: 'По всьому' }, it.mode) + seg('side', { 0: 'Лице', 1: 'Виворіт' }, it.side) + (Math.abs((it.sq || 1) - 1) > .01 ? '<button data-a="unsq">Повернути пропорції</button>' : '') + pads(it), 1) : S.items.some(i => i.k !== 'btn') ? '<p class="note">Натисни на принт на моделі, і з’явиться рамка, якою його можна рухати, збільшувати й крутити.</p>' : '');
   },
   btn() {
     const it = S.items.find(i => i.id === sel && i.k === 'btn');
@@ -332,11 +373,11 @@ function ui() {
 }
 const mini = {}; // мініатюри готових варіантів: середина шарфа великим планом
 function thumbs() {
-  $('panel').querySelectorAll('[data-s]').forEach(c => { const i = +c.dataset.s; if (!mini[i]) { mini[i] = document.createElement('canvas'); paint(mini[i], fresh(i), 0, {}, null, 1400); } const m = mini[i], w = Math.min(m.width, m.height * 200 / 104); c.width = 200; c.height = 104; c.getContext('2d').drawImage(m, (m.width - w) * (PRESETS[i][2] ?? .5), 0, w, m.height, 0, 0, 200, 104); });
+  $('panel').querySelectorAll('[data-s]').forEach(c => { const i = +c.dataset.s; if (!mini[i]) { mini[i] = document.createElement('canvas'); paint(mini[i], fresh(i), 0, {}, 1400); } const m = mini[i], w = Math.min(m.width, m.height * 200 / 104); c.width = 200; c.height = 104; c.getContext('2d').drawImage(m, (m.width - w) * (PRESETS[i][2] ?? .5), 0, w, m.height, 0, 0, 200, 104); });
   $('panel').querySelectorAll('[data-m]').forEach(c => matThumb(c, c.dataset.m, S.c1)); $('panel').querySelectorAll('[data-p]').forEach(c => patThumb(c, c.dataset.p, S)); }
 const poseUI = () => $('pose').innerHTML = Object.entries(POSES).map(([k, n]) => `<button data-v="${k}" aria-pressed="${S.pose === k}">${n}</button>`).join('');
 
-$('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; ui(); $('tab-' + tab).focus(); } };
+$('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { draw = true; tab = b.dataset.t; ui(); $('tab-' + tab).focus(); } };
 $('tabs').onkeydown = e => { const k = Object.keys(TABS), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { tab = k[(k.indexOf(tab) + d + k.length) % k.length]; ui(); $('tab-' + tab).focus(); } };
 $('pose').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pose = b.dataset.v; mark('geo'); poseUI(); fit(true); commit(); };
 const readField = (e, end) => {
@@ -374,6 +415,7 @@ $('panel').onclick = e => {
   else if (a === 'side') { if (it.side !== +v) { it.side = +v; it.u = 1 - it.u; } done('tex'); }
   else if (a === 'btype') { it.type = newBtn.type = v; done('btn'); }
   else if (a === 'bm') { it.bm = newBtn.bm = v; const c = { metal: '#c9a45c', wood: '#b9895a', pearl: '#f1ece0' }[v]; if (c) it.col = newBtn.col = c; done('btn'); }
+  else if (a === 'unsq') { it.sq = 1; done('tex'); }
   else if (a === 'center') { it.v = .5; done('tex', 'btn'); }
   else if (a === 'dup') add({ ...it, id: uid(), u: clamp(it.u + (it.u > .5 ? -1 : 1) * (it.size + 1) / S.len, 0, 1) });
   else if (a === 'row') { // ряд центрується на вибраному гудзику й не вилазить за край
@@ -415,7 +457,7 @@ const blobOf = c => new Promise(r => c.toBlob(r, 'image/png'));
 const bare = f => { const k = sel; sel = null; mark('tex', 'btn'); flush(); try { return f(); } finally { sel = k; mark('tex', 'btn'); } };
 const EXPORT = {
   photo: ['Фото моделі, PNG', () => { const c = document.createElement('canvas'); bare(() => { R.render(scene, cam); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'), q = g.createRadialGradient(c.width / 2, c.height * .38, 0, c.width / 2, c.height * .38, Math.hypot(c.width, c.height) * .62); q.addColorStop(0, '#67676a'); q.addColorStop(.62, '#38383a'); q.addColorStop(1, '#29292b'); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); }); return blobOf(c).then(b => save('sharf.png', b)); }],
-  flat: ['Розгортка для друку, PNG', () => { const t = document.createElement('canvas'), c = document.createElement('canvas'); paint(t, S, 0, imgs, null, 6000); c.width = t.width; c.height = t.height; const g = c.getContext('2d'), k = c.width / S.len; g.scale(k, k); outline(g, S); g.clip(); g.drawImage(t, 0, 0, S.len, S.wid); return blobOf(c).then(b => save('sharf-rozgortka.png', b)); }],
+  flat: ['Розгортка для друку, PNG', () => { const t = document.createElement('canvas'), c = document.createElement('canvas'); paint(t, S, 0, imgs, 6000); c.width = t.width; c.height = t.height; const g = c.getContext('2d'), k = c.width / S.len; g.scale(k, k); outline(g, S); g.clip(); g.drawImage(t, 0, 0, S.len, S.wid); return blobOf(c).then(b => save('sharf-rozgortka.png', b)); }],
   spec: ['Скопіювати опис для майстра', () => navigator.clipboard.writeText(spec()).then(() => say('Опис скопійовано.'), () => say('Браузер не дав скопіювати.'))],
   proj: ['Зберегти проєкт', () => save('sharf.json', new Blob([JSON.stringify(pack())], { type: 'application/json' }))],
   open: ['Відкрити проєкт', () => $('fileProj').click()],
@@ -436,7 +478,7 @@ $('menu').innerHTML = Object.entries(EXPORT).map(([k, [n]]) => `<button data-x="
 const menu = o => { $('menu').hidden = !o; $('more').setAttribute('aria-expanded', o); };
 $('more').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { menu(false); EXPORT[b.dataset.x][1](); } };
 addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) menu(false); }, true);
-$('undo').onclick = () => go(-1); $('redo').onclick = () => go(1); $('fit').onclick = () => fit(true);
+$('undo').onclick = () => go(-1); $('redo').onclick = () => go(1); $('fit').onclick = () => fit(true); $('hand').onclick = () => { hand = !hand; $('hand').setAttribute('aria-pressed', hand); say(hand ? 'Тягни шарф, щоб рухати тканину. Камера крутиться за фон.' : 'Тепер камера крутиться й за шарф.'); };
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('menu').hidden) { menu(false); $('more').focus(); } else if (sel) select(null); return; }
   if (/^(text|number)$/.test(e.target.type)) return;
@@ -449,6 +491,6 @@ function start(d) {
   if (!d?.s) try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (d?.s) { loadImgs(d.imgs); S = sanitize(d.s); }
   Object.keys(FONTS).forEach(loadFont);
-  ui(); poseUI(); commit(); btns(); roView.observe($('stage')); say(''); loop();
+  ui(); poseUI(); commit(); btns(); roView.observe($('stage')); say('Потягни шарф, він пружинить. Камеру крути за фон.'); requestAnimationFrame(loop);
 }
 const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);
