@@ -458,12 +458,14 @@ async function save(filename, blob) {
 }
 const blobOf = c => new Promise(r => c.toBlob(r, 'image/png'));
 const bare = f => { const k = sel; sel = null; mark('tex', 'btn'); flush(); try { return f(); } finally { sel = k; mark('tex', 'btn'); } };
+const shot = () => { const c = document.createElement('canvas'); bare(() => { R.render(scene, cam); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'), q = g.createRadialGradient(c.width / 2, c.height * .38, 0, c.width / 2, c.height * .38, Math.hypot(c.width, c.height) * .62); q.addColorStop(0, '#67676a'); q.addColorStop(.62, '#38383a'); q.addColorStop(1, '#29292b'); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); }); return c; };
+function thumb() { const s = shot(), c = Object.assign(document.createElement('canvas'), { width: 400, height: 300 }), k = Math.max(400 / s.width, 300 / s.height), w = 400 / k, h = 300 / k; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) * .35, w, h, 0, 0, 400, 300); return c.toDataURL('image/webp', .82); }
 const EXPORT = {
-  photo: ['Фото моделі, PNG', () => { const c = document.createElement('canvas'); bare(() => { R.render(scene, cam); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'), q = g.createRadialGradient(c.width / 2, c.height * .38, 0, c.width / 2, c.height * .38, Math.hypot(c.width, c.height) * .62); q.addColorStop(0, '#67676a'); q.addColorStop(.62, '#38383a'); q.addColorStop(1, '#29292b'); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); }); return blobOf(c).then(b => save('sharf.png', b)); }],
+  photo: ['Фото моделі, PNG', () => blobOf(shot()).then(b => save('sharf.png', b))],
   flat: ['Розгортка для друку, PNG', () => { const t = document.createElement('canvas'), c = document.createElement('canvas'); paint(t, S, 0, imgs, 6000); c.width = t.width; c.height = t.height; const g = c.getContext('2d'), k = c.width / S.len; g.scale(k, k); outline(g, S); g.clip(); g.drawImage(t, 0, 0, S.len, S.wid); return blobOf(c).then(b => save('sharf-rozgortka.png', b)); }],
   spec: ['Скопіювати опис для майстра', () => navigator.clipboard.writeText(spec()).then(() => say('Опис скопійовано.'), () => say('Браузер не дав скопіювати.'))],
-  proj: ['Зберегти проєкт', () => save('sharf.json', new Blob([JSON.stringify(pack())], { type: 'application/json' }))],
-  open: ['Відкрити проєкт', () => $('fileProj').click()],
+  proj: ['Проєкт у файл', () => save('sharf.json', new Blob([JSON.stringify(pack())], { type: 'application/json' }))],
+  open: ['Відкрити з файлу', () => $('fileProj').click()],
 };
 function spec() {
   const side = i => i.side ? 'виворіт' : 'лице', cm = x => x.toFixed(1).replace('.', ','), at = i => `${cm(i.u * S.len)} см від лівого краю, ${cm(i.v * S.wid)} см від нижнього, ${side(i)}`;
@@ -472,17 +474,25 @@ function spec() {
     S.edge !== 'none' && `Край: ${EDGES[S.edge].toLowerCase()}, ${S.edgeLen} см, крок ${S.edgeGap} см, колір ${S.edgeCol}${S.edge === 'fringe' ? ' + ' + S.edgeCol2 : ''}`, S.stitch && `Декоративний шов: ${S.stitchCol}`,
     ...S.items.map(i => i.k === 'btn' ? `Гудзик: ${BTNS[i.type].toLowerCase()}, ${BMAT[i.bm][0].toLowerCase()}, ${cm(i.size)} см, ${i.col}; ${at(i)}` : `Принт: ${nameOf(i)}, ${cm(i.size)} см, поворот ${Math.round(i.rot)}°, ${{ one: 'один', both: 'на двох кінцях', tile: 'по всьому' }[i.mode]}; ${at(i)}`)].filter(Boolean).join('\n');
 }
+function openData(o) { if (!o?.s) throw 0; loadImgs(o.imgs); S = sanitize(o.s); sel = null; relay = true; all(); poseUI(); fit(true); commit(); ui(); S.items.forEach(i => i.font && loadFont(i.font)); }
 async function openProj(f) {
-  try { const o = JSON.parse(await f.text()); if (!o?.s) throw 0; loadImgs(o.imgs); S = sanitize(o.s); sel = null; all(); poseUI(); fit(true); commit(); ui(); S.items.forEach(i => i.font && loadFont(i.font)); say('Проєкт відкрито.'); }
+  try { openData(JSON.parse(await f.text())); say('Проєкт відкрито.'); }
   catch { say('Це не файл проєкту шарфа.'); }
 }
 $('fileProj').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openProj(f); };
-$('menu').innerHTML = Object.entries(EXPORT).map(([k, [n]]) => `<button data-x="${k}">${n}</button>`).join('');
+const menuUI = () => $('menu').innerHTML = Object.entries(EXPORT).map(([k, [n]]) => `<button data-x="${k}">${n}</button>`).join('');
+menuUI();
+if (!hosted) (async () => { // на своєму сайті є сервер, тож додаємо збереження туди
+  const r = await fetch('/api/login'); if (!r.ok || !(await r.json()).site) return;
+  const show = await (await import('./cloud.js')).makeCloud({ pack, thumb, open: openData, say, esc }), own = { mine: ['Зберегти дизайн', () => show(true)], list: ['Мої дизайни', () => show()] }, files = { ...EXPORT };
+  for (const k in EXPORT) delete EXPORT[k]; Object.assign(EXPORT, own, files); menuUI();
+})().catch(() => {});
 const menu = o => { $('menu').hidden = !o; $('more').setAttribute('aria-expanded', o); };
 $('more').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { menu(false); EXPORT[b.dataset.x][1](); } };
 addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) menu(false); }, true);
 $('undo').onclick = () => go(-1); $('redo').onclick = () => go(1); $('fit').onclick = () => fit(true); $('lay').onclick = () => { relay = true; mark('geo'); }; $('hand').onclick = () => { hand = !hand; $('hand').setAttribute('aria-pressed', hand); say(hand ? 'Бери шарф мишкою й перекладай. Камера крутиться за фон.' : 'Тепер камера крутиться й за шарф.'); };
 addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') { if (!$('menu').hidden) { menu(false); $('more').focus(); } else if (sel) select(null); return; }
   if (/^(text|number)$/.test(e.target.type)) return;
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); go(e.shiftKey ? 1 : -1); } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); go(1); }
