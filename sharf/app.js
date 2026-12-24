@@ -23,7 +23,7 @@ const BTNS = { b4: 'Чотири дірки', b2: 'Дві дірки', square: '
 const BTN_ICON = { b4: 'M12 18a16 16 0 1 0 32 0 16 16 0 0 0-32 0M23 13h.01M33 13h.01M23 23h.01M33 23h.01', b2: 'M12 18a16 16 0 1 0 32 0 16 16 0 0 0-32 0M23 18h.01M33 18h.01', square: 'M17 4h22q3 0 3 3v22q0 3-3 3H17q-3 0-3-3V7q0-3 3-3zM23 13h.01M33 13h.01M23 23h.01M33 23h.01', heart: 'M28 33C4 17 16-2 28 9c12-11 24 8 0 24zM24 17h.01M32 17h.01', dome: 'M12 18a16 16 0 1 0 32 0 16 16 0 0 0-32 0M20 18a8 8 0 1 0 16 0 8 8 0 0 0-16 0', toggle: 'M8 18q0-6 9-6h22q9 0 9 6t-9 6H17q-9 0-9-6zM24 18h.01M32 18h.01' };
 const BMAT = { plastic: ['Пластик', .35, 0], wood: ['Дерево', .75, 0], metal: ['Метал', .28, 1], pearl: ['Перламутр', .2, .1] };
 const YARN = ['#f1ece0', '#d8c3a0', '#b9895a', '#6b4630', '#8f2436', '#d0402f', '#e88a3a', '#e9c04a', '#6f7f46', '#2f5a48', '#7fa9c4', '#27467a', '#6d4b80', '#d98ea6', '#ffffff', '#b8b8b6', '#77777a', '#3c3d42', '#171719', '#20243a', '#4a1f2a'];
-const BASE = { shape: 'straight', len: 160, wid: 20, thick: 4, folds: 15, mat: 'jacq', tex: 100, knit: true, gauge: 4.5, c1: '#171719', c2: '#f1ece0', c3: '#b8b8b6', pat: 'none', patSize: 5, back: 'neg', cb: '#f1ece0', edge: 'fringe', edgeLen: 7, edgeGap: .7, edgeCol: '#f1ece0', edgeCol2: '#171719', stitch: false, stitchCol: '#f1ece0', pose: 'fold', items: [] };
+const BASE = { shape: 'straight', len: 160, wid: 20, thick: 4, folds: 15, mat: 'jacq', tex: 100, knit: true, gauge: 4.5, c1: '#171719', c2: '#f1ece0', c3: '#b8b8b6', pat: 'none', patSize: 5, back: 'neg', cb: '#f1ece0', edge: 'fringe', edgeLen: 7, edgeGap: .7, edgeCol: '#f1ece0', edgeCol2: '#171719', stitch: false, stitchCol: '#f1ece0', pose: 'fold', tent: true, items: [] };
 const art = (k, u, size, rot, o) => ({ id: uid(), k, side: 0, u, v: .5, size, rot, op: 100, mode: 'one', col: '#f1ece0', out: false, ...o });
 const btn = (u, v, o) => ({ id: uid(), k: 'btn', side: 0, u, v, size: 2.8, rot: 0, type: 'b4', bm: 'wood', col: '#b9895a', thr: '#f1ece0', ...o });
 const PRESETS = [ // назва, зміни до BASE, яку частину показати на мініатюрі
@@ -45,7 +45,7 @@ function sanitize(o) { // проєкт міг прийти з файлу: бер
   for (const k of ['c1', 'c2', 'c3', 'cb', 'edgeCol', 'edgeCol2', 'stitchCol']) if (okCol(o[k])) r[k] = o[k];
   const l = LIM[r.shape], num = (k, a, b) => { if (Number.isFinite(o[k])) r[k] = clamp(o[k], a, b); };
   num('len', l[0], l[1]); num('wid', l[2], l[3]); num('thick', 1, 14); num('folds', 0, 100); num('tex', 50, 250); num('patSize', 2, 20); num('gauge', 2, 8); num('edgeLen', 2, 25); num('edgeGap', .6, 10);
-  pick('back', BACK); r.knit = !!o.knit; r.stitch = !!o.stitch;
+  pick('back', BACK); r.knit = !!o.knit; r.tent = o.tent !== false; r.stitch = !!o.stitch;
   r.items = (Array.isArray(o.items) ? o.items : []).slice(0, 200).map(i => {
     const n = (v, a, b, d) => Number.isFinite(v) ? clamp(v, a, b) : d, c = (v, d) => okCol(v) ? v : d;
     const q = { id: uid(), k: i.k, side: i.side ? 1 : 0, u: n(i.u, 0, 1, .5), v: n(i.v, 0, 1, .5), size: n(i.size, 1, 160, 5), rot: n(i.rot, -180, 180, 0) };
@@ -70,7 +70,7 @@ R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .05, 30), world = new THREE.Group(); scene.add(world);
 { const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .5; }
 const key = new THREE.DirectionalLight('#fff4e6', 2.5); key.position.set(1.5, 3.1, 2.6); key.target.position.set(0, 1, 0); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 7 }); key.shadow.normalBias = .006; key.shadow.bias = -.0004; key.shadow.radius = 5;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -2.3, near: .5, far: 8 }); key.shadow.normalBias = .006; key.shadow.bias = -.0004; key.shadow.radius = 5;
 const rim = new THREE.DirectionalLight('#cfe0ff', 1.3); rim.position.set(-2.4, 2, -2.2); scene.add(key, key.target, rim);
 
 const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -106,7 +106,7 @@ function doGeo() {
   model = buildScarf(S); sim = null; if (drag?.kind === 'pull') drag = null;
   meshes.forEach((q, i) => { q.geometry.dispose(); q.geometry = furs[i].geometry = model.geos[i]; });
   const p = S.pose, tri = S.shape === 'tri', worn = p === 'wrap' || p === 'drape';
-  bust.visible = floor.visible = worn; wall.visible = !worn && (p === 'fold' || S.shape !== 'snood');
+  bust.visible = floor.visible = worn; fig.tentacles.visible = S.tent; wall.visible = !worn && (p === 'fold' || S.shape !== 'snood');
   world.rotation.z = 0; world.position.set(0, 0, 0);
   if (wall.visible && p === 'flat' && !tri && cam.aspect < .9) { world.rotation.z = -Math.PI / 2; world.position.set(-1, 1, 0); }
   world.updateMatrixWorld(true);
@@ -267,7 +267,7 @@ const ctl = new OrbitControls(cam, cv); Object.assign(ctl, { enableDamping: true
 function fit(reset) {
   flush(); const b = new THREE.Box3(), g = new THREE.Box3(); meshes.forEach(m => b.union(g.setFromObject(m)));
   if (S.edge !== 'none') b.expandByScalar(S.edgeLen / 100 * .6);
-  if (bust.visible) b.union(new THREE.Box3(new THREE.Vector3(-.24, .95, -.1), new THREE.Vector3(.24, 1.86, .1)));
+  if (bust.visible) b.union(new THREE.Box3(new THREE.Vector3(-.24, .9, -.1), new THREE.Vector3(.24, 1.71, .1)));
   const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), t = Math.tan(cam.fov * Math.PI / 360);
   const vh = $('stage').clientHeight, free = vh / Math.max(120, vh - 150); // місце під заголовок і перемикач виду
   const d = Math.max(z.y / t / 2 * free * 1.05, z.x / t / 2 / cam.aspect * 1.2) + z.z / 2;
@@ -336,7 +336,7 @@ const VIEW = {
         + rng('wid', tri ? 'Глибина' : sn ? 'Висота' : 'Ширина', S.wid, l[2], l[3], 1, 'см', field('wid', ['geo', 'tex'], { fit: 1 }))
         + rng('thick', 'Товщина', S.thick, 1, 14, .5, 'мм', field('thick', ['geo'])) + rng('folds', 'Складки', S.folds, 0, 100, 1, '%', field('folds', ['geo'])), 1);
     return grp('Готові', `<div class="tiles">${PRESETS.map(([n], i) => `<button data-a="preset" data-v="${i}"><canvas data-s="${i}"></canvas>${n}</button>`).join('')}</div>`)
-      + size + grp('Форма', tiles('shape', SHAPES, S.shape, k => svg(SHAPE_ICON[k])), 1);
+      + size + grp('Форма', tiles('shape', SHAPES, S.shape, k => svg(SHAPE_ICON[k])), 1) + (S.pose === 'wrap' || S.pose === 'drape' ? grp('Фігура', chk('tent', 'Щупальця', S.tent, field('tent', ['geo'])), 1) : '');
   },
   mat: () => grp('Матеріал', tiles('mat', MATS, S.mat, k => `<canvas data-m="${k}"></canvas>`) + `<p class="note">Тягнеться приблизно на ${Math.round((MATS[S.mat].el[1] - 1) * 100)}%. Потягни шарф мишкою, щоб відчути.</p>`) + grp('Малюнок', chk('knit', "Зв'язаний петлями", S.knit, field('knit', ['tex'])) + (S.knit ? rng('gauge', 'Петель на сантиметр', S.gauge, 2, 8, .5, '', field('gauge', ['tex', 'mat'])) : '') + (S.mat === 'jacq' ? '' : rng('tex', 'Розмір фактури', S.tex, 50, 250, 5, '%', field('tex', ['mat']))), 1)
     + grp('Виворіт', seg('back', BACK, S.back) + (S.back === 'neg' ? '<p class="note">Той самий малюнок, але основний і другий колір міняються місцями.</p>' : '') + (S.back === 'plain' ? col('cb', 'Колір вивороту', S.cb, field('cb', ['tex', 'mat'])) : ''), 1),
@@ -379,7 +379,7 @@ const poseUI = () => $('pose').innerHTML = Object.entries(POSES).map(([k, n]) =>
 
 $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { draw = true; tab = b.dataset.t; ui(); $('tab-' + tab).focus(); } };
 $('tabs').onkeydown = e => { const k = Object.keys(TABS), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { tab = k[(k.indexOf(tab) + d + k.length) % k.length]; ui(); $('tab-' + tab).focus(); } };
-$('pose').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pose = b.dataset.v; mark('geo'); poseUI(); fit(true); commit(); };
+$('pose').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pose = b.dataset.v; mark('geo'); poseUI(); fit(true); commit(); if (tab === 'shape') ui(); };
 const readField = (e, end) => {
   const el = e.target, id = el.dataset.f, o = ctlOf[id]; if (!o) return;
   let v = el.type === 'checkbox' ? el.checked : el.value;
@@ -396,7 +396,7 @@ const loadFont = k => document.fonts.load(`${FONTS[k][1]} 40px "${FONTS[k][2]}"`
 $('panel').onclick = e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, v = b.dataset.v, it = S.items.find(i => i.id === sel);
   const done = (...w) => { mark(...w); commit(); ui(); };
-  if (a === 'preset') { const p = S.pose; S = fresh(+v); S.pose = p; sel = null; all(); fit(true); commit(); ui(); say('Варіант змінено. Повернути старий: «Скасувати».'); }
+  if (a === 'preset') { const { pose, tent } = S; S = { ...fresh(+v), pose, tent }; sel = null; all(); fit(true); commit(); ui(); say('Варіант змінено. Повернути старий: «Скасувати».'); }
   else if (a === 'shape') { const was = S.shape; S.shape = v; const l = LIM[v]; if ((v === 'tri') !== (was === 'tri') || (v === 'snood') !== (was === 'snood')) { [S.len, S.wid] = v === 'tri' ? [140, 60] : v === 'snood' ? [70, 28] : [160, 20]; } S.len = clamp(S.len, l[0], l[1]); S.wid = clamp(S.wid, l[2], l[3]); all(); fit(true); done(); }
   else if (a === 'mat') { S.mat = v; S.thick = MATS[v].t; S.knit = KNITS.includes(v); done('geo', 'tex'); }
   else if (a === 'c1') { S.c1 = v; done('tex', 'mat'); }

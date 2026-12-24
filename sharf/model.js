@@ -8,7 +8,7 @@ export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return 
 const mix = (a, b, k) => a + (b - a) * k;
 
 /* ---------- фігура як поле відстаней ---------- */
-const ELL = [[0, 1.295, -.012, .205, .085, .092], [0, 1.15, 0, .168, .23, .118], [0, .9, 0, .16, .22, .112]];
+const ELL = [[0, 1.295, -.014, .19, .085, .08], [0, 1.15, -.01, .142, .25, .1], [0, .75, -.014, .125, .3, .098]];
 const ell = (x, y, z, e) => {
   const a = (x - e[0]) / e[3], b = (y - e[1]) / e[4], c = (z - e[2]) / e[5];
   const k0 = Math.hypot(a, b, c), k1 = Math.hypot(a / e[3], b / e[4], c / e[5]);
@@ -23,8 +23,8 @@ export function torso(x, y, z) {
   return smin(d, ell(x, y, z, ELL[2]), .08);
 }
 export function sdf(x, y, z) { // тулуб і руки
-  const t = clamp((1.28 - y) / .7, 0, 1);
-  return Math.min(torso(x, y, z), Math.hypot(Math.abs(x) - .205 - .03 * t, y - 1.28 + .7 * t, z + .014 - .03 * t) - .046 + .016 * t);
+  const t = clamp((1.3 - y) / .45, 0, 1);
+  return Math.min(torso(x, y, z), Math.hypot(Math.abs(x) - .185 - .041 * t, y - 1.3 + .45 * t, z + .03 + .057 * t) - .036 + .006 * t);
 }
 function push(p, min) {
   for (let i = 0; i < 3; i++) {
@@ -36,20 +36,6 @@ function push(p, min) {
     p.x += gx * k; p.y += gy * k; p.z += gz * k;
   }
 }
-export function torsoGeometry(y0, y1) {
-  const pos = [], idx = [], ny = 90, na = 72;
-  for (let i = 0; i <= ny; i++) for (let j = 0; j <= na; j++) {
-    const y = mix(y0, y1, i / ny), a = j / na * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
-    let lo = 0, hi = .5;
-    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; torso(m * sx, y, m * cz - .01) < 0 ? lo = m : hi = m; }
-    pos.push(lo * sx, y, lo * cz - .01);
-    if (i < ny && j < na) { const q = i * (na + 1) + j; idx.push(q, q + 1, q + na + 2, q, q + na + 2, q + na + 1); }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
-
 /* ---------- контур ---------- */
 export function edges(S, s) {
   const L = S.len / 100, W = S.wid / 100, h = W / 2, e = Math.min(s, L - s), m = .0015;
@@ -108,7 +94,7 @@ function frames(S, sArr) {
         const o = side > 0 ? 0 : .016 + H, r0 = .098 + H, p = [];
         if (!drape) p.push(neck(.5, r0, 1.392), neck(1.1, r0, 1.41), neck(1.9, r0, 1.442), neck(2.6, r0 + o * .6, 1.458));
         p.push(neck(Math.PI, r0 + o, 1.462), neck(3.75, r0 + .012 + o, 1.462), neck(4.4, r0 + .018, 1.45));
-        p.push(neck(5.05, r0 + .034 + o * .5, 1.405), V(-(hx * .4 + .062), 1.335, .128 + o), V(-(hx * .8 + .02), 1.24, .146 + o), V(-hx, 1.12, .152 + o), V(-hx, .9, .152 + o), V(-hx, .3, .152 + o), V(-hx, -1.2, .152 + o));
+        p.push(neck(5.05, r0 + .034 + o * .5, 1.405), V(-(hx * .4 + .062), 1.335, .116 + o), V(-(hx * .8 + .02), 1.24, .128 + o), V(-hx, 1.12, .13 + o), V(-hx, .9, .13 + o), V(-hx, .3, .13 + o), V(-hx, -1.2, .13 + o));
         return p.map(q => (q.x *= side, q));
       };
       const mid = drape ? [] : [neck(0, .1 + H, 1.386)];
