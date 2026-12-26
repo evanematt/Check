@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8">
 <title>Зарплата по конвертах</title>
-<meta name="claude:search" content="Апка місячного бюджету українською з табами: головна, конверти, робота й чат. На головній видно, скільки можна витратити на день; у каруселі кожна витрата це конверт, який відкривається тапом і показує суму; у чаті плани на витрати розповідають словами. Скріншот із банку сам розкладається по конвертах. Є тестовий таб для фриланс-проєктів. Біло-синя, з піксельними стікерами, котом і анімаціями. Envelope budgeting app, budget planner, savings goal.">
+<meta name="claude:search" content="Апка місячного бюджету українською з табами: головна, конверти, робота й чат. На головній видно, скільки можна витратити на день; у каруселі кожна витрата це конверт, який відкривається тапом і показує суму; у чаті плани на витрати розповідають словами. Скріншот із банку сам розкладається по конвертах. Є таб із новими задачами на Freelancehunt. Біло-синя, з піксельними стікерами, котом і анімаціями. Envelope budgeting app, budget planner, savings goal.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#2340ff"><meta name="apple-mobile-web-app-title" content="Конверти">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600&family=Press+Start+2P&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#111318;--dim:#545a68;--blue:#2340ff;--sky:#6cc5ff;--yel:#ffd32e;--pale:#eaf1ff;--line:#11131822;--px:"Press Start 2P","Courier New",monospace;--pop:cubic-bezier(.3,1.5,.5,1);--out:cubic-bezier(.2,.8,.2,1)}
@@ -98,21 +99,21 @@ input[type=checkbox]{appearance:none;width:28px;height:28px;min-height:0;margin:
 #segs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--pale);border-radius:26px;padding:4px;margin-top:16px}#segs button{background:none;color:var(--ink);padding:4px 6px;font-size:15px;white-space:nowrap}#segs button[aria-pressed=true]{background:var(--blue);color:#fff}
 #deck{position:relative;height:322px;margin-top:24px;flex:none}
 .job{position:absolute;inset:0;border-radius:30px;padding:20px;background:var(--c);display:flex;flex-direction:column;box-shadow:0 14px 26px -14px #11131859;transition:transform .45s var(--pop),opacity .3s;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;will-change:transform}.job.drag{transition:none;cursor:grabbing}
-.job svg{position:absolute;right:14px;top:-20px;width:92px;height:92px;transform:rotate(8deg);pointer-events:none}.job h2{font-size:22px;line-height:1.2;margin-top:8px}.job .tm{font-size:14px;padding-right:96px;min-height:52px}.job p{margin:8px 0 0}
+.job svg{position:absolute;right:14px;top:-20px;width:92px;height:92px;transform:rotate(8deg);pointer-events:none}.job h2{font-size:20px;line-height:1.2;margin-top:8px}.job h2,.job p{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}.job .tm{font-size:14px;padding-right:96px;min-height:52px}.job p{margin:8px 0 0}
 .job dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:auto 0 0}.job dl div{background:#fff;border-radius:18px;padding:10px 12px}.job dt{font-size:14px;color:var(--dim)}.job dd{margin:6px 0 0;font:400 13px/1.3 var(--px);word-spacing:-.45em;letter-spacing:-.04em;white-space:nowrap}
 #swipe{display:flex;gap:10px;margin:18px 0 22px}#swipe button{flex:1;background:var(--pale);color:var(--ink)}
-#bid{flex:1;background:var(--ink);color:#fff;border-radius:34px 34px 0 0;padding:22px 0 116px;animation:up .6s var(--out)}#bid textarea{display:block;width:100%;min-height:190px;margin:12px 0;border:0;border-radius:20px;background:#2a2d36;color:#fff;font:inherit;padding:14px 16px;resize:vertical}#bid .f{margin:0 0 10px}#bid button{background:#2a2d36;padding-inline:10px}#bid #sent{background:var(--sky);color:var(--ink);width:100%;min-height:52px;border-radius:26px}#bid :focus-visible{outline-color:var(--sky)}
+#bid{flex:1;background:var(--ink);color:#fff;border-radius:34px 34px 0 0;padding:22px 0 116px;animation:up .6s var(--out)}#bid textarea{display:block;width:100%;min-height:190px;margin:12px 0;border:0;border-radius:20px;background:#2a2d36;color:#fff;font:inherit;padding:14px 16px;resize:vertical}#bid .f{margin:0 0 10px}#bid button{background:#2a2d36;padding-inline:10px}#bid #go{background:var(--sky);color:var(--ink);width:100%;min-height:52px;border-radius:26px}#bid #sent{width:100%;margin-top:10px}#bid details{margin:0 0 14px}#bid summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}#descr{white-space:pre-wrap;overflow-wrap:anywhere;color:#dfe3ec;font-size:15px;max-height:46vh;overflow:auto}#terms{font:400 15px/1.5 var(--px);word-spacing:-.45em;letter-spacing:-.04em;margin:12px 0 0}#noai{font-size:14px;color:#dfe3ec}#bid :focus-visible{outline-color:var(--sky)}
 #wlist{padding-block:20px 120px;display:grid;gap:14px}#wlist>*{animation:up .45s var(--out) both}#wlist>:nth-child(2){animation-delay:.07s}#wlist>:nth-child(3){animation-delay:.14s}
 .wr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;background:var(--pale);border-radius:26px;padding:16px}.wr svg{width:52px;height:52px}.wr b{display:block;font-weight:500;line-height:1.3}.wr small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
 .rep{background:var(--c);border-radius:30px;padding:18px 20px}.rep .head svg{width:56px;height:56px;flex:none}.rep h2{font-size:20px;line-height:1.25}.rep .sum{font:400 24px/1.2 var(--px);word-spacing:-.45em;letter-spacing:-.04em;margin:14px 0 4px}.rep .q{background:#fff;border-radius:18px;padding:12px 14px;margin:12px 0}.rep .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.rep .btns button+button{background:#fff;color:var(--ink)}
-.none{text-align:center;padding:40px 10px}.none svg{width:110px;height:110px;margin:0 auto 14px}.none button{margin-top:12px}
+.wr a{color:inherit}.setb{background:var(--pale);border-radius:26px;padding:18px}.setb p{margin:6px 0 12px}.setb textarea{display:block;width:100%;min-height:120px;border:0;border-radius:16px;background:#fff;font:inherit;padding:12px 14px;margin:4px 0 12px;resize:vertical}.setb button{margin-top:12px}.none{text-align:center;padding:40px 10px}.none svg{width:110px;height:110px;margin:0 auto 14px}.none button{margin-top:12px}
 #toast{position:fixed;z-index:10;left:50%;bottom:96px;width:max-content;max-width:calc(100vw - 32px);transform:translateX(-50%);background:var(--yel);color:var(--ink);border-radius:24px;padding:8px 10px 8px 18px;min-height:48px;display:flex;align-items:center;gap:12px;font-weight:500;box-shadow:0 10px 26px -8px #11131880;animation:tst .35s var(--pop)}#toast button{flex:none;min-height:36px;padding:2px 14px}#toast:not(:has(button)){padding-right:18px}@keyframes tst{from{opacity:0;transform:translate(-50%,24px)}}
 </style>
 <section class="tab dots" id="t-work" hidden>
-<div class="in top"><h1>Робота</h1><p class="note">Тестовий вигляд: проєкти й відповіді вигадані.</p>
-<div id="segs" role="group" aria-label="Що показати"><button data-seg="new"></button><button data-seg="wait"></button><button data-seg="rep"></button></div></div>
-<div class="in" id="wnew"><div id="deck"></div><div id="swipe"><button id="skip">Не моє</button><button id="later">На потім</button></div></div>
-<div id="bid"><div class="in"><h2>Готова ставка</h2><textarea id="bidtext" aria-label="Текст ставки"></textarea><div class="f"><button id="copyb">Скопіювати</button><button id="openb">Відкрити проєкт</button></div><button id="sent">Я відправила</button></div></div>
+<div class="in top"><h1>Робота</h1><p class="note" id="wnote" role="status"></p>
+<div id="segs" role="group" aria-label="Що показати"><button data-seg="new"></button><button data-seg="wait"></button><button data-seg="set"></button></div></div>
+<div class="in" id="wnew"><div id="deck"></div><div id="swipe"><button id="skip">Не підходить</button><button id="later">На потім</button></div></div>
+<div id="bid"><div class="in"><h2>Готова ставка</h2><p id="terms"></p><p id="noai" hidden>Це загальна заготовка без ШІ: допиши її під задачу.</p><button id="redo" hidden>Переписати з ШІ</button><textarea id="bidtext" aria-label="Текст ставки"></textarea><button id="go">Підходить: скопіювати й відкрити</button><button id="sent">Ставку надіслано</button><details><summary>Опис задачі</summary><div id="descr"></div></details></div></div>
 <div class="in" id="wlist" hidden></div>
 </section>
 <div id="toast" role="status" hidden></div>
@@ -480,40 +481,102 @@ document.addEventListener('click',e=>{
 const CAT=['..#.....#.......','..##...##.......','..#######.......','..#o###o#.....##','..###p###......#','..#######......#','...###########.#','...#############','...############.','...##.##..##.##.','...##.##..##.##.'];
 $('cat').innerHTML=CAT.map((r,y)=>[...r].map((c,x)=>c==='.'?'':`<rect ${c==='o'?'class="e"':x>=13&&y<4?'class="t"':''} x="${x}" y="${y}" width="1.03" height="1.03" fill="${c==='#'?'#111318':c==='o'?'#ffd32e':'#ff7a66'}"/>`).join('')).join('');
 
-// ---- work tab: a design test with invented projects, kept in memory only, never in S ----
-const JOBS=[
- {id:1,p:'web',c:'#6cc5ff',n:'Лендинг для кавʼярні',t:'20 хв тому, 4 ставки',b:'8 000 ₴',m:'7 500 ₴',d:'6 днів',w:'Один екран, тексти вже є, потрібен характер.',x:'Вітаю! Зроблю лендинг, який передає настрій вашої кавʼярні, а не виглядає як шаблон.\n\nПочну з одного екрана на погодження, далі зберу всю сторінку з меню, картою і кнопкою бронювання. Перевірю на телефонах.\n\nТермін 6 днів, ціна 7 500 ₴. Підкажіть, чи є у вас фото, чи їх теж треба підготувати?'},
- {id:2,p:'brush',c:'#ffd32e',n:'20 картинок товару з ШІ',t:'1 год тому, 7 ставок',b:'5 000 ₴',m:'5 000 ₴',d:'3 дні',w:'Є фото товару, треба різні сцени в одному стилі.',x:'Вітаю! Зроблю 20 сцен з вашим товаром в одному стилі. Сам товар лишиться таким, як на ваших фото.\n\nСпершу покажу 2 пробні картинки, і якщо стиль підходить, роблю решту.\n\nТермін 3 дні, ціна 5 000 ₴. Для чого картинки: магазин, реклама чи соцмережі?'},
- {id:3,p:'film',c:'#ff7a66',n:'Рілс-анімація для бренду одягу',t:'2 год тому, 3 ставки',b:'6 500 ₴',m:'6 500 ₴',d:'4 дні',w:'Три короткі ролики з ШІ-відео під музику.',x:'Вітаю! Зроблю три ролики до 15 секунд: ШІ-відео, монтаж під музику, титри.\n\nПеред генерацією надішлю короткий сценарій кадрів, щоб ви одразу бачили, що буде.\n\nТермін 4 дні, ціна 6 500 ₴. Чи є у вас фото моделей в одязі?'},
- {id:4,p:'bot',c:'#c6adff',n:'Дизайн міні-апки для запису',t:'сьогодні, 9 ставок',b:'10 000 ₴',m:'11 000 ₴',d:'8 днів',w:'Екрани запису й нагадувань, можна одразу з прототипом.',x:'Вітаю! Зроблю дизайн екранів запису й одразу живий прототип, який можна потапати на телефоні.\n\nТак ви побачите незручні місця ще до розробки.\n\nТермін 8 днів, ціна 11 000 ₴. Скільки послуг і майстрів має бути в записі?'}];
-let deck=[...JOBS],waits=[{p:'brush',n:'Стікери для Telegram',s:'Ставка 3 200 ₴, вчора'},{p:'web',n:'Сторінка для події',s:'Ставка 6 000 ₴, 3 дні тому'}],seg='new',tt;
+// ---- work tab: Freelancehunt jobs from the "robota" function; never touches S or the budget ----
+const ROB='https://xneazxzprqiovjhhdccf.supabase.co/functions/v1/robota',RK='robota-key';
+const LOOK={web:['web','#6cc5ff'],art:['brush','#ffd32e'],film:['film','#ff7a66']},look=j=>LOOK[j.kind]||['bot','#c6adff'];
+let rkey='',deck=[],waits=[],cfg=null,seg='new',tt,werr='',loading=false;const edits={},later=[],gone=new Set();
+try{rkey=localStorage.getItem(RK)||''}catch{}
+{const m=location.hash.match(/^#key=([\w-]{10,80})$/);if(m){rkey=m[1];try{localStorage.setItem(RK,rkey)}catch{}history.replaceState(null,'','#work')}}
+const cash=(v,c)=>v==null?'не вказано':Math.round(v).toLocaleString('uk-UA')+'\u00a0'+({UAH:'₴',USD:'$',EUR:'€'}[c||'UAH']||c);
+const many=(n,a,b,c)=>n+' '+(n%10===1&&n%100!==11?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c);
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/6e4));return m<1?'щойно':m<60?m+' хв тому':m<1440?Math.round(m/60)+' год тому':many(Math.round(m/1440),'день','дні','днів')+' тому'};
+async function rob(b){
+ const r=await fetch(ROB,{method:'POST',headers:{'Content-Type':'application/json','x-key':rkey},body:JSON.stringify(b),signal:AbortSignal.timeout(90000)});
+ const o=await r.json().catch(()=>({}));if(!r.ok)throw{status:r.status,code:o.error};return o;
+}
+async function pull(){
+ if(!rkey||loading)return;loading=true;
+ try{
+  cfg=await rob({do:'list'});werr='';waits=cfg.sent;
+  const l=cfg.fresh.filter(j=>!gone.has(j.id)),o=j=>later.indexOf(j.id);deck=[...l.filter(j=>o(j)<0),...l.filter(j=>o(j)>=0).sort((a,b)=>o(a)-o(b))];
+ }catch(e){werr=e?.status===401?'key':'net'}
+ loading=false;if(!document.activeElement?.closest('.setb'))work();
+}
 function toast(t,undo){clearTimeout(tt);const T=$('toast');T.hidden=!t;T.textContent=t;if(!t)return;if(undo){const b=document.createElement('button');b.textContent='Повернути';b.onclick=()=>{undo();toast('');work()};T.append(b)}tt=setTimeout(()=>toast(''),5000)}
-const place=()=>[...$('deck').children].forEach(e=>{const i=deck.findIndex(j=>j.id==e.dataset.job);e.style.zIndex=9-i;e.style.opacity=i>2?0:1;e.style.transform=`translateY(${Math.min(i,3)*13}px) rotate(${[0,-3.5,3.5,0][Math.min(i,3)]}deg) scale(${1-Math.min(i,3)*.035})`;e.inert=i>0;e.firstElementChild.style.opacity=i>0?0:1});
+const place=()=>[...$('deck').children].forEach(e=>{const i=deck.findIndex(j=>j.id==e.dataset.job);e.style.zIndex=9-i;e.style.opacity=i>2?0:1;e.style.transform=`translateY(${Math.min(i,3)*13}px) rotate(${[0,-3.5,3.5,0][Math.min(i,3)]}deg) scale(${1-Math.min(i,3)*.035})`;e.inert=i!==0;e.firstElementChild.style.opacity=i>0?0:1});
+function settings(){
+ const push=!('PushManager'in window&&'serviceWorker'in navigator)?'<p>На айфоні спершу додай апку на екран: «Поділитися», далі «На Початковий екран». Відкрий її звідти, встав код і повернись сюди.</p>':Notification.permission==='denied'?'<p>Сповіщення заборонені в налаштуваннях телефона. Дозволь їх для цієї апки й повернись сюди.</p>':'<p>Нова задача прийде на цей телефон одразу після пошуку.</p><button id="pushb">Увімкнути сповіщення</button>';
+ return `<div class="setb"><h2>Сповіщення</h2>${push}</div><form class="setb" id="wset"><h2>Що шукати</h2><p>ШІ-картинки й графіка, відео й анімація, сайти й боти.</p><label>Найменша ціна, ₴<input id="wmin" type="number" inputmode="numeric" min="0" value="${esc(cfg.min_uah)}"></label><label style="margin-top:12px">Про тебе для ставок<textarea id="wabout" maxlength="1500" placeholder="Досвід, програми, посилання на роботи. Лише те, що правда.">${esc(cfg.about)}</textarea></label><p>${cfg.ai?'Тексти ставок пише ШІ і бере факти лише звідси.':'Зараз ставки це загальні заготовки. Щоб їх писав ШІ, додай ключ Claude API в Supabase.'}</p><button>Зберегти</button></form><div class="setb"><h2>Код доступу</h2><p>Апку підключено на цьому пристрої.</p><button id="wout">Відключити</button></div>`;
+}
 function work(){
- document.body.dataset.seg=seg==='new'&&!deck.length?'empty':seg;
- [...$('segs').children].forEach(b=>{const k=b.dataset.seg;b.setAttribute('aria-pressed',k===seg);b.textContent={new:'Нові '+deck.length,wait:'Чекають '+waits.length,rep:'Відповіді 2'}[k]});
- const isNew=seg==='new',has=isNew&&deck.length>0;$('wnew').hidden=$('bid').hidden=!has;$('wlist').hidden=has;
+ const isNew=seg==='new',ok=rkey&&cfg&&werr!=='key',has=ok&&isNew&&deck.length>0;
+ document.body.dataset.seg=isNew&&!has?'empty':seg;$('segs').hidden=!ok;
+ $('wnote').textContent=!ok?'Нові задачі з Freelancehunt.':werr?'Немає звʼязку, показую останнє, що є.':cfg.last_error||!cfg.last_run||Date.now()-Date.parse(cfg.last_run)>15*6e4?'Пошук затримується. Останній: '+(cfg.last_run?ago(cfg.last_run):'ще не було')+'.':'Шукаю кожні 3 хвилини. Останній пошук '+ago(cfg.last_run)+'.';
+ [...$('segs').children].forEach(b=>{const k=b.dataset.seg;b.setAttribute('aria-pressed',k===seg);b.textContent={new:'Нові '+deck.length,wait:'Ставки '+waits.length,set:'Пошук'}[k]});
+ $('wnew').hidden=$('bid').hidden=!has;$('wlist').hidden=has;
+ if(!ok){
+  if(rkey&&!werr){$('wlist').innerHTML=`<div class="none">${sticker('cats')}<h2>Дивлюсь, що нового</h2></div>`;return}
+  if(rkey&&werr==='net'){$('wlist').innerHTML=`<div class="none">${sticker('cats')}<h2>Немає звʼязку</h2><button id="retry">Спробувати ще</button></div>`;return}
+  if(!$('wkey'))$('wlist').innerHTML='<form class="setb" id="wjoin"><h2>Підключи пошук</h2><p id="wjm"></p><label>Код доступу<input id="wkey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><button>Підключити</button></form>';
+  $('wjm').textContent=werr==='key'?'Цей код не підійшов. Перевір і встав ще раз.':'Встав код один раз, і тут зʼявляться задачі.';return;
+ }
  if(has){
+  $('wlist').innerHTML='';
   const D=$('deck');[...D.children].forEach(e=>{if(!deck.some(j=>j.id==e.dataset.job)&&!e.classList.contains('gone'))e.remove()});
-  deck.forEach(j=>{if([...D.children].some(e=>e.dataset.job==j.id&&!e.classList.contains('gone')))return;D.insertAdjacentHTML('beforeend',`<article class="job" data-job="${j.id}" style="--c:${j.c}">${sticker(j.p)}<div class="tm">${j.t}</div><h2>${j.n}</h2><p>${j.w}</p><dl><div><dt>Бюджет</dt><dd>${j.b}</dd></div><div><dt>Моя порада</dt><dd>${j.m}<br>${j.d}</dd></div></dl></article>`)});
-  place();const j=deck[0];if($('bidtext').dataset.j!=j.id){$('bidtext').dataset.j=j.id;$('bidtext').value=j.x}
- }else if(isNew)$('wlist').innerHTML=`<div class="none">${sticker('cats')}<h2>На сьогодні все</h2><p>Нові проєкти зʼявляться після наступного пошуку.</p><button id="again">Показати приклади знову</button></div>`;
- else if(seg==='wait')$('wlist').innerHTML=waits.map(w=>`<div class="wr">${sticker(w.p)}<div><b>${w.n}</b><small>${w.s}</small></div></div>`).join('');
- else $('wlist').innerHTML=`<div class="rep" style="--c:#ffd32e"><div class="head"><h2>Твою ставку прийняли</h2>${sticker('star')}</div><div class="sum">4 500 ₴</div><p>Банери для магазину, термін 3 дні.</p><div class="btns"><button data-demo="Тут сума піде в бюджет. У тесті твої гроші не чіпаю.">Додати в бюджет</button><button data-demo="Тут відкриється проєкт на Freelancehunt.">Відкрити</button></div></div><div class="rep" style="--c:#6cc5ff"><div class="head"><h2>Тобі написали</h2>${sticker('net')}</div><p>Логотип для пекарні, 12 хв тому</p><div class="q">Добрий день! Сподобалась ваша пропозиція. Чи можна побачити схожі роботи?</div><div class="btns"><button data-demo="Тут зʼявиться чернетка відповіді, а відправиш її ти.">Підготувати відповідь</button><button data-demo="Тут відкриється переписка на Freelancehunt.">Відкрити</button></div></div>`;
+  deck.slice(0,5).forEach(j=>{const tm=ago(j.published_at)+', '+many(j.bids,'ставка','ставки','ставок'),old=[...D.children].find(e=>e.dataset.job==j.id&&!e.classList.contains('gone'));if(old){old.querySelector('.tm').textContent=tm;return}const[p,c]=look(j);D.insertAdjacentHTML('beforeend',`<article class="job" data-job="${esc(j.id)}" style="--c:${c}">${sticker(p)}<div class="tm">${tm}</div><h2>${esc(j.name)}</h2><p>${esc(j.why||'')}</p><dl><div><dt>Бюджет</dt><dd>${esc(cash(j.budget,j.currency))}</dd></div><div><dt>Моя порада</dt><dd>${j.ai&&j.price?esc(cash(j.price,j.currency))+'<br>'+esc(days(j.days)):'за тобою'}</dd></div></dl></article>`)});
+  place();const j=deck[0];if($('bidtext').dataset.j!=j.id){$('bidtext').dataset.j=j.id;$('bidtext').value=edits[j.id]??j.bid??'';$('descr').textContent=j.descr||'';$('bid').querySelector('details').open=false;$('terms').textContent=j.ai&&j.price?cash(j.price,j.currency)+', '+days(j.days):'';$('noai').hidden=!!j.ai;$('redo').hidden=!!j.ai||!cfg.ai}
+ }else if(isNew)$('wlist').innerHTML=`<div class="none">${sticker('cats')}<h2>Поки нічого нового</h2><p>Щойно зʼявиться підхожа задача, вона буде тут.</p></div>`;
+ else if(seg==='wait')$('wlist').innerHTML=waits.length?waits.map(w=>`<div class="wr">${sticker(look(w)[0])}<div><b>${/^https:\/\/freelancehunt\.com\//.test(w.url)?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.name)}</a>`:esc(w.name)}</b><small>${w.ai&&w.price?'Порада '+esc(cash(w.price,w.currency))+', ':''}надіслано ${ago(w.acted_at)}</small></div></div>`).join(''):`<div class="none">${sticker('plan')}<h2>Ставок ще нема</h2><p>Тут будуть задачі, на які ти вже надсилаєш ставку.</p></div>`;
+ else if(!$('wset'))$('wlist').innerHTML=settings();
 }
 function fly(dir,act){
  const j=deck[0];if(!j)return;const e=[...$('deck').children].find(e=>e.dataset.job==j.id&&!e.classList.contains('gone')),before=[deck,waits];
- deck=deck.slice(1);if(act==='later')deck=[...deck,j];if(act==='sent')waits=[{p:j.p,n:j.n,s:'Ставка '+j.m+', щойно'},...waits];
+ deck=deck.slice(1);
+ if(act==='later'){const i=later.indexOf(j.id);if(i>=0)later.splice(i,1);later.push(j.id);deck=[...deck,j]}
+ else{gone.add(j.id);const u={do:'set',id:j.id,status:act==='sent'?'sent':'skip'};if(act==='sent'){u.bid=$('bidtext').value;waits=[{...j,acted_at:new Date().toISOString()},...waits]}rob(u).catch(()=>{gone.delete(j.id);[deck,waits]=before;work();toast('Не збереглося, перевір звʼязок')})}
  if(e){e.classList.remove('drag');e.classList.add('gone');e.style.zIndex=20;e.style.transition='transform .4s ease-in,opacity .4s';e.style.transform=act==='sent'?'translateY(-130%) rotate(6deg)':`translateX(${dir*130}%) rotate(${dir*16}deg)`;e.style.opacity=0;setTimeout(()=>e.remove(),420)}
- const go=()=>{work();toast({skip:'Прибрала цей проєкт',later:'Повернеться в кінці',sent:'Тепер у «Чекають»'}[act],()=>{[deck,waits]=before})};
+ const go=()=>{work();toast({skip:'Більше її не покажу',later:'Повернеться в кінці',sent:'Тепер у «Ставки»'}[act],()=>{if(act==='later')later.splice(later.indexOf(j.id),1);else{gone.delete(j.id);rob({do:'set',id:j.id,status:'new'}).then(pull,()=>toast('Не збереглося, перевір звʼязок'))}[deck,waits]=before})};
  deck.length?go():setTimeout(go,calm.matches?0:400);
 }
-$('segs').onclick=e=>{const k=e.target.dataset.seg;if(k){seg=k;toast('');work()}};
+$('segs').onclick=e=>{const k=e.target.dataset.seg;if(k){seg=k;$('wlist').innerHTML='';toast('');work()}};
 $('skip').onclick=()=>fly(-1,'skip');$('later').onclick=()=>fly(1,'later');$('sent').onclick=()=>{fly(0,'sent');$('t-work').scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})};
-$('bidtext').oninput=e=>{const j=JOBS.find(j=>j.id==e.target.dataset.j);if(j)j.x=e.target.value};
-$('copyb').onclick=async()=>{try{await navigator.clipboard.writeText($('bidtext').value);toast('Текст скопійовано')}catch{$('bidtext').select();toast('Виділила текст, скопіюй його')}};
-$('openb').onclick=()=>toast('Тут відкриється проєкт на Freelancehunt.');
-$('wlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='again'){deck=[...JOBS];work()}else if(b.dataset.demo)toast(b.dataset.demo)};
+$('redo').onclick=async()=>{
+ const j=deck[0],b=$('redo');if(!j)return;b.disabled=true;b.textContent='Пишу…';
+ try{Object.assign(j,await rob({do:'draft',id:j.id}));delete edits[j.id];$('deck').querySelector(`[data-job="${j.id}"]`)?.remove();if(deck[0]===j)$('bidtext').dataset.j='';work()}catch{toast('Не вдалося написати, спробуй ще раз')}
+ b.disabled=false;b.textContent='Переписати з ШІ';
+};
+$('bidtext').oninput=e=>{edits[e.target.dataset.j]=e.target.value};
+// copy and open in one tap: both must start inside the click, or iOS blocks them
+$('go').onclick=()=>{
+ const j=deck[0];if(!j)return;const c=navigator.clipboard?.writeText($('bidtext').value);
+ if(/^https:\/\/freelancehunt\.com\//.test(j.url))window.open(j.url,'_blank','noopener');
+ (c||Promise.reject()).then(()=>toast('Текст скопійовано, встав його на сайті'),()=>{$('bidtext').select();toast('Виділено текст, скопіюй його')});
+};
+$('wlist').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(e.target.id==='wjoin'){rkey=$('wkey').value.trim().replace(/^.*#key=/,'');werr='';cfg=null;document.activeElement?.blur();work();await pull();if(cfg)try{localStorage.setItem(RK,rkey)}catch{}}
+ else{const b={do:'save',about:$('wabout').value,min_uah:Number($('wmin').value)||0};try{await rob(b);Object.assign(cfg,{about:b.about,min_uah:b.min_uah});toast('Збережено')}catch{toast('Не збереглося, перевір звʼязок')}}
+});
+$('wlist').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='retry'){werr='';work();pull()}
+ else if(b.id==='wout'){try{localStorage.removeItem(RK)}catch{}rkey='';cfg=null;deck=[];waits=[];seg='new';$('wlist').innerHTML='';work()}
+ else if(b.id==='pushb'){
+  b.disabled=true;
+  try{
+   if(await Notification.requestPermission()!=='granted')throw 0;
+   const reg=await navigator.serviceWorker.ready,raw=atob(cfg.vapid.replace(/-/g,'+').replace(/_/g,'/')),k=Uint8Array.from(raw,c=>c.charCodeAt(0));
+   const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+   await rob({do:'sub',sub:s.toJSON()});toast('Готово, зараз прийде перевірка');
+  }catch{toast('Не вдалося ввімкнути сповіщення')}
+  b.disabled=false;
+ }
+});
+if('serviceWorker'in navigator&&!window.claude&&location.protocol.startsWith('http')){
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='work'){location.hash='work';seg='new';pull()}});
+}
+setInterval(()=>{if(!document.hidden&&!$('t-work').hidden)pull()},60000);
 {let x0=null,y0,el,dx=0;const D=$('deck'),end=ok=>{if(x0===null)return;x0=null;if(!el)return;el.classList.remove('drag');if(ok&&Math.abs(dx)>90)fly(Math.sign(dx),dx<0?'skip':'later');else place();el=null};
  D.addEventListener('pointerdown',e=>{const c=e.target.closest('.job');if(!c||c.inert||c.classList.contains('gone'))return;x0=e.clientX;y0=e.clientY;dx=0;el=c;c.setPointerCapture(e.pointerId)});
  D.addEventListener('pointermove',e=>{if(x0===null||!el)return;dx=e.clientX-x0;if(Math.abs(dx)<6)return;el.classList.add('drag');el.style.transform=`translate(${dx}px,${Math.abs(dx)*.06}px) rotate(${dx*.05}deg)`});
@@ -523,7 +586,7 @@ work();
 const TABS={home:'t-home',envelopes:'t-env',work:'t-work',chat:'t-chat'};
 [...$('tabs').children].forEach((a,i)=>a.insertAdjacentHTML('afterbegin',icon(['home','env','work','chat'][i])));
 let was=0;
-function show(){const h=location.hash.slice(1),t=TABS[h]?h:'home',K=Object.keys(TABS),i=K.indexOf(t);K.forEach(k=>{const e=$(TABS[k]);e.dataset.from=i<was?'l':'r';e.hidden=k!==t});was=i;document.body.dataset.tab=t;[...$('tabs').children].forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(t==='chat')$('log').scrollTop=1e6;if(t!=='work')toast('');if(t==='envelopes'){const j=[...R.children].findIndex(b=>b.dataset.env===open);to(j<0?cur:j,true);tilt()}}
+function show(){const h=location.hash.slice(1),t=TABS[h]?h:'home',K=Object.keys(TABS),i=K.indexOf(t);K.forEach(k=>{const e=$(TABS[k]);e.dataset.from=i<was?'l':'r';e.hidden=k!==t});was=i;document.body.dataset.tab=t;[...$('tabs').children].forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(t==='chat')$('log').scrollTop=1e6;if(t!=='work')toast('');else pull();if(t==='envelopes'){const j=[...R.children].findIndex(b=>b.dataset.env===open);to(j<0?cur:j,true);tilt()}}
 addEventListener('resize',tilt);
 addEventListener('hashchange',show);
 async function cloud(){
@@ -630,7 +693,7 @@ function start(d){
  if(d){const{draft,on,oa,...o}=d;if(on)$('oops-n').value=on;if(oa)$('oops-a').value=oa;if(draft)$('say').value=draft;if(o.t>S.t)S={...S,...o}}
  show();fill();if(window.claude?.use)cloud();else $('status').textContent='Дані зберігаються тільки на цьому пристрої.';
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();if(!$('t-work').hidden)pull()}});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S,draft:$('say').value,on:$('oops-n').value,oa:$('oops-a').value}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
