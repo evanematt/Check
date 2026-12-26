@@ -32,3 +32,16 @@ alter table public.fh_state enable row level security;
 alter table public.fh_subs enable row level security;
 revoke all on public.fh_jobs, public.fh_state, public.fh_subs from anon, authenticated;
 grant select, insert, update, delete on public.fh_jobs, public.fh_state, public.fh_subs to service_role;
+
+-- Інші джерела: freelance.ua і публічні Telegram-канали.
+-- id Freelancehunt лишається номером проєкту; решта отримує номери від 10^12, а справжній ключ лежить в ext.
+create sequence if not exists public.fh_ext_id start 1000000000000;
+grant usage on sequence public.fh_ext_id to service_role;
+revoke all on sequence public.fh_ext_id from anon, authenticated;
+alter table public.fh_jobs alter column id set default nextval('public.fh_ext_id');
+alter table public.fh_jobs add column if not exists src text not null default 'fh' check (src in ('fh','fua','tg'));
+alter table public.fh_jobs add column if not exists ext text unique;
+alter table public.fh_state add column if not exists channels text[] not null default '{}';
+alter table public.fh_state add column if not exists more_at timestamptz;
+alter table public.fh_state add column if not exists more_error text;
+alter table public.fh_state add column if not exists tg_count int not null default 0;
