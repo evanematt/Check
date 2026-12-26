@@ -13,10 +13,14 @@ const FRESH_H = 24, FUA_FRESH_H = 72, KEEP_DAYS = 3, MORE_EVERY_MIN = 10, MAX_CH
 // Навички Freelancehunt за напрямками
 const KINDS: Record<string, number[]> = {
   film: [192, 191, 91, 113, 101, 144],
-  art: [186, 90, 93, 58, 17, 41, 151, 156, 75, 117, 141, 77, 109, 172],
-  web: [96, 99, 180, 124, 28, 183, 190],
+  art: [186, 90, 93, 58, 17, 41, 151, 156, 75, 117, 141, 77, 109, 172, 18],
+  web: [96, 99, 180, 124, 28, 183, 190, 42, 43],
 };
-const KIND_NAME: Record<string, string> = { film: "відео та анімація", art: "ШІ-картинки та графіка", web: "сайти, боти, автоматизація" };
+// друк і моушн часто ставлять не в ту рубрику, тому дивимось ще й на слова
+const PRINT = /мерч(?!анд|енд)|(?<![a-z])merch(?!an)|постер|плакат|афіш|афиш|(?<![a-z])poster|футболк|худі|t-?shirt|hoodie|листівк|листовк|флаєр|флаер|flyer|буклет|(?<![а-яіїєґ])принт(?!ер)|для друку|під друк|для печати|под печать/i;
+const MOTION = /моушн|моушен|(?<![a-z])motion|after effects/i;
+const byWords = (t: string) => MOTION.test(t) ? "film" : PRINT.test(t) ? "art" : null;
+const KIND_NAME: Record<string, string> = { film: "відео, моушн, анімація", art: "ШІ-картинки, фото, графіка, друк і мерч", web: "сайти, дизайн сайтів, боти, автоматизація" };
 
 type Job = {
   id: number; src?: string; ext?: string; status: string; kind: string | null; name: string; url: string; descr: string; skills: string;
@@ -42,7 +46,7 @@ const same = (a: string, b: string) => { if (!a || a.length !== b.length) return
 // ---- пошук ----
 function toJob(p: Any): Job {
   const a = p.attributes, ids = (a.skills || []).map((s: Any) => s.id);
-  const kind = Object.keys(KINDS).find((k) => KINDS[k].some((s) => ids.includes(s))) || null;
+  const kind = Object.keys(KINDS).find((k) => KINDS[k].some((s) => ids.includes(s))) || byWords(String(a.name || ""));
   return {
     id: p.id, status: "off", kind, name: String(a.name || "").slice(0, 200), url: String(p.links?.self?.web || ""),
     descr: String(a.description || "").slice(0, 8000), skills: (a.skills || []).map((s: Any) => s.name).join(", "),
@@ -126,8 +130,8 @@ const WEB = /сайт|лендінг|лендинг|website|telegram.?бот|ч�
 const ART = /банер|баннер|логотип|ілюстрац|иллюстрац|картин|дизайн|ретуш|упаков|листівк|поліграф|обкладин|обложк|midjourney/i;
 function fuaKind(cat: string, name: string) {
   if (/технічний дизайн|інтер|архітект|ландшафт|1С/i.test(cat)) return null;
-  if (/відео|анімац/i.test(cat.split("/").slice(-1)[0]) || FILM.test(name)) return "film";
-  if (/^Дизайн|Ретушування/i.test(cat) || /Ретушування/i.test(cat)) return "art";
+  if (/відео|анімац/i.test(cat.split("/").slice(-1)[0]) || FILM.test(name) || MOTION.test(name)) return "film";
+  if (/^Дизайн|Ретушування/i.test(cat) || /Ретушування/i.test(cat) || PRINT.test(name)) return "art";
   if (/^Розробка сайтів|Веб-програмування/i.test(cat) || /telegram.?бот|чат.?бот|лендінг|лендинг|автоматиз/i.test(name)) return "web";
   return null;
 }
@@ -161,7 +165,7 @@ async function tgPosts(c: string) {
 async function fromTg(c: string) {
   const l = (await tgPosts(c)).filter((p) => Date.now() - p.at < FRESH_H * 36e5);
   return await addNew(l.map((p) => {
-    const kind = FILM.test(p.text) ? "film" : WEB.test(p.text) ? "web" : ART.test(p.text) ? "art" : null, ok = !!kind && ASK.test(p.text) && p.text.length > 40;
+    const kind = FILM.test(p.text) || MOTION.test(p.text) ? "film" : WEB.test(p.text) ? "web" : ART.test(p.text) || PRINT.test(p.text) ? "art" : null, ok = !!kind && ASK.test(p.text) && p.text.length > 40;
     return { src: "tg", ext: `tg:${c.toLowerCase()}/${p.n}`, status: ok ? "todo" : "off", kind, name: p.text.split("\n")[0].slice(0, 120) || "Пост", url: `https://t.me/${c}/${p.n}`, descr: ok ? p.text.slice(0, 8000) : "", skills: "@" + c, budget: null, currency: null, bids: null, published_at: new Date(p.at).toISOString() };
   }));
 }
@@ -185,8 +189,11 @@ async function prepare(st: Any, limit: number): Promise<Job[]> {
 const SYSTEM = `Ти допомагаєш фрилансеру шукати замовлення на біржах Freelancehunt і freelance.ua та в Telegram-каналах: відбираєш проєкти й пишеш чернетку ставки. Ставку перед відправкою читає людина.
 
 Напрямки виконавця:
-- картинки з ШІ та графіка: товари, банери, логотипи, ілюстрації, дизайн для друку;
-- відео та анімація: ШІ-відео, рілси, монтаж, рекламні ролики;
+- картинки з ШІ та графіка: товари, банери, логотипи, ілюстрації;
+- обробка фото: ретуш, заміна фону, фото товарів;
+- дизайн під друк: постери, мерч, футболки, листівки, упаковка (лише макет, без самого друку й пошиття);
+- відео та анімація: ШІ-відео, моушн-дизайн, рілси, монтаж, рекламні ролики;
+- дизайн сайтів і лендингів, зокрема у Figma;
 - розробка: лендинги, вебапки, Telegram-боти, автоматизація з ШІ.
 Виконавець працює віддалено й сам, з допомогою ШІ-інструментів.
 
@@ -218,8 +225,11 @@ function plain(j: Job): Partial<Job> {
     film: "Спершу надішлю короткий план кадрів на погодження, далі зроблю ролик і внесу правки.",
     web: "Спершу узгодимо структуру й список функцій, далі покажу робочу версію за посиланням і доведу її до запуску.",
   };
+  const way = j.kind === "web" && /UI\/UX|web design|дизайн сайтів|веб-дизайн/i.test(j.skills) ? "Спершу покажу дизайн одного екрана, щоб узгодити стиль, далі зроблю решту й внесу правки."
+    : j.kind === "art" && (PRINT.test(j.name) || /print design|поліграф|packaging|упаков/i.test(j.skills)) ? "Спершу покажу ескіз, після погодження зроблю макет і підготую файли до друку."
+    : how[j.kind || "art"];
   return { status: "new", ai: false, why: j.descr.replace(/\s+/g, " ").slice(0, 160), price: j.budget, days: null,
-    bid: `Вітаю! Можу взяти в роботу ваш проєкт «${j.name}».\n\n${how[j.kind || "art"]}\n\nПідкажіть, будь ласка, чи є готові матеріали й бажаний термін?` };
+    bid: `Вітаю! Можу взяти в роботу ваш проєкт «${j.name}».\n\n${way}\n\nПідкажіть, будь ласка, чи є готові матеріали й бажаний термін?` };
 }
 
 async function draft(j: Job, st: Any): Promise<Partial<Job> | null> {
