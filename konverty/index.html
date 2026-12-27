@@ -106,7 +106,7 @@ input[type=checkbox]{appearance:none;width:28px;height:28px;min-height:0;margin:
 #wlist{padding-block:20px 120px;display:grid;gap:14px}#wlist>*{animation:up .45s var(--out) both}#wlist>:nth-child(2){animation-delay:.07s}#wlist>:nth-child(3){animation-delay:.14s}
 .wr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;background:var(--pale);border-radius:26px;padding:16px}.wr svg{width:52px;height:52px}.wr b{display:block;font-weight:500;line-height:1.3}.wr small{display:block;font-size:14px;color:var(--dim);margin-top:3px}
 .rep{background:var(--c);border-radius:30px;padding:18px 20px}.rep .head svg{width:56px;height:56px;flex:none}.rep h2{font-size:20px;line-height:1.25}.rep .sum{font:400 24px/1.2 var(--px);word-spacing:-.45em;letter-spacing:-.04em;margin:14px 0 4px}.rep .q{background:#fff;border-radius:18px;padding:12px 14px;margin:12px 0}.rep .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.rep .btns button+button{background:#fff;color:var(--ink)}
-.wr a{color:inherit}.setb{background:var(--pale);border-radius:26px;padding:18px}.setb p{margin:6px 0 12px}.setb textarea{display:block;width:100%;min-height:120px;border:0;border-radius:16px;background:#fff;font:inherit;padding:12px 14px;margin:4px 0 12px;resize:vertical}.setb button{margin-top:12px}.none{text-align:center;padding:40px 10px}.none svg{width:110px;height:110px;margin:0 auto 14px}.none button{margin-top:12px}
+.wr a{color:inherit}.fate{display:inline-block;font-size:14px;font-weight:500;line-height:1.3;padding:4px 11px;border-radius:14px;background:#fff;color:var(--ink);margin-bottom:7px}.fate.won{background:#7be0a0}.fate.lost{background:#ffb3a6}.mail{background:#ffd32e}.mail small{color:var(--ink)}.setb{background:var(--pale);border-radius:26px;padding:18px}.setb p{margin:6px 0 12px}.setb textarea{display:block;width:100%;min-height:120px;border:0;border-radius:16px;background:#fff;font:inherit;padding:12px 14px;margin:4px 0 12px;resize:vertical}.setb button{margin-top:12px}.none{text-align:center;padding:40px 10px}.none svg{width:110px;height:110px;margin:0 auto 14px}.none button{margin-top:12px}
 #toast{position:fixed;z-index:10;left:50%;bottom:96px;width:max-content;max-width:calc(100vw - 32px);transform:translateX(-50%);background:var(--yel);color:var(--ink);border-radius:24px;padding:8px 10px 8px 18px;min-height:48px;display:flex;align-items:center;gap:12px;font-weight:500;box-shadow:0 10px 26px -8px #11131880;animation:tst .35s var(--pop)}#toast button{flex:none;min-height:36px;padding:2px 14px}#toast:not(:has(button)){padding-right:18px}@keyframes tst{from{opacity:0;transform:translate(-50%,24px)}}
 </style>
 <section class="tab dots" id="t-work" hidden>
@@ -486,7 +486,7 @@ const ROB='https://xneazxzprqiovjhhdccf.supabase.co/functions/v1/robota',RK='rob
 const LOOK={web:['web','#6cc5ff'],art:['brush','#ffd32e'],film:['film','#ff7a66']},look=j=>LOOK[j.kind]||['bot','#c6adff'];
 let rkey='',deck=[],waits=[],cfg=null,seg='new',tt,werr='',loading=false;let edits={};const later=[],gone=new Set();
 try{rkey=localStorage.getItem(RK)||'';edits=JSON.parse(localStorage.getItem('robota-edits'))||{}}catch{}
-{const m=location.hash.match(/^#key=([\w-]{10,80})$/);if(m){rkey=m[1];try{localStorage.setItem(RK,rkey)}catch{}history.replaceState(null,'','#work')}}
+{const m=location.hash.match(/^#key=([\w-]{10,80})$/);if(m){rkey=m[1];try{localStorage.setItem(RK,rkey)}catch{}history.replaceState(null,'','#work')}else if(location.hash==='#bids'){seg='wait';history.replaceState(null,'','#work')}}
 const cash=(v,c)=>v==null?'не вказано':Math.round(v).toLocaleString('uk-UA')+'\u00a0'+({UAH:'₴',USD:'$',EUR:'€'}[c||'UAH']||c);
 const many=(n,a,b,c)=>n+' '+(n%10===1&&n%100!==11?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c);
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/6e4));return m<1?'щойно':m<60?m+' хв тому':m<1440?Math.round(m/60)+' год тому':many(Math.round(m/1440),'день','дні','днів')+' тому'};
@@ -512,11 +512,21 @@ function settings(){
 // long descriptions start folded; the bid field is as tall as its text
 function fold(cut){const D=$('descr');D.classList.toggle('cut',cut);const long=!cut||D.scrollHeight>D.clientHeight+4;if(!long)D.classList.remove('cut');$('more').hidden=!long;$('more').textContent=cut?'Показати весь опис':'Згорнути опис';$('more').setAttribute('aria-expanded',!cut)}
 function grow(){const t=$('bidtext');if(!t.offsetParent)return;const y=$('t-work').scrollTop;t.style.height='auto';t.style.height=t.scrollHeight+'px';$('t-work').scrollTop=y}
+// what became of each bid; unknown states keep the exchange's own words
+const FATE={won:'Тебе обрали',lost:'Ставку відхилили',back:'Ставку відкликано'};
+const fate=w=>w.outcome==='move'?'Статус задачі: '+(w.outcome_note||''):FATE[w.outcome]||(w.src==='fh'&&cfg.fh?'Чекаємо відповіді':'');
+function bidsView(){
+ const link=(u,t)=>okUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t),box=cfg.inbox||[],when=w=>w.outcome_at||w.acted_at||'';
+ const note=!cfg.fh?'<div class="setb"><h2>Відповіді замовників</h2><p>Щоб бачити тут, чи обрали твою ставку і чи є нові повідомлення, додай токен Freelancehunt у Supabase.</p></div>':cfg.track_error?`<div class="setb"><h2>Не бачу відповідей</h2><p>${esc(cfg.track_error)}</p></div>`:'';
+ const mail=box.map(m=>`<div class="wr mail">${icon('chat')}<div><b>${link(m.url,m.subject)}</b><small>Нове повідомлення${m.who?' від '+esc(m.who):''}${m.at?', '+ago(m.at):''}</small></div></div>`).join('');
+ const list=[...waits].sort((a,b)=>when(a)<when(b)?1:-1).map(w=>{const f=fate(w);return `<div class="wr">${sticker(look(w)[0])}<div>${f?`<span class="fate ${esc(w.outcome||'')}">${esc(f)}</span>`:''}<b>${link(w.url,w.name)}</b><small>${w.ai&&w.price?'Порада '+esc(cash(w.price,w.currency))+', ':''}${esc(from(w))}, надіслано ${ago(w.acted_at)}</small></div></div>`}).join('');
+ return mail+(list||(mail?'':`<div class="none">${sticker('plan')}<h2>Ставок ще нема</h2><p>Тут будуть задачі, на які ти вже надсилаєш ставку.</p></div>`))+note;
+}
 function work(){
  const isNew=seg==='new',ok=rkey&&cfg&&werr!=='key',has=ok&&isNew&&deck.length>0;
  document.body.dataset.seg=isNew&&!has?'empty':seg;$('segs').hidden=!ok;
  $('wnote').textContent=!ok?'Нові задачі з бірж фрилансу.':werr?'Немає звʼязку, показую останнє, що є.':cfg.last_error||!cfg.last_run||Date.now()-Date.parse(cfg.last_run)>15*6e4?'Пошук затримується. Останній: '+(cfg.last_run?ago(cfg.last_run):'ще не було')+'.':'Шукаю кожні 3 хвилини. Останній пошук '+ago(cfg.last_run)+'.';
- [...$('segs').children].forEach(b=>{const k=b.dataset.seg;b.setAttribute('aria-pressed',k===seg);b.textContent={new:'Нові '+deck.length,wait:'Ставки '+waits.length,set:'Пошук'}[k]});
+ [...$('segs').children].forEach(b=>{const k=b.dataset.seg;b.setAttribute('aria-pressed',k===seg);b.textContent={new:'Нові '+deck.length,wait:'Ставки '+waits.length+(ok&&cfg.inbox?.length?' •':''),set:'Пошук'}[k]});
  $('wnew').hidden=$('bid').hidden=!has;$('wlist').hidden=has;
  if(!ok){
   if(rkey&&!werr){$('wlist').innerHTML=`<div class="none">${sticker('cats')}<h2>Дивлюсь, що нового</h2></div>`;return}
@@ -530,7 +540,7 @@ function work(){
   deck.slice(0,5).forEach(j=>{const tm=ago(j.published_at)+(j.bids==null?'':', '+many(j.bids,'ставка','ставки','ставок')),old=[...D.children].find(e=>e.dataset.job==j.id&&!e.classList.contains('gone'));if(old){old.querySelector('.when').textContent=tm;return}const[p,c]=look(j);D.insertAdjacentHTML('beforeend',`<article class="job" data-job="${esc(j.id)}" style="--c:${c}">${sticker(p)}<div class="tm"><span class="when">${tm}</span><br>${esc(from(j))}</div><h2>${esc(j.name)}</h2><p>${esc(j.why||'')}</p><dl><div><dt>Бюджет</dt><dd>${esc(cash(j.budget,j.currency))}</dd></div><div><dt>Моя порада</dt><dd>${j.ai&&j.price?esc(cash(j.price,j.currency))+'<br>'+esc(days(j.days)):'за тобою'}</dd></div></dl></article>`)});
   place();const j=deck[0];if($('bidtext').dataset.j!=j.id){$('bidtext').dataset.j=j.id;$('bidtext').value=edits[j.id]??j.bid??'';$('descr').textContent=(j.descr||'').replace(/\n{3,}/g,'\n\n').trim()||'Замовник не залишив опису. Подивись задачу на сайті.';fold(true);$('terms').textContent=j.ai&&j.price?cash(j.price,j.currency)+', '+days(j.days):'';$('noai').hidden=$('byc').hidden=!!j.ai||!!cfg.ai;$('redo').hidden=!!j.ai||!cfg.ai;grow()}
  }else if(isNew)$('wlist').innerHTML=`<div class="none">${sticker('cats')}<h2>Поки нічого нового</h2><p>Щойно зʼявиться підхожа задача, вона буде тут.</p></div>`;
- else if(seg==='wait')$('wlist').innerHTML=waits.length?waits.map(w=>`<div class="wr">${sticker(look(w)[0])}<div><b>${okUrl(w.url)?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.name)}</a>`:esc(w.name)}</b><small>${w.ai&&w.price?'Порада '+esc(cash(w.price,w.currency))+', ':''}${esc(from(w))}, надіслано ${ago(w.acted_at)}</small></div></div>`).join(''):`<div class="none">${sticker('plan')}<h2>Ставок ще нема</h2><p>Тут будуть задачі, на які ти вже надсилаєш ставку.</p></div>`;
+ else if(seg==='wait')$('wlist').innerHTML=bidsView();
  else if(!$('wset'))$('wlist').innerHTML=settings();
 }
 function fly(dir,act){
@@ -622,7 +632,7 @@ $('wlist').addEventListener('click',async e=>{
 });
 if('serviceWorker'in navigator&&!window.claude&&location.protocol.startsWith('http')){
  navigator.serviceWorker.register('sw.js').catch(()=>{});
- navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='work'){location.hash='work';seg='new';pull()}});
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='work'||e.data==='bids'){location.hash='work';seg=e.data==='bids'?'wait':'new';$('wlist').innerHTML='';work();pull()}});
 }
 setInterval(()=>{if(!document.hidden&&!$('t-work').hidden)pull()},60000);
 {let x0=null,y0,el,dx=0;const D=$('deck'),end=ok=>{if(x0===null)return;x0=null;if(!el)return;el.classList.remove('drag');if(ok&&Math.abs(dx)>90)fly(Math.sign(dx),dx<0?'skip':'later');else place();el=null};

@@ -45,3 +45,12 @@ alter table public.fh_state add column if not exists channels text[] not null de
 alter table public.fh_state add column if not exists more_at timestamptz;
 alter table public.fh_state add column if not exists more_error text;
 alter table public.fh_state add column if not exists tg_count int not null default 0;
+
+-- Відповіді замовників: чим закінчилася ставка і непрочитані листування (лише тема й від кого, без тексту).
+alter table public.fh_jobs add column if not exists outcome text check (outcome in ('won','lost','back','move'));
+alter table public.fh_jobs add column if not exists outcome_note text;
+alter table public.fh_jobs add column if not exists outcome_at timestamptz;
+alter table public.fh_state add column if not exists inbox jsonb not null default '[]';
+alter table public.fh_state add column if not exists threads_at timestamptz;
+alter table public.fh_state add column if not exists bids_at timestamptz;
+alter table public.fh_state add column if not exists track_error text;
