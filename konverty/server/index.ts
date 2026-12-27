@@ -310,7 +310,8 @@ function outcomeOf(a: Any): { outcome: string | null; outcome_note: string | nul
 }
 
 async function trackBids(quiet: boolean) {
-  const seen = new Map<number, Any>(), old = Date.now() - BIDS_DAYS * 864e5;
+  const seen = new Map<number, Any>(), old = Date.now() - BIDS_DAYS * 864e5, start = Date.now();
+  let whole = false; // чи прочитано всі ставки за BIDS_DAYS
   for (let n = 1; n <= 5; n++) {
     const l = await mine("my/bids?page[number]=" + n) as Any[];
     let fresh = 0;
@@ -319,35 +320,50 @@ async function trackBids(quiet: boolean) {
       if (!Number.isSafeInteger(id) || !(Date.parse(a.published_at) > old)) continue;
       if (!seen.has(id)) { seen.set(id, a); fresh++; }
     }
-    if (!fresh) break;
+    if (!fresh) { whole = true; break; }
   }
   if (!seen.size) return;
-  const rows = new Map((must(await db.from("fh_jobs").select("id,name,status,outcome,outcome_note").in("id", [...seen.keys()])) as Any[]).map((r) => [r.id, r]));
+  const rows = new Map((must(await db.from("fh_jobs").select("id,name,url,status,outcome,outcome_note").in("id", [...seen.keys()])) as Any[]).map((r) => [r.id, r]));
   for (const [id, a] of seen) {
-    const o = outcomeOf(a), r = rows.get(id), at = new Date(Date.parse(a.published_at)).toISOString(), now = new Date().toISOString();
+    const r = rows.get(id), at = new Date(Date.parse(a.published_at)).toISOString(), now = quiet ? null : new Date().toISOString();
+    let o = outcomeOf(a);
+    // задачу закрито, а мене не позначено: дивимось, кого обрали. Уже зʼясоване не перепитуємо
+    if (o.outcome === "move") {
+      if (r?.outcome === "won" || r?.outcome === "lost") o = { outcome: r.outcome, outcome_note: r.outcome_note };
+      else if (r?.outcome !== "move" || r.outcome_note !== o.outcome_note) {
+        const f = (await mine("projects/" + id)).attributes?.freelancer;
+        if (f?.id && a.freelancer?.id) o = f.id === a.freelancer.id ? { outcome: "won", outcome_note: null } : { outcome: "lost", outcome_note: "Обрали іншого" };
+      }
+    }
+    const url = String(a.url || "").split("#")[0], web = /^https:\/\/freelancehunt\.com\//.test(url) ? url : "";
     if (!r) {
       if (o.outcome === "back") continue;
-      const url = String(a.project?.links?.self?.web || a.project?.self?.web || "");
-      must(await db.from("fh_jobs").upsert({ id, status: "sent", name: String(a.project?.name || "Задача").slice(0, 200), url: /^https:\/\/freelancehunt\.com\//.test(url) ? url : "", descr: "", skills: "", bids: 0, published_at: at, acted_at: at, ...o, outcome_at: o.outcome ? now : null }, { onConflict: "id", ignoreDuplicates: true }));
+      must(await db.from("fh_jobs").upsert({ id, status: "sent", name: String(a.project?.name || "Задача").slice(0, 200), url: web, descr: "", skills: "", bids: 0, published_at: at, acted_at: at, ...o, outcome_at: o.outcome ? now : null }, { onConflict: "id", ignoreDuplicates: true }));
     } else {
       const u: Any = {};
       // ставка вже стоїть на сайті, тож позначати її вручну не треба
       if (r.status !== "sent" && o.outcome !== "back") Object.assign(u, { status: "sent", acted_at: at });
       if (r.outcome !== o.outcome || r.outcome_note !== o.outcome_note) Object.assign(u, o, { outcome_at: o.outcome ? now : null });
+      if (!r.url && web) u.url = web;
       if (!Object.keys(u).length) continue;
       must(await db.from("fh_jobs").update(u).eq("id", id));
       if (!("outcome" in u)) continue;
     }
-    const title = { won: "Тебе обрали!", lost: "Ставку відхилили", move: "Статус задачі: " + o.outcome_note }[o.outcome || ""];
+    const title = { won: "Тебе обрали!", lost: o.outcome_note ? "Обрали іншого виконавця" : "Ставку відхилили", move: "Статус задачі: " + o.outcome_note }[o.outcome || ""];
     if (title && !quiet) await push({ title, body: String(r?.name || a.project?.name || "").slice(0, 160), tag: "bid-" + id, go: "bids" });
   }
+  // позначено як надіслане, а на біржі ставки нема: ймовірно, її не дописали на сайті
+  if (whole) must(await db.from("fh_jobs").update({ outcome: "miss", outcome_note: null }).eq("status", "sent").eq("src", "fh").is("outcome", null)
+    .gt("acted_at", new Date(old).toISOString()).lt("acted_at", new Date(start - 10 * 6e4).toISOString()).not("id", "in", "(" + [...seen.keys()].join(",") + ")"));
 }
 
 async function trackThreads(st: Any, quiet: boolean) {
   const who = (p: Any) => String(p?.login || [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "").slice(0, 60);
-  const l = (await mine("threads") as Any[]).filter((x) => x.attributes?.is_unread === true).slice(0, 10).map((x) => {
+  const un = (await mine("threads") as Any[]).filter((x) => x.attributes?.is_unread === true).slice(0, 10);
+  const me = un.length ? (await mine("my/profile").catch(() => null))?.id : null;
+  const l = un.map((x) => {
     const a = x.attributes, url = String(x.links?.self?.web || "");
-    return { id: x.id, subject: String(a.subject || "Без теми").slice(0, 140), who: who(a.participants?.from), at: a.last_post_at || a.first_post_at || null, url: /^https:\/\/freelancehunt\.com\//.test(url) ? url : "https://freelancehunt.com/mailbox" };
+    return { id: x.id, subject: String(a.subject || "Без теми").slice(0, 140), who: who(me && a.participants?.from?.id === me ? a.participants?.to : a.participants?.from), at: a.last_post_at || a.first_post_at || null, url: /^https:\/\/freelancehunt\.com\//.test(url) ? url : "https://freelancehunt.com/mailbox" };
   });
   const had = new Set((st.inbox || []).map((x: Any) => x.id + " " + x.at)), add = l.filter((x) => !had.has(x.id + " " + x.at));
   must(await db.from("fh_state").update({ inbox: l, threads_at: new Date().toISOString() }).eq("id", 1));
