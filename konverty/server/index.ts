@@ -1,4 +1,4 @@
-// Supabase Edge Function «robota»: шукає задачі на Freelancehunt, freelance.ua і в Telegram, готує ставки, шле пуші.
+// Supabase Edge Function «robota»: шукає задачі на Freelancehunt, freelance.ua, freelancers.in.ua і в Telegram, готує ставки, шле пуші.
 // Саму ставку надсилає людина на сайті: у Freelancehunt ставки через API вимкнені (410).
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import webpush from "npm:web-push@3.6.7";
@@ -97,6 +97,7 @@ async function scan() {
     const errs: string[] = [];
     await db.from("fh_state").update({ more_at: new Date().toISOString() }).eq("id", 1);
     fresh += await fromFua().catch((e) => { errs.push("freelance.ua: " + String((e as Error).message).slice(0, 80)); return 0; });
+    fresh += await fromFin(st.min_uah).catch((e) => { errs.push("freelancers.in.ua: " + String((e as Error).message).slice(0, 80)); return 0; });
     if (env("ANTHROPIC_API_KEY")) for (const c of st.channels) fresh += await fromTg(c).catch((e) => { errs.push("@" + c + ": " + String((e as Error).message).slice(0, 80)); return 0; });
     await db.from("fh_state").update({ more_error: errs.join("; ") || null }).eq("id", 1);
   }
@@ -156,13 +157,38 @@ const ASK = /шука|потріб|замовлен|треба|бюджет|ищ
 async function tgPosts(c: string) {
   const r = await page("https://t.me/s/" + c);
   if (!new URL(r.url).pathname.startsWith("/s/")) throw new Error("закритий або не існує");
-  const l: { n: string; text: string; at: number }[] = [];
+  const l: { n: string; text: string; html: string; at: number }[] = [];
   for (const b of r.text.split("tgme_widget_message_wrap").slice(1)) {
     const n = b.match(/data-post="[^"/]+\/(\d+)"/), t = b.match(/js-message_text"[^>]*>([\s\S]*?)<\/div>/), at = b.match(/<time datetime="([^"]+)"[^>]*class="time"/);
-    if (n && t && at) l.push({ n: n[1], text: unhtml(t[1]), at: Date.parse(at[1]) });
+    if (n && t && at) l.push({ n: n[1], text: unhtml(t[1]), html: t[1], at: Date.parse(at[1]) });
   }
   return l;
 }
+
+// freelancers.in.ua: сайт скрейпити не можна, тому беремо їхній відкритий канал, де лише замовлення за одним шаблоном
+function finJob(p: { text: string; html: string; at: number }): Omit<Job, "id"> | null {
+  const url = (p.html.match(/href="(https:\/\/freelancers\.in\.ua\/job\/[\w-]+)/) || [])[1], name = unhtml((p.html.match(/<\/i>\s*<b>([\s\S]*?)<\/b>/) || ["", ""])[1]).slice(0, 200);
+  if (!url || !name) return null;
+  const get = (k: string) => (p.text.match(new RegExp(k + ":\\s*([^\\n]*)")) || ["", ""])[1].trim();
+  const money = get("Бюджет"), skills = get("Навички"), term = get("Термін"), sum = money.match(/^(\d[\d\s]*)\s*грн\s*$/);
+  const body = p.text.split("\n").filter((x) => !/^(🆕|💰|🗓|🛠)/u.test(x.trim()) && !/^Переглянути та відгукнутися/.test(x.trim())).join("\n").trim();
+  const kind = /пентест|тестуван|парсинг|постачальник|linux|проксі|криптовалют|кухн|інтер.?єр|\bSEO\b/i.test(name) ? null
+    : FILM.test(name) || MOTION.test(name) ? "film"
+    : WEB.test(name) || /інтернет-магазин/i.test(name) ? "web"
+    : ART.test(name) || PRINT.test(name) ? "art"
+    : /after effects|premiere|motion|відеомонтаж|анімац/i.test(skills) ? "film"
+    : /illustrator|photoshop|ілюстрац|корпоративний дизайн|графічн/i.test(skills) ? "art"
+    : /ui\/ux|веб-дизайн/i.test(skills) ? "web" : null;
+  const note = [sum ? "" : money && "Оплата: " + money + ".", term && "Термін: " + term.replace(/\.$/, "") + ".", "Повний опис на сайті."].filter(Boolean).join(" ");
+  return { src: "fin", ext: "fin:" + url.split("/").pop(), status: "todo", kind, name, url, descr: (body + "\n\n" + note).slice(0, 8000), skills, budget: sum ? Number(sum[1].replace(/\s/g, "")) : null, currency: sum ? "UAH" : null, bids: null, published_at: new Date(p.at).toISOString() };
+}
+async function fromFin(min: number) {
+  const l = (await tgPosts("freelancers_in_ua")).map(finJob).filter((j) => !!j);
+  if (!l.length) throw new Error("не розібрано жодного допису");
+  for (const j of l) if (!j.kind || Date.now() - Date.parse(j.published_at) > FUA_FRESH_H * 36e5 || j.budget !== null && j.budget < min) { j.status = "off"; j.descr = ""; }
+  return await addNew([...new Map(l.map((j) => [j.ext, j])).values()]);
+}
+
 async function fromTg(c: string) {
   const l = (await tgPosts(c)).filter((p) => Date.now() - p.at < FRESH_H * 36e5);
   return await addNew(l.map((p) => {
@@ -187,7 +213,7 @@ async function prepare(st: Any, limit: number): Promise<Job[]> {
   return done.filter((x): x is Job => !!x);
 }
 
-const SYSTEM = `Ти допомагаєш фрилансеру шукати замовлення на біржах Freelancehunt і freelance.ua та в Telegram-каналах: відбираєш проєкти й пишеш чернетку ставки. Ставку перед відправкою читає людина.
+const SYSTEM = `Ти допомагаєш фрилансеру шукати замовлення на біржах Freelancehunt, freelance.ua і freelancers.in.ua та в Telegram-каналах: відбираєш проєкти й пишеш чернетку ставки. Ставку перед відправкою читає людина.
 
 Напрямки виконавця:
 - картинки з ШІ та графіка: товари, банери, логотипи, ілюстрації;
@@ -248,7 +274,7 @@ async function draft(j: Job, st: Any): Promise<Partial<Job> | null> {
       output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
       messages: [{ role: "user", content: JSON.stringify({
         "Про виконавця": st.about || "", "Найменша ціна, грн": st.min_uah, "Напрямок": KIND_NAME[j.kind || ""] || "",
-        "Джерело": j.src === "tg" ? "Telegram, " + j.skills : j.src === "fua" ? "freelance.ua" : "Freelancehunt",
+        "Джерело": j.src === "tg" ? "Telegram, " + j.skills : j.src === "fua" ? "freelance.ua" : j.src === "fin" ? "freelancers.in.ua" : "Freelancehunt",
         "Проєкт": { назва: j.name, опис: j.descr, навички: j.skills, бюджет: j.budget ? `${j.budget} ${j.currency}` : "не вказано", ставок: j.bids ?? "невідомо" },
       }) }],
     });

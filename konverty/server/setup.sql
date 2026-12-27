@@ -56,3 +56,7 @@ alter table public.fh_state add column if not exists bids_at timestamptz;
 alter table public.fh_state add column if not exists track_error text;
 alter table public.fh_jobs drop constraint if exists fh_jobs_outcome_check;
 alter table public.fh_jobs add constraint fh_jobs_outcome_check check (outcome in ('won','lost','back','move','miss'));
+
+-- freelancers.in.ua (через їхній відкритий Telegram-канал)
+alter table public.fh_jobs drop constraint if exists fh_jobs_src_check;
+alter table public.fh_jobs add constraint fh_jobs_src_check check (src in ('fh','fua','tg','fin'));
