@@ -54,3 +54,5 @@ alter table public.fh_state add column if not exists inbox jsonb not null defaul
 alter table public.fh_state add column if not exists threads_at timestamptz;
 alter table public.fh_state add column if not exists bids_at timestamptz;
 alter table public.fh_state add column if not exists track_error text;
+alter table public.fh_jobs drop constraint if exists fh_jobs_outcome_check;
+alter table public.fh_jobs add constraint fh_jobs_outcome_check check (outcome in ('won','lost','back','move','miss'));
