@@ -103,6 +103,7 @@ async function scan() {
 
   const ready = await prepare(st, first ? 6 : 4);
   await notify(ready);
+  await track(st);
   must(await db.from("fh_state").update({ last_run: new Date().toISOString(), last_error: null }).eq("id", 1));
   await db.from("fh_jobs").delete().lt("seen_at", new Date(Date.now() - 60 * 864e5).toISOString()).in("status", ["off", "skip"]);
   return { found: fresh, ready: ready.length };
@@ -267,7 +268,7 @@ async function draft(j: Job, st: Any): Promise<Partial<Job> | null> {
 
 // ---- пуші ----
 const money = (v: number, c?: string | null) => Math.round(v).toLocaleString("uk-UA") + " " + ({ UAH: "₴", USD: "$", EUR: "€" }[c || "UAH"] || c);
-async function push(msg: { title: string; body: string; tag: string }) {
+async function push(msg: { title: string; body: string; tag: string; go?: string }) {
   const subs = must(await db.from("fh_subs").select("endpoint,sub")) as Any[];
   if (!subs.length) return 0;
   webpush.setVapidDetails("https://evanematt.github.io/Check/konverty/", env("ROBOTA_VAPID_PUBLIC"), env("ROBOTA_VAPID_PRIVATE"));
@@ -286,16 +287,105 @@ async function notify(l: Job[]) {
   for (const j of l) await push({ title: (j.price ? money(j.price, j.currency) + ": " : "") + j.name.slice(0, 80), body: (j.why || "").slice(0, 160), tag: "job-" + j.id });
 }
 
+// ---- відповіді замовників (потрібен FREELANCEHUNT_TOKEN, лише читання) ----
+const BIDS_EVERY_MIN = 9, BIDS_DAYS = 45, OPEN = 11; // 11 = задача приймає ставки
+const mine = async (path: string) => {
+  const r = await fetch("https://api.freelancehunt.com/v2/" + path, {
+    headers: { Accept: "application/json", "Accept-Language": "uk", Authorization: "Bearer " + env("FREELANCEHUNT_TOKEN").trim() },
+    signal: AbortSignal.timeout(12000), redirect: "error",
+  });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "токен Freelancehunt не підходить" : r.status === 429 ? "Freelancehunt просить зачекати" : "Freelancehunt відповів " + r.status);
+  return ((await r.json()).data || []) as Any;
+};
+
+function outcomeOf(a: Any): { outcome: string | null; outcome_note: string | null } {
+  const st = String(a.status?.name ?? a.status ?? "").toLowerCase(), p = a.project?.status;
+  if (a.is_winner === true) return { outcome: "won", outcome_note: null };
+  if (st === "rejected") return { outcome: "lost", outcome_note: null };
+  if (st === "revoked") return { outcome: "back", outcome_note: null };
+  // решту не тлумачимо, а показуємо словами біржі
+  if (p?.id && p.id !== OPEN) return { outcome: "move", outcome_note: String(p.name || p.id).slice(0, 80) };
+  if (st && st !== "active") return { outcome: "move", outcome_note: st.slice(0, 80) };
+  return { outcome: null, outcome_note: null };
+}
+
+async function trackBids(quiet: boolean) {
+  const seen = new Map<number, Any>(), old = Date.now() - BIDS_DAYS * 864e5;
+  for (let n = 1; n <= 5; n++) {
+    const l = await mine("my/bids?page[number]=" + n) as Any[];
+    let fresh = 0;
+    for (const x of l) {
+      const a = x.attributes || {}, id = Number(a.project?.id);
+      if (!Number.isSafeInteger(id) || !(Date.parse(a.published_at) > old)) continue;
+      if (!seen.has(id)) { seen.set(id, a); fresh++; }
+    }
+    if (!fresh) break;
+  }
+  if (!seen.size) return;
+  const rows = new Map((must(await db.from("fh_jobs").select("id,name,status,outcome,outcome_note").in("id", [...seen.keys()])) as Any[]).map((r) => [r.id, r]));
+  for (const [id, a] of seen) {
+    const o = outcomeOf(a), r = rows.get(id), at = new Date(Date.parse(a.published_at)).toISOString(), now = new Date().toISOString();
+    if (!r) {
+      if (o.outcome === "back") continue;
+      const url = String(a.project?.links?.self?.web || a.project?.self?.web || "");
+      must(await db.from("fh_jobs").upsert({ id, status: "sent", name: String(a.project?.name || "Задача").slice(0, 200), url: /^https:\/\/freelancehunt\.com\//.test(url) ? url : "", descr: "", skills: "", bids: 0, published_at: at, acted_at: at, ...o, outcome_at: o.outcome ? now : null }, { onConflict: "id", ignoreDuplicates: true }));
+    } else {
+      const u: Any = {};
+      // ставка вже стоїть на сайті, тож позначати її вручну не треба
+      if (r.status !== "sent" && o.outcome !== "back") Object.assign(u, { status: "sent", acted_at: at });
+      if (r.outcome !== o.outcome || r.outcome_note !== o.outcome_note) Object.assign(u, o, { outcome_at: o.outcome ? now : null });
+      if (!Object.keys(u).length) continue;
+      must(await db.from("fh_jobs").update(u).eq("id", id));
+      if (!("outcome" in u)) continue;
+    }
+    const title = { won: "Тебе обрали!", lost: "Ставку відхилили", move: "Статус задачі: " + o.outcome_note }[o.outcome || ""];
+    if (title && !quiet) await push({ title, body: String(r?.name || a.project?.name || "").slice(0, 160), tag: "bid-" + id, go: "bids" });
+  }
+}
+
+async function trackThreads(st: Any, quiet: boolean) {
+  const who = (p: Any) => String(p?.login || [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "").slice(0, 60);
+  const l = (await mine("threads") as Any[]).filter((x) => x.attributes?.is_unread === true).slice(0, 10).map((x) => {
+    const a = x.attributes, url = String(x.links?.self?.web || "");
+    return { id: x.id, subject: String(a.subject || "Без теми").slice(0, 140), who: who(a.participants?.from), at: a.last_post_at || a.first_post_at || null, url: /^https:\/\/freelancehunt\.com\//.test(url) ? url : "https://freelancehunt.com/mailbox" };
+  });
+  const had = new Set((st.inbox || []).map((x: Any) => x.id + " " + x.at)), add = l.filter((x) => !had.has(x.id + " " + x.at));
+  must(await db.from("fh_state").update({ inbox: l, threads_at: new Date().toISOString() }).eq("id", 1));
+  if (!quiet) for (const x of add.slice(0, 3)) await push({ title: "Нове повідомлення" + (x.who ? " від " + x.who : ""), body: x.subject, tag: "msg-" + x.id, go: "bids" });
+}
+
+async function track(st: Any) {
+  if (!env("FREELANCEHUNT_TOKEN")) return;
+  const errs = new Set<string>(), bad = (e: unknown) => { errs.add(String((e as Error).message).slice(0, 120)); };
+  await trackThreads(st, !st.threads_at).catch(bad);
+  if (!st.bids_at || Date.now() - Date.parse(st.bids_at) > BIDS_EVERY_MIN * 6e4 - 3e4)
+    await trackBids(!st.bids_at).then(() => db.from("fh_state").update({ bids_at: new Date().toISOString() }).eq("id", 1)).catch(bad);
+  await db.from("fh_state").update({ track_error: [...errs].join("; ") || null }).eq("id", 1);
+}
+
+// форма відповідей без самих даних: щоб перевірити назви полів
+async function probe() {
+  const shape = (v: Any, d = 0): Any => Array.isArray(v) ? [v.length, v.length ? shape(v[0], d + 1) : null] : v && typeof v === "object" ? d > 5 ? "…" : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x, d + 1)])) : typeof v;
+  const out: Any = {};
+  for (const p of ["my/bids", "threads"]) {
+    try {
+      const l = await mine(p) as Any[];
+      out[p] = { shape: shape(l), states: [...new Set(l.map((x) => JSON.stringify([x.attributes?.status, x.attributes?.is_winner, x.attributes?.project?.status, x.attributes?.is_unread])))] };
+    } catch (e) { out[p] = String((e as Error).message); }
+  }
+  return out;
+}
+
 // ---- запити з апки ----
-const SHOW = "id,src,skills,status,kind,name,url,descr,budget,currency,bids,published_at,why,price,days,bid,ai,acted_at";
+const SHOW = "id,src,skills,status,kind,name,url,descr,budget,currency,bids,published_at,why,price,days,bid,ai,acted_at,outcome,outcome_note,outcome_at";
 async function list() {
   const from = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString();
   const [n, s, st] = await Promise.all([
     db.from("fh_jobs").select(SHOW).eq("status", "new").gte("published_at", from).order("published_at", { ascending: false }).limit(40),
     db.from("fh_jobs").select(SHOW).eq("status", "sent").order("acted_at", { ascending: false }).limit(50),
-    db.from("fh_state").select("about,min_uah,last_run,last_error,channels,more_error").eq("id", 1).single(),
+    db.from("fh_state").select("about,min_uah,last_run,last_error,channels,more_error,inbox,track_error").eq("id", 1).single(),
   ]);
-  return { fresh: must(n), sent: must(s), ...(must(st) as Any), ai: !!env("ANTHROPIC_API_KEY"), vapid: env("ROBOTA_VAPID_PUBLIC") };
+  return { fresh: must(n), sent: must(s), ...(must(st) as Any), ai: !!env("ANTHROPIC_API_KEY"), fh: !!env("FREELANCEHUNT_TOKEN"), vapid: env("ROBOTA_VAPID_PUBLIC") };
 }
 
 Deno.serve(async (req) => {
@@ -305,6 +395,7 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({})) as Any;
     if (req.headers.has("x-cron")) {
       if (!same(env("ROBOTA_CRON"), req.headers.get("x-cron") || "")) return json({ error: "unauthorized" }, 401);
+      if (b.do === "probe") return json(await probe());
       try { return json(await scan()); }
       catch (e) { await db.from("fh_state").update({ last_error: String((e as Error).message).slice(0, 300) }).eq("id", 1); throw e; }
     }
