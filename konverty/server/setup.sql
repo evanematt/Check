@@ -60,3 +60,10 @@ alter table public.fh_jobs add constraint fh_jobs_outcome_check check (outcome i
 -- freelancers.in.ua (через їхній відкритий Telegram-канал)
 alter table public.fh_jobs drop constraint if exists fh_jobs_src_check;
 alter table public.fh_jobs add constraint fh_jobs_src_check check (src in ('fh','fua','tg','fin'));
+
+-- Черга для ноутбука: queue чекає, busy подається зараз, stuck не вийшло (причина в note).
+alter table public.fh_jobs drop constraint if exists fh_jobs_status_check;
+alter table public.fh_jobs add constraint fh_jobs_status_check check (status in ('off','todo','new','skip','sent','queue','busy','stuck'));
+alter table public.fh_jobs add column if not exists own boolean not null default false; -- текст написала людина, подати дослівно
+alter table public.fh_jobs add column if not exists note text;
+alter table public.fh_state add column if not exists desk_at timestamptz;               -- коли ноутбук востаннє дивився в чергу

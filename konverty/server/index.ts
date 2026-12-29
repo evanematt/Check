@@ -1,5 +1,5 @@
 // Supabase Edge Function «robota»: шукає задачі на Freelancehunt, freelance.ua, freelancers.in.ua і в Telegram, готує ставки, шле пуші.
-// Саму ставку надсилає людина на сайті: у Freelancehunt ставки через API вимкнені (410).
+// Саму ставку подають на сайті, бо через API вони вимкнені (410): людина або її Claude на ноутбуці з черги queue. Сервер сам нічого не подає.
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
@@ -419,15 +419,18 @@ async function probe() {
 }
 
 // ---- запити з апки ----
-const SHOW = "id,src,skills,status,kind,name,url,descr,budget,currency,bids,published_at,why,price,days,bid,ai,acted_at,outcome,outcome_note,outcome_at";
-async function list() {
+const SHOW = "id,src,skills,status,kind,name,url,descr,budget,currency,bids,published_at,why,price,days,bid,ai,own,note,claimed_at,acted_at,outcome,outcome_note,outcome_at";
+const BUSY_MIN = 20; // довше ноутбук ставку не подає: мабуть, вимкнувся
+async function list(desk = false) {
+  if (desk) must(await db.from("fh_state").update({ desk_at: new Date().toISOString() }).eq("id", 1));
   const from = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString();
-  const [n, s, st] = await Promise.all([
+  const [n, s, q, st] = await Promise.all([
     db.from("fh_jobs").select(SHOW).eq("status", "new").gte("published_at", from).order("published_at", { ascending: false }).limit(40),
     db.from("fh_jobs").select(SHOW).eq("status", "sent").order("acted_at", { ascending: false }).limit(50),
-    db.from("fh_state").select("about,min_uah,last_run,last_error,channels,more_error,inbox,track_error").eq("id", 1).single(),
+    db.from("fh_jobs").select(SHOW).in("status", ["queue", "busy", "stuck"]).order("acted_at").limit(50),
+    db.from("fh_state").select("about,min_uah,last_run,last_error,channels,more_error,inbox,track_error,desk_at").eq("id", 1).single(),
   ]);
-  return { fresh: must(n), sent: must(s), ...(must(st) as Any), ai: !!env("ANTHROPIC_API_KEY"), fh: !!env("FREELANCEHUNT_TOKEN"), vapid: env("ROBOTA_VAPID_PUBLIC") };
+  return { fresh: must(n), sent: must(s), queue: must(q), ...(must(st) as Any), ai: !!env("ANTHROPIC_API_KEY"), fh: !!env("FREELANCEHUNT_TOKEN"), vapid: env("ROBOTA_VAPID_PUBLIC") };
 }
 
 Deno.serve(async (req) => {
@@ -444,12 +447,35 @@ Deno.serve(async (req) => {
     if (!same(env("ROBOTA_KEY_HASH"), await sha(req.headers.get("x-key") || ""))) return json({ error: "unauthorized" }, 401);
     const id = Number(b.id);
     switch (b.do) {
-      case "list": return json(await list());
+      case "list": return json(await list(b.desk === true));
       case "set": {
         if (!Number.isSafeInteger(id) || !["new", "skip", "sent"].includes(b.status)) return json({ error: "bad" }, 400);
         const u: Any = { status: b.status, acted_at: b.status === "new" ? null : new Date().toISOString() };
         if (typeof b.bid === "string") u.bid = b.bid.slice(0, 5000);
-        must(await db.from("fh_jobs").update(u).eq("id", id).in("status", ["new", "skip", "sent"]));
+        // те, що ноутбук подає просто зараз, з-під рук не забираємо
+        const old = new Date(Date.now() - BUSY_MIN * 6e4).toISOString();
+        const r = must(await db.from("fh_jobs").update(u).eq("id", id).or(`status.in.(new,skip,sent,queue,stuck),and(status.eq.busy,claimed_at.lt.${old})`).select("id")) as Any[];
+        return r.length ? json({ ok: true }) : json({ error: "busy" }, 409);
+      }
+      // людина схвалила ставку: ціна й термін лише від неї
+      case "queue": {
+        const price = Math.round(Number(b.price)), days = Math.round(Number(b.days));
+        if (!Number.isSafeInteger(id) || !(price > 0 && price < 1e7) || !(days > 0 && days <= 365)) return json({ error: "bad" }, 400);
+        const own = b.own === true && typeof b.bid === "string" && !!b.bid.trim();
+        const u: Any = { status: "queue", price, days, own, note: null, claimed_at: null, acted_at: new Date().toISOString() };
+        if (own) u.bid = b.bid.trim().slice(0, 5000);
+        const r = must(await db.from("fh_jobs").update(u).eq("id", id).eq("src", "fh").in("status", ["new", "stuck"]).select("id")) as Any[];
+        return r.length ? json({ ok: true }) : json({ error: "gone" }, 409);
+      }
+      // три кроки ноутбука: взяв, подав, не вийшло. «sent» при «done»: trackBids міг побачити ставку раніше
+      case "take": case "done": case "fail": {
+        if (!Number.isSafeInteger(id)) return json({ error: "bad" }, 400);
+        const now = new Date().toISOString(), text = typeof b.text === "string" ? b.text.trim() : "";
+        if (b.do !== "take" && !text) return json({ error: "bad" }, 400);
+        const u: Any = b.do === "take" ? { status: "busy", claimed_at: now } : b.do === "done" ? { status: "sent", acted_at: now, note: null, bid: text.slice(0, 5000) } : { status: "stuck", note: text.slice(0, 300) };
+        const r = must(await db.from("fh_jobs").update(u).eq("id", id).in("status", b.do === "take" ? ["queue", "busy"] : b.do === "done" ? ["busy", "sent"] : ["busy"]).select("name")) as Any[];
+        if (!r.length) return json({ error: "gone" }, 409);
+        if (b.do !== "take") await push({ title: b.do === "done" ? "Ставку подано" : "Ставку не подано", body: ((b.do === "fail" ? u.note + ". " : "") + r[0].name).slice(0, 180), tag: "bid-" + id, go: "bids" }).catch((e) => console.error(e));
         return json({ ok: true });
       }
       case "draft": {
