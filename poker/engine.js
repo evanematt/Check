@@ -73,11 +73,12 @@ const Engine = (() => {
 
   /* ---------- стіл ---------- */
   const DEF = { stack: 2000, sb: 10, grow: true, time: 30 };
+  const gid = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('');
   function newGame(cfg) {
-    return { cfg: { ...DEF, ...cfg }, seats: [], hand: 0, dealerId: null, phase: 'lobby', pend: null, board: [], deck: [], street: 0, cur: 0, minRaise: 0, sb: 0, bb: 0, turn: -1, open: false, result: null };
+    return { gid: gid(), ended: false, cfg: { ...DEF, ...cfg }, seats: [], hand: 0, dealerId: null, phase: 'lobby', pend: null, board: [], deck: [], street: 0, cur: 0, minRaise: 0, sb: 0, bb: 0, turn: -1, open: false, result: null };
   }
   function seat(p, cfg) {
-    return { id: p.id, name: p.name, ava: p.ava | 0, bot: !!p.bot, level: p.level || 0, stack: cfg.stack, buys: 1, bet: 0, total: 0, cards: [], in: false, folded: false, allin: false, acted: false, last: null, away: false, left: false };
+    return { id: p.id, name: p.name, ava: p.ava | 0, card: p.card || null, bot: !!p.bot, level: p.level || 0, stack: cfg.stack, buys: 1, bet: 0, total: 0, cards: [], in: false, folded: false, allin: false, acted: false, last: null, away: false, left: false };
   }
   function addSeat(g, p) {
     if (g.seats.length >= MAX_SEATS || g.seats.some(s => s.id === p.id)) return null;
@@ -228,7 +229,7 @@ const Engine = (() => {
     const me = g.seats.findIndex(s => s.id === id), m = g.seats[me];
     const know = m && m.in && !m.folded ? [...m.cards, ...g.board] : null;
     return {
-      cfg: g.cfg, hand: g.hand, dealerId: g.dealerId, phase: g.phase, pend: g.pend, board: g.board, street: g.street, cur: g.cur, sb: g.sb, bb: g.bb,
+      gid: g.gid, ended: !!g.ended, cfg: g.cfg, hand: g.hand, dealerId: g.dealerId, phase: g.phase, pend: g.pend, board: g.board, street: g.street, cur: g.cur, sb: g.sb, bb: g.bb,
       turn: g.turn, open: g.open, result: g.result, pot: pot(g), me,
       seats: g.seats.map(s => {
         const { cards, acted, ...o } = s;
@@ -290,6 +291,6 @@ const Engine = (() => {
     return ['fold'];
   }
 
-  return { MAX_SEATS, GROW_EVERY, DEF, newGame, addSeat, startHand, step, act, legal, view, voidHand, blinds, score, best5, name, equity, botMove, pot, live, plays };
+  return { gid, MAX_SEATS, GROW_EVERY, DEF, newGame, addSeat, startHand, step, act, legal, view, voidHand, blinds, score, best5, name, equity, botMove, pot, live, plays };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

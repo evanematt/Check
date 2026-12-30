@@ -8,10 +8,9 @@
   const SAY = ['Блеф!', 'Красиво', 'Ну ти даєш', 'Думай швидше', 'Нічого собі', 'Дякую за фішки', 'Ой', 'Ще по одній?'];
   const LEVEL = ['Легкі', 'Середні', 'Сильні'];
 
-  $('defs').innerHTML = Art.defs();
   const set = { name: '', ava: Math.floor(Math.random() * 8), sound: true, dark: false, bots: 3, level: 1, stack: 2000, grow: true, time: 30, ...store.get('river-set') };
   const keep = () => store.set('river-set', set);
-  const who = () => ({ name: set.name || 'Гравець', ava: set.ava });
+  const who = () => { const w = { name: set.name || 'Гравець', ava: set.ava }; return { ...w, card: Me.card(w) }; };
   let room = null, v = null, prev = null, at = 0, log = [];
 
   /* ---------- звук ---------- */
@@ -39,33 +38,37 @@
 
   /* ---------- дрібниці ---------- */
   let tt = 0;
-  const toast = m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2800); };
+  const toast = m => { ($('dlg').open ? $('dlg') : document.body).append($('toast')); $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2800); };
   const screen = id => { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); };
   const dlg = $('dlg');
   function sheet(html, wire) { $('dlgBody').innerHTML = html; dlg.onclose = null; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; if (wire) wire($('dlgBody')); }
   const shut = () => { if (dlg.open) dlg.close(); };
   dlg.addEventListener('click', e => { if (e.target === dlg) shut(); });
+  dlg.addEventListener('close', () => { if (!dlg.open) document.body.append($('toast')); }); // відкрита шторка перекриває все, що не в ній
   dlg.querySelector('.close').onclick = shut; dlg.querySelector('.close').innerHTML = Art.icon('x');
   const seg = (key, opts, cur) => `<div class="seg" data-k="${key}">${opts.map(([val, lab]) => `<button aria-pressed="${val === cur}" data-v='${JSON.stringify(val)}'>${lab}</button>`).join('')}</div>`;
   function segs(root, on) { for (const s of root.querySelectorAll('.seg')) s.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of s.children) x.setAttribute('aria-pressed', x === b); on(s.dataset.k, JSON.parse(b.dataset.v)); }; }
   const link = code => (location.protocol.startsWith('http') && !inClaude ? location.origin + location.pathname : C.SITE) + '#' + code;
   async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch { toast(t); } }
-  async function share() {
-    const url = link(room.code), data = { title: 'Рівер', text: 'Сідай грати в покер. Код столу: ' + room.code, url };
+  const share = () => shareLink('Сідай грати в покер. Код столу: ' + room.code, link(room.code));
+  async function shareLink(text, url) {
+    const data = { title: 'Рівер', text, url };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(data); } catch {} } else copy(url, 'Посилання скопійовано');
   }
 
   /* ---------- головна ---------- */
   $('fan').innerHTML = [[8, 0], [9, 1], [10, 2], [11, 3], [12, 0]].map(([r, s], i) => Art.card(r * 4 + s).replace('<div class="card', `<div style="--i:${i - 2}" class="card`)).join('');
   $('heap').innerHTML = [5000, 1000, 500, 100].map(n => Art.chip ? Art.chip(Art.DEN.find(d => d[0] === n)) : '').join('');
-  $('who').onclick = () => profile();
-  $('whoPen').innerHTML = Art.icon('pen');
+  $('who').onclick = () => Cabinet.open();
+  $('drift').innerHTML = [[0, 4, 12], [16, 80, 8], [5, 86, 27], [2, 3, 33], [14, 72, 40], [11, 16, 45]].map(([d, x, y], i) => Look.dd(d, '', `left:${x}%;top:${y}%;--i:${i}`)).join('');
   $('goSolo').innerHTML = Art.icon('bot') + 'Грати з ботами';
   $('goHost').innerHTML = Art.icon('people') + 'Створити лобі';
   $('goJoin').innerHTML = Art.icon('key') + 'Ввести код';
   $('goHelp').onclick = () => help();
   function home() {
-    screen('home'); $('whoAva').innerHTML = Art.avatar(set.ava); $('whoName').textContent = set.name || 'Гравець';
+    screen('home'); const D = Me.d, ch = D.look.chip && Look.chipOf(D.look.chip);
+    $('whoAva').innerHTML = Look.stampAva(set.ava, D.look.c); $('whoName').textContent = set.name || 'Гравець'; $('whoRank').textContent = Me.rank(D.elo) + ' · ' + D.elo;
+    $('whoPen').innerHTML = (D.streak ? `<span class="fl">${Look.dd(25)}${D.streak}</span>` : '') + (ch ? Look.dd(ch.i, 'cc') : '') + (D.streak || ch ? '' : Art.icon('pen')); Cabinet.badge();
     const g = Net.Solo.saved(), r = !inClaude && Net.Room.saved();
     $('resume').innerHTML = (r ? `<button class="btn" id="reRoom">Повернутись за стіл ${esc(r.code)}</button>` : '') + (g ? '<button class="btn" id="reSolo">Продовжити гру з ботами</button>' : '');
     if (r) $('reRoom').onclick = () => rejoin(r);
@@ -89,7 +92,9 @@
     <div class="opt"><span>Блайнди 10 / 20</span>${seg('grow', [[true, 'Ростуть'], [false, 'Незмінні']], set.grow)}</div>
     <button class="pill" id="soloGo">Роздати карти</button>`, d => {
     segs(d, (k, x) => { set[k] = x; keep(); });
-    $('soloGo').onclick = () => { shut(); begin(); room = Net.Solo.create(who(), { stack: set.stack, grow: set.grow }, set.bots, set.level, cb); };
+    const g = Net.Solo.saved(), m = Me.d.match, drop = g && m && m.gid === g.gid && Me.pending(); // недограна партія, яку ця заміняє
+    if (drop) $('soloGo').insertAdjacentHTML('beforebegin', '<p class="note" style="margin-bottom:12px">Є недограна партія. Нова зарахує її як поразку.</p>');
+    $('soloGo').onclick = () => { shut(); if (drop) Me.resign(Engine.view(g, 'me')); begin(); room = Net.Solo.create(who(), { stack: set.stack, grow: set.grow }, set.bots, set.level, cb); };
   });
 
   /* ---------- онлайн ---------- */
@@ -97,9 +102,10 @@
     $('onlineBtns').hidden = true; $('onlineNote').hidden = false;
     $('onlineNote').innerHTML = `Лобі для друзів працює на <a href="${C.SITE}" target="_blank" rel="noopener">сайті гри</a>`;
   }
-  $('goHost').onclick = () => named(async () => {
+  $('goHost').onclick = () => named(host);
+  async function host() {
     begin(); try { room = await Net.Room.create(Net.newCode(), who(), { stack: set.stack, grow: set.grow, time: set.time }, cb); entered(); } catch (e) { fail(e); }
-  });
+  }
   $('goJoin').onclick = () => joinSheet('');
   function joinSheet(code) {
     sheet(`<h2>${code ? 'Тебе кличуть за стіл' : 'Код столу'}</h2><label class="fld">Пʼять знаків від того, хто створив лобі<input class="cd" id="jCode" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(code)}"></label><button class="pill" id="jOk">Сісти за стіл</button>`, () => {
@@ -115,12 +121,24 @@
     dlg.onclose = () => { if (!dlg.open && room && !v) quit(); }; // close приходить із запізненням, коли шторку вже могли відкрити знову
   }
   function entered() { if (!room) return; history.replaceState(null, '', '#' + room.code); awake(); }
+  // Кличемо друга: якщо сидимо за столом із ботами або ніде, спершу відкриваємо лобі.
+  async function call(c) {
+    if (!room || !room.online) { await host(); if (!room) return; }
+    toast('Кличемо: ' + c.name); const r = await Cloud.invite(c.code, room.code); if (!room) return;
+    if (r) toast(c.name + ': запрошення дійшло'); else sheet(`<h2>${esc(c.name)} зараз не в грі</h2><p style="margin-bottom:16px">Надішли посилання на стіл туди, де ви спілкуєтесь.</p><button class="pill" id="cShare">${Art.icon('share')}Надіслати посилання</button>`, () => { $('cShare').onclick = share; });
+  }
+  function called(c, code) {
+    if (code.length !== 5 || (room && room.code === code)) return;
+    if (room && room.online) return toast(c.name + ' кличе за стіл ' + code);
+    const show = () => { if (dlg.open) return toast(c.name + ' кличе за стіл ' + code); fx('turn'); sheet(`<h2>${esc(c.name)} кличе за стіл</h2><div style="margin-bottom:16px">${Look.cardHtml(c)}</div><div class="two"><button class="btn" id="iNo">Не зараз</button><button class="pill" id="iYes">Сісти</button></div>`, () => { $('iNo').onclick = shut; $('iYes').onclick = () => { shut(); named(() => join(code)); }; }); };
+    show();
+  }
   let lock = null;
   async function awake() { try { if (room && room.online) lock = await navigator.wakeLock.request('screen'); } catch {} } // не дати екрану погаснути
   document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
 
   const cb = {
-    view(x, r) { if (!room) room = r; else if (room !== r) return; const first = !v; prev = v; v = x; at = Date.now(); if (first && $('noSeek')) { dlg.onclose = null; shut(); } draw(); },
+    view(x, r) { if (!room) room = r; else if (room !== r) return; const first = !v; prev = v; v = x; at = Date.now(); if (first && $('noSeek')) { dlg.onclose = null; shut(); } const got = Me.watch(v); draw(); if (got) Cabinet.event(got); },
     link(up) { $('net').hidden = up || !v; $('net').textContent = 'Звʼязок зник, відновлюємо…'; if (up && v) $('net').hidden = true; },
     lost() { if (!v && room) seeking(room.code, 'Поки ніхто не відповідає. Перевір код і чи відкрита гра в хоста. Ми й далі шукаємо.'); },
     quiet() { $('net').hidden = false; $('net').textContent = 'Хост мовчить, чекаємо…'; setTimeout(() => { if (room && room.quiet < 5) $('net').hidden = true; }, 4000); },
@@ -128,8 +146,20 @@
     kicked() { quit(); toast('Хост прибрав тебе зі столу'); },
     moved(x) { $('net').hidden = true; toast(x.hostId === room.id ? 'Хост зник, тепер стіл ведеш ти. Ставки повернуто' : 'Стіл веде інший гравець, гра триває'); },
   };
-  function begin() { if (room) room.leave(); room = v = prev = null; log = []; ui.key = ui.raise = ui.pre = null; $('opps').innerHTML = $('board').innerHTML = $('hand').innerHTML = ''; seats.clear(); $('net').hidden = true; }
-  function quit() { dlg.onclose = null; shut(); const r = room; room = null; if (r) r.leave(); if (lock) { lock.release().catch(() => {}); lock = null; } v = prev = null; $('net').hidden = true; if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); }
+  function recard() { // свіжий рейтинг на візитці за столом
+    if (!room) return; room.who = who(); const s = room.isHost && room.table && room.table.seat(room.id);
+    if (s && JSON.stringify(s.card) !== JSON.stringify(room.who.card)) { s.card = room.who.card; room.table.onChange(); }
+  }
+  Me.on(() => setTimeout(recard));
+  // Вийти кнопкою. Онлайн недограна партія = поразка, з ботами її можна продовжити потім.
+  function out() {
+    if (!room || !room.online || !v || v.phase === 'lobby' || !Me.pending()) return quit();
+    sheet('<h2>Вийти зі столу?</h2><p style="margin-bottom:16px">Партія ще триває. Якщо вийти зараз, вона зарахується як поразка.</p><div class="two"><button class="btn" id="oYes" style="color:var(--red)">Вийти</button><button class="pill" id="oNo">Грати далі</button></div>', () => {
+      $('oNo').onclick = shut; $('oYes').onclick = () => { const r = Me.resign(v); quit(); if (r) Cabinet.event({ match: { ...r, resign: true } }, 300); };
+    });
+  }
+  function begin() { Cabinet.close(); if (room) room.leave(); room = v = prev = null; log = []; ui.key = ui.raise = ui.pre = null; $('opps').innerHTML = $('board').innerHTML = $('hand').innerHTML = ''; seats.clear(); $('net').hidden = true; }
+  function quit() { dlg.onclose = null; shut(); const r = room; room = null; if (r) r.leave(); if (lock) { lock.release().catch(() => {}); lock = null; } v = prev = null; $('net').hidden = true; if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); if (Cabinet.queue) Cabinet.next(400); }
   const act = (a, x) => { const mv = v.mv; ui.raise = null; ui.pre = null; navigator.vibrate && navigator.vibrate(8); room.do('act', { a, v: x, mv }); ui.sent = mv; dock();
     setTimeout(() => { if (room && v && v.mv === mv && ui.sent === mv) { ui.sent = -1; dock(); clock(); } }, 3500); }; // повідомлення загубилось: повертаємо кнопки
 
@@ -139,15 +169,19 @@
   $('lobbyBack').innerHTML = Art.icon('back'); $('lobbyMenu').innerHTML = Art.icon('menu');
   $('share').innerHTML = Art.icon('share') + 'Запросити'; $('copy').innerHTML = Art.icon('copy') + 'Код';
   $('share').onclick = share; $('copy').onclick = () => copy(room.code, 'Код скопійовано');
-  $('lobbyBack').onclick = quit; $('lobbyMenu').onclick = () => menu();
+  $('lobbyBack').onclick = out;
+  $('lobFr').onclick = e => { const b = e.target.closest('[data-f]'); if (b && Me.d.friends[b.dataset.f]) call(Me.d.friends[b.dataset.f].card); };
+  $('lobbyMenu').onclick = () => menu();
   $('start').onclick = () => room.do('start');
   function lobby() {
     screen('lobby'); const boss = room.isHost, n = v.seats.length;
     $('code').textContent = room.code; $('count').textContent = n + ' з 6';
+    const FR = Object.values(Me.d.friends).filter(f => !v.seats.some(s => s.card && s.card.code === f.card.code)).sort((a, b) => (a.seen ?? 1e9) - (b.seen ?? 1e9));
+    put($('lobFr'), FR.length ? `<h2>Покликати друга</h2><div class="frs">${FR.map(f => `<button data-f="${f.card.code}">${Look.stampAva(f.card.ava, f.card.look.c)}<span>${f.seen < 100 ? '<i class="dot"></i>' : ''}${esc(f.card.name)}</span></button>`).join('')}</div>` : '');
     $('lobSeats').innerHTML = Array.from({ length: 6 }, (_, i) => {
       const s = v.seats[i];
       if (!s) return boss ? `<button class="sl free" data-bot>${Art.icon('plus')}Бот</button>` : '<div class="sl free">Вільно</div>';
-      return `<div class="sl ${s.away ? 'off' : ''}"><div class="av">${Art.avatar(s.ava)}</div><b>${esc(s.name)}</b><small>${s.away ? 'Не тут' : s.id === v.hostId ? 'Хост' : s.bot ? ['Легкий', 'Середній', 'Сильний'][s.level] : s.id === room.id ? 'Це ти' : 'За столом'}</small>${boss && s.id !== room.id ? `<button class="k" data-kick="${esc(s.id)}" aria-label="Прибрати: ${esc(s.name)}">${Art.icon('x')}</button>` : ''}</div>`;
+      return `<div class="sl ${s.away ? 'off' : ''}"><div class="av" data-p="${i}">${Art.avatar(s.ava)}${ownChip(s)}</div><b>${esc(s.name)}</b><small>${s.away ? 'Не тут' : s.id === v.hostId ? 'Хост' : s.bot ? ['Легкий', 'Середній', 'Сильний'][s.level] : s.id === room.id ? 'Це ти' : 'За столом'}</small>${boss && s.id !== room.id ? `<button class="k" data-kick="${esc(s.id)}" aria-label="Прибрати: ${esc(s.name)}">${Art.icon('x')}</button>` : ''}</div>`;
     }).join('');
     const c = v.cfg, key = JSON.stringify([boss, c]);
     if (ui.key !== key) {
@@ -165,18 +199,19 @@
     $('lobMsg').textContent = boss ? here < 2 ? 'Запроси друга або додай бота' : '' : 'Чекаємо, поки хост почне гру';
     if (prev && n > prev.seats.length) fx('chip');
   }
-  $('lobSeats').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.kick) room.do('kick', { id: b.dataset.kick }); else room.do('bot', { level: Math.min(2, set.level) }); };
+  $('lobSeats').onclick = e => { const a = e.target.closest('[data-p]'); if (a) { const s = v.seats[+a.dataset.p]; return s && Cabinet.peek(s, s.id === room.id); } const b = e.target.closest('button'); if (!b) return; if (b.dataset.kick) room.do('kick', { id: b.dataset.kick }); else room.do('bot', { level: Math.min(2, set.level) }); };
 
   /* ---------- стіл ---------- */
   const seats = new Map(), ui = { key: null, raise: null, pre: null, sent: -1 };
   const TALL = { 1: [[50, 2]], 2: [[23, 3], [77, 3]], 3: [[17, 12], [50, 1], [83, 12]], 4: [[14, 21], [32, 1], [68, 1], [86, 21]], 5: [[14, 24], [16, 1], [50, 1], [84, 1], [86, 24]] };
   const WIDE = { 1: [[50, 2]], 2: [[20, 8], [80, 8]], 3: [[13, 24], [50, 1], [87, 24]], 4: [[9, 34], [27, 5], [73, 5], [91, 34]], 5: [[9, 38], [26, 6], [50, 1], [74, 6], [91, 38]] };
-  let wide = false;
-  const stageRO = new ResizeObserver(([e]) => { const w = e.contentRect.width >= e.contentRect.height * 1.25; if (w !== wide) { wide = w; if (v && v.phase !== 'lobby') place(); } });
+  const LOW = { 1: [[34, 2]], 2: [[20, 8], [80, 8]], 3: [[12, 24], [34, 2], [82, 14]], 4: [[9, 34], [27, 4], [73, 4], [91, 34]], 5: [[8, 40], [20, 5], [35, 1], [66, 1], [87, 28]] }; // телефон боком: середина зверху лишається для банку
+  let wide = 0;
+  const stageRO = new ResizeObserver(([e]) => { const w = e.contentRect.width >= e.contentRect.height * 1.25 ? e.contentRect.height < 330 ? 2 : 1 : 0; if (w !== wide) { wide = w; if (v && v.phase !== 'lobby') place(); } });
   stageRO.observe($('stage'));
   const others = () => { const n = v.seats.length, m = v.me; return m < 0 ? v.seats.slice(0, 5) : Array.from({ length: n - 1 }, (_, k) => v.seats[(m + 1 + k) % n]); };
   function place() {
-    const list = others(), P = (wide ? WIDE : TALL)[list.length] || [];
+    const list = others(), P = [TALL, WIDE, LOW][wide][list.length] || [];
     list.forEach((s, i) => { const el = seats.get(s.id); if (!el) return; el.style.left = P[i][0] + '%'; el.style.top = P[i][1] + '%'; el.classList.toggle('l', P[i][0] < 40); el.classList.toggle('r', P[i][0] > 60); });
   }
   const ACT = { sb: 'Мал. блайнд', bb: 'Вел. блайнд', fold: 'Фолд', check: 'Чек', call: 'Кол', bet: 'Бет', raise: 'Рейз', allin: 'Ол-ін' };
@@ -189,7 +224,9 @@
     if (!s.in) return v.phase === 'play' ? ['Чекає', ''] : ['', ''];
     return s.last ? [ACT[s.last.t], s.last.t] : ['', ''];
   }
-  const betHtml = s => s.bet ? Art.pile(s.bet, 2) + num(s.bet) : '';
+  const chipIx = s => { const c = s.card && s.card.look && Look.chipOf(s.card.look.chip); return c ? c.i : -1; };
+  const ownChip = s => { const i = chipIx(s); return i < 0 ? '' : Look.dd(i, 'own'); };
+  const betHtml = s => { if (!s.bet) return ''; const i = chipIx(s), p = Art.pile(s.bet, i < 0 ? 2 : 1); return (i < 0 ? p : p.slice(0, -7) + Look.dd(i) + '</span>') + num(s.bet); };
   const put = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
   const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   const dimmed = c => v.result && v.result.show ? v.result.best.includes(c) ? 'win' : 'off' : '';
@@ -215,14 +252,15 @@
     for (const [id, el] of seats) if (!ids.has(id)) { el.remove(); seats.delete(id); }
     for (const s of list) {
       let el = seats.get(s.id);
-      if (!el) { el = document.createElement('div'); el.className = 'seat'; el.innerHTML = '<div class="av"><span class="st"></span><div class="mini"></div></div><div class="nm"></div><div class="sk"></div><div class="bet bt"></div>'; el.firstChild.insertAdjacentHTML('afterbegin', Art.avatar(s.ava)); $('opps').append(el); seats.set(s.id, el); }
+      if (!el) { el = document.createElement('div'); el.className = 'seat'; el.innerHTML = '<div class="av"><span class="st"></span><div class="mini"></div></div><div class="nm"></div><div class="sk"></div><div class="bet bt"></div>'; el.firstChild.insertAdjacentHTML('afterbegin', Art.avatar(s.ava)); el.firstChild.onclick = () => { const x = v && v.seats.find(y => y.id === s.id); if (x) Cabinet.peek(x); }; $('opps').append(el); seats.set(s.id, el); }
       const q = c => el.querySelector(c), [t, c] = stat(s);
       text(q('.st'), t); q('.st').className = 'st c-' + c;
+      const oc = chipIx(s), ow = q('.own'); if (el._c !== oc) { el._c = oc; if (ow) ow.remove(); if (oc >= 0) q('.av').insertAdjacentHTML('beforeend', ownChip(s)); }
       text(q('.nm'), s.name); text(q('.sk'), num(s.stack)); put(q('.bt'), betHtml(s));
       el.classList.toggle('act', v.turn >= 0 && v.seats[v.turn].id === s.id);
       el.classList.toggle('gone', s.away || !s.in || s.folded); el.classList.toggle('won', !!(res && res.wins[s.id]));
       const m = q('.mini'), d = q('.d'), dealt = s.in && s.n;
-      if (dealt) put(m, s.cards ? s.cards.map(x => Art.card(x, dimmed(x))).join('') : Art.back() + Art.back());
+      if (dealt) put(m, s.cards ? s.cards.map((x, i) => Art.card(x, dimmed(x) + ' in').replace('<div ', `<div style="--dl:${i * 120}ms" `)).join('') : Art.back() + Art.back());
       m.classList.toggle('open', !!(s.cards && dealt)); m.classList.toggle('away', !dealt || s.folded);
       if (v.dealerId === s.id && !d) q('.av').insertAdjacentHTML('beforeend', '<span class="d" title="Дилер">Д</span>'); else if (v.dealerId !== s.id && d) d.remove();
     }
@@ -234,7 +272,7 @@
     [...B.children].forEach((el, i) => {
       const c = v.board[i], cur = el.dataset.c;
       if (c === undefined) { if (cur) { el.innerHTML = ''; delete el.dataset.c; el.classList.remove('has'); } return; }
-      if (cur !== String(c)) { el.dataset.c = c; el.innerHTML = Art.card(c, 'in'); el.firstChild.style.animationDelay = k++ * 110 + 'ms'; el.classList.add('has'); }
+      if (cur !== String(c)) { el.dataset.c = c; el.innerHTML = Art.card(c, 'in'); el.firstChild.style.setProperty('--dl', k++ * 130 + 'ms'); el.classList.add('has'); }
       const x = dimmed(c); el.firstChild.classList.toggle('win', x === 'win'); el.firstChild.classList.toggle('off', x === 'off');
     });
     if (k) fx('card', k);
@@ -253,7 +291,7 @@
     // банк або підсумок роздачі
     const wins = res ? Object.keys(res.wins) : [];
     $('pot').classList.toggle('res', !!res);
-    text($('potLab'), res ? wins.length > 1 ? 'Банк ділять' : v.seats.find(s => s.id === wins[0]) ? wins[0] === room.id ? 'Твій банк' : 'Забирає ' + v.seats.find(s => s.id === wins[0]).name : '' : 'Банк');
+    text($('potLab'), v.ended ? 'Партію завершено' : res ? wins.length > 1 ? 'Банк ділять' : v.seats.find(s => s.id === wins[0]) ? wins[0] === room.id ? 'Твій банк' : 'Забирає ' + v.seats.find(s => s.id === wins[0]).name : '' : 'Банк');
     const sum = res ? wins.length > 1 ? res.sum : res.wins[wins[0]] : v.pot;
     text($('potSum'), num(sum)); put($('potPile'), Art.pile(sum, 3));
     text($('potSub'), res && res.show ? wins.length > 1 ? wins.map(i => (v.seats.find(s => s.id === i) || {}).name).join(' і ') : res.names[wins[0]] : '');
@@ -328,8 +366,8 @@
     } else if (v.phase === 'over' || (me && me.stack === 0 && !me.in) || (me && me.stack === 0 && v.phase === 'show')) {
       const rich = v.seats.filter(s => s.stack > 0), won = v.phase === 'over' && me && me.stack > 0, bust = me && me.stack === 0;
       key = 'end' + v.phase + v.hand + bust + rich.length + boss;
-      html = `<div class="msg"><p>${won ? 'Стіл твій: усі фішки в тебе' : v.phase === 'over' && rich[0] ? 'Усі фішки забирає ' + esc(rich[0].name) : 'Фішки скінчились'}</p><div class="two">
-        ${bust ? btn('rebuy', 'pill', 'Докупити ' + num(v.cfg.stack)) : ''}${!room.online && bust && v.phase === 'show' && rich.length > 1 ? btn('watch', 'btn', 'Дивитись далі') : v.phase === 'over' && boss ? btn('restart', won ? 'pill' : 'btn', 'Нова гра') : btn('quit', 'btn', 'Вийти')}</div></div>`;
+      html = `<div class="msg"><p>${v.ended ? 'Хост завершив партію' : won ? 'Стіл твій: усі фішки в тебе' : v.phase === 'over' && rich[0] ? 'Усі фішки забирає ' + esc(rich[0].name) : 'Фішки скінчились'}</p><div class="two">
+        ${boss && (v.phase === 'over' || !room.online) ? btn('restart', 'pill', 'Нова партія') : ''}${bust && !v.ended ? btn('rebuy', boss && (v.phase === 'over' || !room.online) ? 'btn' : 'pill', 'Докупити ' + num(v.cfg.stack)) : btn('quit', 'btn', 'Вийти')}</div></div>`;
     } else if (me && me.away) { key = 'away'; html = `<div class="msg"><p>Кілька ходів минули без тебе, тож зараз ти не в грі</p>${btn('back', 'pill', 'Повернутись за стіл')}</div>`; }
     else if (v.phase === 'wait') { key = 'wait'; html = `<div class="msg"><p>Чекаємо, поки хтось повернеться за стіл</p>${btn('share', 'pill', 'Запросити')}</div>`; }
     else if (me && !me.in) { key = 'next'; html = '<div class="msg"><p>Сядеш у гру з наступної роздачі</p></div>'; }
@@ -344,7 +382,7 @@
   }
   const DO = {
     fold: () => act('fold'), check: () => act('check'), call: () => act('call'), raise: () => { ui.raise = v.legal.min; dock(); clock(); }, noraise: () => { ui.raise = null; dock(); clock(); }, bet: () => act('raise', ui.raise),
-    pre: () => { ui.pre = !ui.pre; dock(); }, rebuy: () => room.do('rebuy'), watch: () => room.do('watch'), restart: () => room.do('restart'), back: () => room.do('back'), quit, share,
+    pre: () => { ui.pre = !ui.pre; dock(); }, rebuy: () => room.do('rebuy'), restart: () => room.do('restart'), back: () => room.do('back'), quit, share,
   };
   $('acts').onclick = e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](); };
 
@@ -378,11 +416,11 @@
   function menu() {
     const boss = room.isHost && v.phase !== 'lobby', sw = (k, t) => `<button class="sw" data-sw="${k}" aria-pressed="${!!set[k]}">${t}<i></i></button>`;
     sheet(`<h2>${room.online ? 'Стіл ' + esc(room.code) : 'Гра з ботами'}</h2><div class="stack">${room.online ? '<button class="pill" id="mShare">Запросити друзів</button>' : ''}
-      <div>${sw('sound', 'Звук')}${sw('dark', 'Чорні карти')}</div><button class="btn" id="mHelp">Комбінації та правила</button>${boss ? '<button class="btn" id="mNew">Почати гру спочатку</button>' : ''}<button class="btn" id="mQuit" style="color:var(--red)">${room.online ? 'Вийти зі столу' : 'На головну'}</button></div>
+      <div>${sw('sound', 'Звук')}${sw('dark', 'Чорні карти')}</div><button class="btn" id="mHelp">Комбінації та правила</button>${boss && room.online && v.phase !== 'over' && Me.pending() ? '<button class="btn" id="mEnd">Завершити партію й порахувати фішки</button>' : ''}${boss ? `<button class="btn" id="mNew">Почати гру спочатку${!room.online && Me.pending() ? '<br><small>Ця партія зарахується як поразка</small>' : ''}</button>` : ''}<button class="btn" id="mQuit" style="color:var(--red)">${room.online ? 'Вийти зі столу' : 'На головну'}</button></div>
       ${log.length ? `<h3>Хід гри</h3><div class="log" id="mLog">${log.map(x => x.startsWith('<b>') ? x : `<span>${x}</span>`).join('')}</div>` : ''}`, d => {
       for (const b of d.querySelectorAll('.sw')) b.onclick = () => { flip(b.dataset.sw); b.setAttribute('aria-pressed', !!set[b.dataset.sw]); };
-      if ($('mShare')) $('mShare').onclick = share; $('mHelp').onclick = help; $('mQuit').onclick = quit;
-      if ($('mNew')) $('mNew').onclick = () => { shut(); room.do('restart'); };
+      if ($('mShare')) $('mShare').onclick = share; $('mHelp').onclick = help; $('mQuit').onclick = out; if ($('mEnd')) $('mEnd').onclick = () => { shut(); room.do('finish'); };
+      if ($('mNew')) $('mNew').onclick = () => { shut(); if (!room.online) { Me.resign(v); } room.do('restart'); };
       if ($('mLog')) $('mLog').scrollTop = 1e6;
     });
   }
@@ -392,12 +430,17 @@
     sheet(`<h2>Комбінації та правила</h2><div class="combo">${L.map(([n, c]) => `<div>${n}<span>${P(c)}</span></div>`).join('')}</div>
       <h3>Як грати</h3><p>Кожен отримує дві закриті карти. На стіл викладають пʼять спільних: три, потім одну й ще одну. Найкраща пʼятірка із семи карт забирає банк, або всі інші скидають раніше.</p>
       <h3>Слова за столом</h3><p><b>Блайнди</b>: обовʼязкові ставки двох гравців після дилера.<br><b>Чек</b>: пропустити, якщо ніхто не ставив.<br><b>Кол</b>: зрівняти ставку.<br><b>Рейз</b>: підняти її.<br><b>Фолд</b>: скинути карти.<br><b>Ол-ін</b>: поставити все.</p>
-      <h3>Чесність</h3><p>Фішки віртуальні, купити чи вивести їх не можна. Онлайн карти здає телефон хоста, чужі карти до тебе не приходять до розкриття. Сам хост теоретично може підглянути, тож грай із тими, кому довіряєш.</p>`);
+      <h3>Чесність</h3><p>Фішки віртуальні, купити чи вивести їх не можна. Онлайн карти здає телефон хоста, чужі карти до тебе не приходять до розкриття. Сам хост теоретично може підглянути, тож грай із тими, кому довіряєш.</p>
+      <h3>Рейтинг</h3><p>Працює як у шахах: старт 1000, за перемогу над сильнішими дають більше. Партія рахується з третьої роздачі й закінчується, коли в тебе всі фішки або жодної. Докупка партію не рятує. Рейтинг рахує твій телефон, тож він для своїх, а не для турнірів.</p>`);
   }
 
   /* ---------- старт ---------- */
+  Cabinet.init({ sheet, shut, toast, screen, home, who, set, keep, seg, segs, copy, fx, inClaude, dlg, call, url: link, share: shareLink, solo: () => $('goSolo').click() });
   document.body.classList.toggle('dark', set.dark); sound(); home();
+  const look = x => { if (x.name) set.name = String(x.name).slice(0, 14); if (x.ava >= 0) set.ava = x.ava | 0; keep(); if ($('home').classList.contains('on')) home(); }; // акаунт приїхав з іншого пристрою
+  Cloud.start(() => ({ ...who(), name: set.name || (Me.d.hands ? 'Гравець' : '') }), { look, changed: () => { Cabinet.refresh(); if (v && v.phase === 'lobby') lobby(); }, request: c => { toast(c.name + ' хоче дружити'); fx('turn'); Cabinet.refresh(); }, call: called });
   function route() {
+    const fr = location.hash.match(/^#u-([A-Z0-9]{6})$/i); if (fr) { history.replaceState(null, '', location.pathname + location.search); if (!inClaude && !room) named(() => { Cabinet.open('Fr'); Cabinet.addSheet(fr[1].toUpperCase()); }); return; }
     const code = Net.cleanCode(location.hash.slice(1)); if (inClaude || code.length !== 5 || room) return;
     const s = Net.Room.saved(code); s ? rejoin(s) : joinSheet(code);
   }

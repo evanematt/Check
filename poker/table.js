@@ -36,7 +36,7 @@ class Table {
     }
     this.deadline = 0;
     if (g.phase === 'show') {
-      if (me && me.stack === 0 && !this.watching) return; // у грі з ботами чекаємо, чи людина докупиться
+      if (me && me.stack === 0) return; // у грі з ботами чекаємо, чи людина докупиться
       return later(g.result.show ? 5500 : 2600 * fast, () => this.next());
     }
   }
@@ -57,16 +57,20 @@ class Table {
     const g = this.g;
     g.seats = g.seats.filter(s => !s.left);
     for (const s of g.seats) Object.assign(s, { stack: g.cfg.stack, buys: 1, total: 0, bet: 0, in: false, cards: [] });
-    g.hand = 0; g.dealerId = null; this.watching = false; this.next(); this.changed();
+    g.gid = Engine.gid(); g.ended = false; g.hand = 0; g.dealerId = null; this.next(); this.changed();
+  }
+  finish() { // хост закриває партію достроково, місця рахуються за фішками
+    const g = this.g; if (g.phase === 'lobby' || g.phase === 'over') return;
+    if (g.phase === 'play') Engine.voidHand(g);
+    g.phase = 'over'; g.ended = true; this.mv++; this.changed();
   }
   rebuy(id) {
     const s = this.seat(id), g = this.g;
-    if (!s || s.stack > 0 || (s.in && g.phase === 'play')) return;
-    s.stack = g.cfg.stack; s.buys++; this.watching = false;
+    if (!s || g.ended || s.stack > 0 || (s.in && g.phase === 'play')) return;
+    s.stack = g.cfg.stack; s.buys++;
     if (g.phase === 'over' || g.phase === 'wait' || (!this.online && g.phase === 'show')) this.next();
     this.changed();
   }
-  watch() { this.watching = true; if (this.g.phase === 'show') { this.next(); this.changed(); } }
   say(id, i) {
     if (!this.seat(id) || !(i >= 0 && i < 8)) return;
     this.says = this.says.filter(s => s.id !== id && Date.now() - s.at < 4000);
@@ -80,7 +84,7 @@ class Table {
   }
   sit(p) {
     const s = Engine.addSeat(this.g, p);
-    if (s) { s.miss = 0; if (this.g.phase === 'wait' || this.g.phase === 'over') this.next(); this.changed(); }
+    if (s) { s.miss = 0; if (this.g.phase === 'wait' || (this.g.phase === 'over' && !this.g.ended)) this.next(); this.changed(); }
     return s;
   }
   back(id) {

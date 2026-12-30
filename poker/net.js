@@ -132,7 +132,7 @@ const Net = (() => {
         }
       }
     }
-    hi() { if (!this.isHost) this.wire.send({ k: 'hi', id: me.id, pub: me.pub, name: this.who.name, ava: this.who.ava }); }
+    hi() { if (!this.isHost) this.wire.send({ k: 'hi', id: me.id, pub: me.pub, name: this.who.name, ava: this.who.ava, card: this.who.card }); }
 
     /* хост */
     lead(g, term) {
@@ -162,11 +162,11 @@ const Net = (() => {
       if (typeof m.pub !== 'string' || idOf(m.pub) !== m.id || m.pub.length !== 87) return;
       if (m.id === me.id) return this.wire.send({ k: 'dup', id: m.id }); // та сама людина у другій вкладці
       if (this.banned.has(m.id)) return this.wire.send({ k: 'no', id: m.id });
-      const s = this.table.seat(m.id);
+      const s = this.table.seat(m.id), card = Me.clean(m.card);
       this.pubs[m.id] = m.pub; this.seen[m.id] = Date.now();
-      if (s && !s.left) { if (this.lost.delete(m.id)) this.table.back(m.id); return; }
+      if (s && !s.left) { if (JSON.stringify(card) !== JSON.stringify(s.card)) { s.card = card; this.publish(); } if (this.lost.delete(m.id)) this.table.back(m.id); return; }
       if (s) return;
-      const p = { id: m.id, name: String(m.name || 'Гравець').slice(0, 14), ava: Math.min(7, Math.max(0, m.ava | 0)) };
+      const p = { id: m.id, name: String(m.name || 'Гравець').slice(0, 14), ava: Math.min(7, Math.max(0, m.ava | 0)), card };
       if (this.table.sit(p)) return;
       const bot = this.table.g.seats.find(x => x.bot); // людина важливіша за бота
       if (this.table.g.seats.some(x => x.left)) return;
@@ -188,6 +188,7 @@ const Net = (() => {
       else if (!boss) return;
       else if (o.t === 'start') T.start();
       else if (o.t === 'restart') T.restart();
+      else if (o.t === 'finish') T.finish();
       else if (o.t === 'bot') T.addBot(o.level);
       else if (o.t === 'kick') { if (!o.id.startsWith('bot-')) { this.banned.add(o.id); this.wire.send({ k: 'no', id: o.id }); } T.leave(o.id); }
       else if (o.t === 'cfg') { Object.assign(T.g.cfg, o.cfg); if (T.g.phase === 'lobby') for (const s of T.g.seats) s.stack = T.g.cfg.stack; T.changed(); }
@@ -231,7 +232,7 @@ const Net = (() => {
     }
     takeover(left) {
       const v = this.last, old = this.host.id;
-      const g = { ...Engine.newGame(v.cfg), hand: v.hand, dealerId: v.dealerId, phase: v.phase, seats: v.seats.map(({ n, ...s }) => ({ ...s, cards: [], acted: false, miss: 0 })) };
+      const g = { ...Engine.newGame(v.cfg), gid: v.gid, ended: v.ended, hand: v.hand, dealerId: v.dealerId, phase: v.phase, seats: v.seats.map(({ n, ...s }) => ({ ...s, cards: [], acted: false, miss: 0 })) };
       if (g.phase === 'play' || g.phase === 'show') { Engine.voidHand(g); g.phase = 'wait'; }
       const o = g.seats.find(s => s.id === old); if (o) { if (left) g.seats.splice(g.seats.indexOf(o), 1); else o.away = true; }
       this.quiet = 0; this.handover = false; this.lead(g, this.term + 1);
@@ -267,12 +268,12 @@ const Net = (() => {
       const g = this.table.g; store.set('river-solo', g.phase === 'over' ? null : g);
       this.last = { ...this.table.view('me'), hostId: 'me' }; this.cb.view(this.last, this);
     }
-    do(t, a = {}) { const T = this.table; ({ act: () => T.act('me', a.a, a.v, a.mv), say: () => T.say('me', a.i), rebuy: () => T.rebuy('me'), restart: () => T.restart(), watch: () => T.watch() }[t] || (() => {}))(); }
+    do(t, a = {}) { const T = this.table; ({ act: () => T.act('me', a.a, a.v, a.mv), say: () => T.say('me', a.i), rebuy: () => T.rebuy('me'), restart: () => T.restart() }[t] || (() => {}))(); }
     leave() { this.gone = true; this.table.stop(); }
   }
 
   const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), n => ABC[n % ABC.length]).join('');
   const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  return { Room, Solo, newCode, cleanCode, store };
+  return { Room, Solo, Wire, newCode, cleanCode, store };
 })();
