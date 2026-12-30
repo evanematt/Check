@@ -5,7 +5,7 @@
   const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const inClaude = 'claude' in window || /claude/.test(location.hostname); // у вікні Claude сокети закриті, тож онлайн живе на сайті
-  const SAY = ['Блеф!', 'Красиво', 'Ну ти даєш', 'Думай швидше', 'Нічого собі', 'Дякую за фішки', 'Ой', 'Ще по одній?'];
+  const SAY = ['Іди нахуй, дура', 'Та що ти блефуєш', 'Гамно', 'Сука, нахуй', 'Что? Не слышу'];
   const LEVEL = ['Легкі', 'Середні', 'Сильні'];
 
   const set = { name: '', ava: Math.floor(Math.random() * 8), sound: true, dark: false, bots: 3, level: 1, stack: 2000, grow: true, time: 30, ...store.get('river-set') };
@@ -67,7 +67,7 @@
   $('goHelp').onclick = () => help();
   function home() {
     screen('home'); const D = Me.d, ch = D.look.chip && Look.chipOf(D.look.chip);
-    $('whoAva').innerHTML = Look.stampAva(set.ava, D.look.c); $('whoName').textContent = set.name || 'Гравець'; $('whoRank').textContent = Me.rank(D.elo) + ' · ' + D.elo;
+    $('whoAva').innerHTML = Look.stampAva(set.ava, D.look.c, D.look.pic); $('whoName').textContent = set.name || 'Гравець'; $('whoRank').textContent = Me.rank(D.elo) + ' · ' + D.elo;
     $('whoPen').innerHTML = (D.streak ? `<span class="fl">${Look.dd(25)}${D.streak}</span>` : '') + (ch ? Look.dd(ch.i, 'cc') : '') + (D.streak || ch ? '' : Art.icon('pen')); Cabinet.badge();
     const g = Net.Solo.saved(), r = !inClaude && Net.Room.saved();
     $('resume').innerHTML = (r ? `<button class="btn" id="reRoom">Повернутись за стіл ${esc(r.code)}</button>` : '') + (g ? '<button class="btn" id="reSolo">Продовжити гру з ботами</button>' : '');
@@ -75,14 +75,15 @@
     if (g) $('reSolo').onclick = () => { begin(); room = Net.Solo.resume(g, who(), cb); };
   }
   function profile(then) {
-    let ava = set.ava;
-    sheet(`<h2>${then ? 'Хто сідає за стіл?' : 'Твій гравець'}</h2><div class="avs">${Art.NAMES.map((n, i) => `<button aria-label="${n}" aria-pressed="${i === ava}" data-i="${i}">${Art.avatar(i)}</button>`).join('')}</div>
+    let ava = set.ava, own = !!Me.d.look.pic; const L = Me.d.look;
+    sheet(`<h2>${then ? 'Хто сідає за стіл?' : 'Твій гравець'}</h2><div class="avs">${Art.NAMES.map((n, i) => `<button aria-label="${n}" aria-pressed="${!own && i === ava}" data-i="${i}">${Art.avatar(i)}</button>`).join('')}${L.art ? `<button aria-label="Мій малюнок" aria-pressed="${own}" data-i="own">${Doodle.html(L.art)}</button>` : ''}<button class="dwn" aria-label="${L.art ? 'Змінити свій малюнок' : 'Намалювати себе'}" data-i="draw">${Art.icon('pen')}</button></div>
       <label class="fld">Імʼя<input id="pName" maxlength="14" autocomplete="nickname" value="${esc(set.name)}" placeholder="Як тебе звати за столом"></label><button class="pill" id="pOk">${then ? 'Далі' : 'Зберегти'}</button>`, d => {
-      d.querySelector('.avs').onclick = e => { const b = e.target.closest('button'); if (!b) return; ava = +b.dataset.i; for (const x of d.querySelectorAll('.avs button')) x.setAttribute('aria-pressed', x === b); };
-      const ok = () => { set.ava = ava; set.name = $('pName').value.trim().slice(0, 14); keep(); if (!room) home(); shut(); if (then) then(); };
+      d.querySelector('.avs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = b.dataset.i; if (i === 'draw') { const nm = $('pName').value; return Doodle.open(L.art, DX, t => { L.art = L.pic = t; set.name = nm.trim().slice(0, 14); keep(); Me.save(); if (!room) home(); profile(then); }); } own = i === 'own'; if (!own) ava = +i; for (const x of d.querySelectorAll('.avs button')) x.setAttribute('aria-pressed', x === b); };
+      const ok = () => { L.pic = own ? L.art : ''; Me.save(); set.ava = ava; set.name = $('pName').value.trim().slice(0, 14); keep(); if (!room) home(); shut(); if (then) then(); };
       $('pOk').onclick = ok; $('pName').onkeydown = e => { if (e.key === 'Enter') ok(); };
     });
   }
+  const DX = { sheet, shut, toast, seg, segs };
   const named = f => set.name ? f() : profile(f);
 
   $('goSolo').onclick = () => sheet(`<h2>Гра з ботами</h2>
@@ -140,6 +141,7 @@
   const cb = {
     view(x, r) { if (!room) room = r; else if (room !== r) return; const first = !v; prev = v; v = x; at = Date.now(); if (first && $('noSeek')) { dlg.onclose = null; shut(); } const got = Me.watch(v); draw(); if (got) Cabinet.event(got); },
     link(up) { $('net').hidden = up || !v; $('net').textContent = 'Звʼязок зник, відновлюємо…'; if (up && v) $('net').hidden = true; },
+    pic() { if (v) draw(); }, // доїхав намальований аватар
     lost() { if (!v && room) seeking(room.code, 'Поки ніхто не відповідає. Перевір код і чи відкрита гра в хоста. Ми й далі шукаємо.'); },
     quiet() { $('net').hidden = false; $('net').textContent = 'Хост мовчить, чекаємо…'; setTimeout(() => { if (room && room.quiet < 5) $('net').hidden = true; }, 4000); },
     full() { quit(); toast('За столом уже немає місця'); },
@@ -177,11 +179,11 @@
     screen('lobby'); const boss = room.isHost, n = v.seats.length;
     $('code').textContent = room.code; $('count').textContent = n + ' з 6';
     const FR = Object.values(Me.d.friends).filter(f => !v.seats.some(s => s.card && s.card.code === f.card.code)).sort((a, b) => (a.seen ?? 1e9) - (b.seen ?? 1e9));
-    put($('lobFr'), FR.length ? `<h2>Покликати друга</h2><div class="frs">${FR.map(f => `<button data-f="${f.card.code}">${Look.stampAva(f.card.ava, f.card.look.c)}<span>${f.seen < 100 ? '<i class="dot"></i>' : ''}${esc(f.card.name)}</span></button>`).join('')}</div>` : '');
+    put($('lobFr'), FR.length ? `<h2>Покликати друга</h2><div class="frs">${FR.map(f => `<button data-f="${f.card.code}">${Look.stampAva(f.card.ava, f.card.look.c, f.card.look.pic)}<span>${f.seen < 100 ? '<i class="dot"></i>' : ''}${esc(f.card.name)}</span></button>`).join('')}</div>` : '');
     $('lobSeats').innerHTML = Array.from({ length: 6 }, (_, i) => {
       const s = v.seats[i];
       if (!s) return boss ? `<button class="sl free" data-bot>${Art.icon('plus')}Бот</button>` : '<div class="sl free">Вільно</div>';
-      return `<div class="sl ${s.away ? 'off' : ''}"><div class="av" data-p="${i}">${Art.avatar(s.ava)}${ownChip(s)}</div><b>${esc(s.name)}</b><small>${s.away ? 'Не тут' : s.id === v.hostId ? 'Хост' : s.bot ? ['Легкий', 'Середній', 'Сильний'][s.level] : s.id === room.id ? 'Це ти' : 'За столом'}</small>${boss && s.id !== room.id ? `<button class="k" data-kick="${esc(s.id)}" aria-label="Прибрати: ${esc(s.name)}">${Art.icon('x')}</button>` : ''}</div>`;
+      return `<div class="sl ${s.away ? 'off' : ''}"><div class="av" data-p="${i}">${face(s)}${ownChip(s)}</div><b>${esc(s.name)}</b><small>${s.away ? 'Не тут' : s.id === v.hostId ? 'Хост' : s.bot ? ['Легкий', 'Середній', 'Сильний'][s.level] : s.id === room.id ? 'Це ти' : 'За столом'}</small>${boss && s.id !== room.id ? `<button class="k" data-kick="${esc(s.id)}" aria-label="Прибрати: ${esc(s.name)}">${Art.icon('x')}</button>` : ''}</div>`;
     }).join('');
     const c = v.cfg, key = JSON.stringify([boss, c]);
     if (ui.key !== key) {
@@ -224,6 +226,7 @@
     if (!s.in) return v.phase === 'play' ? ['Чекає', ''] : ['', ''];
     return s.last ? [ACT[s.last.t], s.last.t] : ['', ''];
   }
+  const face = s => Look.face(s.ava, !s.bot && s.card && s.card.look && s.card.look.pic);
   const chipIx = s => { const c = s.card && s.card.look && Look.chipOf(s.card.look.chip); return c ? c.i : -1; };
   const ownChip = s => { const i = chipIx(s); return i < 0 ? '' : Look.dd(i, 'own'); };
   const betHtml = s => { if (!s.bet) return ''; const i = chipIx(s), p = Art.pile(s.bet, i < 0 ? 2 : 1); return (i < 0 ? p : p.slice(0, -7) + Look.dd(i) + '</span>') + num(s.bet); };
@@ -252,9 +255,10 @@
     for (const [id, el] of seats) if (!ids.has(id)) { el.remove(); seats.delete(id); }
     for (const s of list) {
       let el = seats.get(s.id);
-      if (!el) { el = document.createElement('div'); el.className = 'seat'; el.innerHTML = '<div class="av"><span class="st"></span><div class="mini"></div></div><div class="nm"></div><div class="sk"></div><div class="bet bt"></div>'; el.firstChild.insertAdjacentHTML('afterbegin', Art.avatar(s.ava)); el.firstChild.onclick = () => { const x = v && v.seats.find(y => y.id === s.id); if (x) Cabinet.peek(x); }; $('opps').append(el); seats.set(s.id, el); }
+      if (!el) { el = document.createElement('div'); el.className = 'seat'; el.innerHTML = '<div class="av"><span class="st"></span><div class="mini"></div></div><div class="nm"></div><div class="sk"></div><div class="bet bt"></div>'; el.firstChild.insertAdjacentHTML('afterbegin', '<i class="ava"></i>'); el.firstChild.onclick = () => { const x = v && v.seats.find(y => y.id === s.id); if (x) Cabinet.peek(x); }; $('opps').append(el); seats.set(s.id, el); }
       const q = c => el.querySelector(c), [t, c] = stat(s);
       text(q('.st'), t); q('.st').className = 'st c-' + c;
+      const fc = face(s); if (el._f !== fc) { el._f = fc; q('.av>.ava').outerHTML = fc; }
       const oc = chipIx(s), ow = q('.own'); if (el._c !== oc) { el._c = oc; if (ow) ow.remove(); if (oc >= 0) q('.av').insertAdjacentHTML('beforeend', ownChip(s)); }
       text(q('.nm'), s.name); text(q('.sk'), num(s.stack)); put(q('.bt'), betHtml(s));
       el.classList.toggle('act', v.turn >= 0 && v.seats[v.turn].id === s.id);
@@ -312,7 +316,7 @@
       if (wins.includes(room.id)) fx('win');
     }
     if (log.length > 150) log.splice(0, log.length - 150);
-    for (const s of v.says) if (!shown.has(s.n)) { shown.add(s.n); bubble(s.id, SAY[s.i]); }
+    for (const s of v.says) if (!shown.has(s.n)) { shown.add(s.n); bubble(s.id, s.t); }
     if (v.turn === v.me && v.me >= 0 && !(p && p.turn === v.me && p.mv === v.mv)) {
       if (ui.pre && !v.legal.check) { ui.pre = null; const mv = v.mv; setTimeout(() => room && v && v.mv === mv && v.legal && act('fold'), 350); }
       else if (ui.pre) { ui.pre = null; const mv = v.mv; setTimeout(() => room && v && v.mv === mv && v.legal && act('check'), 350); }
@@ -326,7 +330,7 @@
   function bubble(id, t) {
     const host = id === room.id ? document.querySelector('.mine .left') : seats.get(id); if (!host || !t) return;
     host.querySelectorAll('.bub').forEach(b => b.remove());
-    const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; host.append(b); setTimeout(() => b.remove(), 2600);
+    const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; host.append(b); setTimeout(() => b.remove(), 2600 + t.length * 40);
   }
 
   /* ---------- годинник ходу ---------- */
@@ -344,9 +348,14 @@
   const sound = () => { $('snd').innerHTML = Art.icon(set.sound ? 'on' : 'off'); $('snd').setAttribute('aria-pressed', set.sound); };
   const flip = k => { set[k] = !set[k]; keep(); sound(); document.body.classList.toggle('dark', set.dark); };
   $('snd').onclick = () => flip('sound');
-  $('sayBox').innerHTML = SAY.map((t, i) => `<button data-i="${i}">${t}</button>`).join('');
-  $('sayBtn').onclick = e => { e.stopPropagation(); $('sayBox').style.bottom = $('dock').offsetHeight + 8 + 'px'; $('sayBox').hidden = !$('sayBox').hidden; };
-  $('sayBox').onclick = e => { if (e.target.dataset.i) room.do('say', { i: +e.target.dataset.i }); };
+  $('sayBox').innerHTML = SAY.map((t, i) => `<button data-i="${i}">${t}</button>`).join('') + `<form id="sayForm"><input id="sayIn" maxlength="60" placeholder="Напиши своє" aria-label="Своя репліка" autocomplete="off" enterkeyhint="send"><button class="round" aria-label="Надіслати">${Art.icon('send')}</button></form>`;
+  $('sayBtn').onclick = e => { e.stopPropagation(); $('sayBox').hidden = !$('sayBox').hidden; liftSay(); };
+  // клавіатура телефона не змінює висоту сторінки, тому панель піднімаємо над нею самі
+  const vv = window.visualViewport, liftSay = () => { if ($('sayBox').hidden) return; const kb = vv ? $('game').getBoundingClientRect().bottom - vv.offsetTop - vv.height : 0; $('sayBox').style.bottom = Math.max($('dock').offsetHeight, kb) + 8 + 'px'; };
+  if (vv) { vv.addEventListener('resize', liftSay); vv.addEventListener('scroll', liftSay); }
+  $('sayBox').onclick = e => { if (e.target.dataset.i) room.do('say', { s: SAY[e.target.dataset.i] }); else e.stopPropagation(); };
+  $('sayIn').onblur = () => scrollTo(0, 0);
+  $('sayForm').onsubmit = e => { e.preventDefault(); const s = $('sayIn').value.trim(); if (!s) return $('sayIn').focus(); room.do('say', { s }); $('sayIn').value = ''; $('sayIn').blur(); $('sayBox').hidden = true; };
   document.addEventListener('click', () => { $('sayBox').hidden = true; });
 
   function dock() {
@@ -405,6 +414,7 @@
     to(l.min);
   }
   addEventListener('keydown', e => {
+    if (e.target.id === 'sayIn') { if (e.key === 'Escape') { e.target.blur(); $('sayBox').hidden = true; } return; } // літери в полі не мають ставати ходами
     if (!v || dlg.open || e.metaKey || e.ctrlKey || e.altKey || !v.legal || !$('game').classList.contains('on')) return;
     const k = e.code; if (e.target.tagName === 'BUTTON' && k === 'Enter') return;
     if (ui.raise !== null) { if (k === 'Enter') DO.bet(); else if (k === 'Escape') DO.noraise(); return; }

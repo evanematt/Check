@@ -20,7 +20,7 @@ const Me = (() => {
   const blank = () => ({
     v: 1, rev: 0, code: rand(6), secret: rand(26), elo: START, peak: START, games: 0, wins: 0, streak: 0, best: 0, hands: 0, taken: 0, big: 0, human: 0,
     combo: Array(10).fill(0), top: null, hist: [], days: {}, chips: {}, friends: {}, reqs: {}, bots: {}, match: null,
-    look: { p: Math.floor(Math.random() * 10), c: Math.floor(Math.random() * 10), f: 0, line: '', chip: '', st: [] },
+    look: { p: Math.floor(Math.random() * 10), c: Math.floor(Math.random() * 10), f: 0, line: '', chip: '', pic: '', art: '', st: [] }, // art: власний малюнок, pic: він же, коли обраний замість персонажа
   });
   let d = null; const subs = [];
   function load(raw) {
@@ -28,6 +28,19 @@ const Me = (() => {
     const b = blank(); d = raw && raw.v === 1 ? { ...b, ...raw, look: { ...b.look, ...raw.look } } : b; return d;
   }
   function save(quiet) { d.rev++; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} if (!quiet) subs.forEach(f => f()); }
+
+  /* ---------- намальовані аватари ---------- */
+  // Рядок малюнка (див. doodle.js) важкий, тому за столом ходить лише «#відбиток», а сам малюнок net.js передає окремо один раз.
+  const pics = (() => {
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', MAX = 2400, M = new Map();
+    const ok = t => typeof t === 'string' && t.length > 5 && t.length <= MAX && /^[\w-](\.[\w-]{5,})+$/.test(t) && t.split('.').slice(1).every(q => q.length % 2);
+    function hash(t) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a ^= b >>> 15; b ^= a >>> 13; return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
+    function put(t) { if (!ok(t)) return ''; const h = '#' + hash(t); M.delete(h); M.set(h, t); if (M.size > 60) M.delete(M.keys().next().value); return h; }
+    const isRef = t => typeof t === 'string' && /^#[a-z0-9]{2,16}$/.test(t);
+    const get = t => isRef(t) ? M.get(t) || '' : ok(t) ? t : ''; // '' = ще не маємо
+    const slim = c => { const t = c && c.look && c.look.pic; return t && !isRef(t) ? { ...c, look: { ...c.look, pic: put(t) } } : c; };
+    return { ABC, MAX, ok, hash, put, get, isRef, slim };
+  })();
 
   /* ---------- публічна візитка ---------- */
   const int = (x, a, b) => Math.min(b, Math.max(a, Math.round(Number(x)) || 0)), str = (x, n) => String(x == null ? '' : x).slice(0, n);
@@ -38,7 +51,7 @@ const Me = (() => {
     const l = c.look && typeof c.look === 'object' ? c.look : {};
     return {
       code: str(c.code, 6).toUpperCase().replace(/[^A-Z0-9]/g, ''), name: str(c.name, 14) || 'Гравець', ava: int(c.ava, 0, 7), elo: int(c.elo, 100, 3500), games: int(c.games, 0, 1e6), wins: int(c.wins, 0, 1e6), streak: int(c.streak, 0, 1e6), best: int(c.best, 0, 1e6),
-      look: { p: int(l.p, 0, 9), c: int(l.c, 0, 9), f: int(l.f, 0, 5), line: str(l.line, 28), chip: chipIds.has(l.chip) ? l.chip : '', st: (Array.isArray(l.st) ? l.st : []).slice(0, 6).filter(Array.isArray).map(s => [int(s[0], 0, 31), int(s[1], 0, 100), int(s[2], 0, 100), int(s[3], -180, 180), int(s[4], 50, 200)]) },
+      look: { p: int(l.p, 0, 9), c: int(l.c, 0, 9), f: int(l.f, 0, 5), line: str(l.line, 28), chip: chipIds.has(l.chip) ? l.chip : '', pic: pics.get(l.pic) || (pics.isRef(l.pic) ? l.pic : ''), st: (Array.isArray(l.st) ? l.st : []).slice(0, 6).filter(Array.isArray).map(s => [int(s[0], 0, 31), int(s[1], 0, 100), int(s[2], 0, 100), int(s[3], -180, 180), int(s[4], 50, 200)]) },
     };
   }
   const card = who => clean({ code: d.code, name: who.name, ava: who.ava, elo: d.elo, games: d.games, wins: d.wins, streak: d.streak, best: d.best, look: d.look });
@@ -127,6 +140,6 @@ const Me = (() => {
   function request(c) { c = clean(c); if (!c || c.code.length !== 6 || c.code === d.code || d.friends[c.code]) return false; if (Object.keys(d.reqs).length > 30 && !d.reqs[c.code]) return false; d.reqs[c.code] = { card: c, at: Date.now() }; save(); return true; }
 
   load(typeof localStorage === 'undefined' ? null : undefined);
-  return { get d() { return d; }, load, save, on: f => subs.push(f), blank, clean, card, delta, watch, resign, pending, befriend, unfriend, request, unlock, rank, RANKS, CHIPS, CAT, BOT_ELO, START, MIN_HANDS, dayKey };
+  return { get d() { return d; }, load, save, on: f => subs.push(f), blank, clean, card, delta, watch, resign, pending, befriend, unfriend, request, unlock, pics, rank, RANKS, CHIPS, CAT, BOT_ELO, START, MIN_HANDS, dayKey };
 })();
 if (typeof module !== 'undefined') module.exports = Me;
