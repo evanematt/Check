@@ -35,15 +35,15 @@ create or replace function public.river_save(p_code text, p_secret text, p_base 
 language plpgsql security definer set search_path = '' as $$
 declare r public.river_people;
 begin
-  if length(p_secret) < 20 then return '{"error":"secret"}'; end if;
+  if p_secret is null or length(p_secret) < 20 then return '{"error":"secret"}'; end if;
   select * into r from public.river_people where code = p_code for update;
   if not found then
     insert into public.river_people(code, secret, card, data, rev) values (p_code, public.river_hash(p_secret), p_card, p_data, 1) on conflict do nothing;
     if not found then return '{"error":"taken"}'; end if;
     return '{"rev":1}';
   end if;
-  if r.secret <> public.river_hash(p_secret) then return '{"error":"taken"}'; end if;
-  if r.rev <> p_base then return jsonb_build_object('conflict', true, 'rev', r.rev, 'data', r.data, 'card', r.card); end if;
+  if r.secret is distinct from public.river_hash(p_secret) then return '{"error":"taken"}'; end if;
+  if r.rev is distinct from p_base then return jsonb_build_object('conflict', true, 'rev', r.rev, 'data', r.data, 'card', r.card); end if;
   update public.river_people set card = p_card, data = p_data, rev = r.rev + 1, seen = now() where code = p_code;
   return jsonb_build_object('rev', r.rev + 1);
 end $$;

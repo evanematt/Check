@@ -74,7 +74,7 @@ const Cabinet = (() => {
       <div class="facts" ${d.hist.length > 1 ? 'style="margin-top:18px"' : ''}>${f('Партій', num(d.games))}${f('Перемог', num(d.wins))}${f('Кращий стрік', d.best)}${f('Роздач', num(d.hands))}${f('Забрано банків', num(d.taken))}${f('Рекордний банк', num(d.big))}
       ${d.top ? `<div class="w"><span><small>Найкраща рука</small><b>${esc(d.top.n)}</b></span><span>${d.top.c.map(x => Art.card(x)).join('')}</span></div>` : ''}</div>
       ${d.hist.length ? `<h2 style="margin-top:8px">Останні партії</h2><div class="games">${d.hist.slice(-6).reverse().map(([t, e, dl, p, n]) => { const D = new Date(t); return `<div><small>${D.getDate()} ${MONG[D.getMonth()]}</small><span>${p} місце з ${n}</span><span class="${dir(dl)}">${signed(dl)}</span><b>${e}</b></div>`; }).join('')}</div>` : ''}
-      ${!X.inClaude && Cloud.state === 'on' ? '<button class="link" id="vMove" style="margin-top:14px;width:100%">Перенести акаунт на інший пристрій</button>' : ''}</div>`;
+      ${!X.inClaude && Cloud.state !== 'none' ? '<button class="link" id="vMove" style="margin-top:14px;width:100%">Перенести акаунт на інший пристрій</button>' : ''}</div>`;
     const F = flipper(root); $('vEdit').onclick = () => startEdit(F); $('vChip').onclick = () => show('Chips'); if ($('vMove')) $('vMove').onclick = moveSheet;
     if ($('spark')) spark($('spark'), [[0, d.hist[0][1] - d.hist[0][2]], ...d.hist].slice(-60));
     return F.stop;
