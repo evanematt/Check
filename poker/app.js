@@ -4,7 +4,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
-  const inClaude = 'claude' in window; // у вікні Claude сокети закриті, тож онлайн живе на сайті
+  const inClaude = 'claude' in window || /claude/.test(location.hostname); // у вікні Claude сокети закриті, тож онлайн живе на сайті
   const SAY = ['Блеф!', 'Красиво', 'Ну ти даєш', 'Думай швидше', 'Нічого собі', 'Дякую за фішки', 'Ой', 'Ще по одній?'];
   const LEVEL = ['Легкі', 'Середні', 'Сильні'];
 
