@@ -45,8 +45,9 @@
 /* власна візитка */
 .flip{perspective:1100px;touch-action:pan-y;cursor:grab;margin-top:6px}
 .flip>div{position:relative;transform-style:preserve-3d;transform:rotateX(calc(var(--rx,0)*1deg)) rotateY(calc(var(--ry,0)*1deg))}
-.flip .vc{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.vback{position:absolute;inset:0;transform:rotateY(180deg);border-radius:20px;background:#f6f3ea;color:#1c1a16;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:5% 6%;display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(#1c1a1638 .8px,#0000 1px);background-size:13px 11px;-webkit-user-select:none;user-select:none;text-align:left}
+/* Safari не ховає зворот елемента з власними шарами всередині, тому сторону вмикає клас turned, а не backface-visibility */
+.flip .vback,.flip .turned>#vFront{visibility:hidden}.flip .turned>.vback{visibility:visible}
+.vback{position:absolute;inset:0;transform:rotateY(180deg);border-radius:20px;background:#f6f3ea;color:#1c1a16;padding:5% 6%;display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(#1c1a1638 .8px,#0000 1px);background-size:13px 11px;-webkit-user-select:none;user-select:none;text-align:left}
 .vback small{color:#69675f}.vback b{font:600 clamp(26px,9vw,42px)/1 var(--mono);letter-spacing:.06em}.vback .r{display:flex;justify-content:space-between;align-items:end;gap:8px}.vback .bars{height:34px;width:46%;background:repeating-linear-gradient(90deg,#1c1a16 0 2px,#0000 2px 5px,#1c1a16 5px 9px,#0000 9px 11px,#1c1a16 11px 12px,#0000 12px 16px)}
 .elo{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:22px 0 4px}
 .elo b{display:block;font-size:64px;font-weight:700;line-height:.9;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
@@ -121,3 +122,14 @@
 @media(min-width:700px){.nav button{padding:0 22px}}
 @media(max-height:560px){.fin .fl .dd{width:32px}.rays{top:80px}.fin b.big{font-size:52px}.fin.cen{gap:5px}.fin h2{margin-top:4px!important}.fin~.next{padding-top:8px!important}.fin~.pill{margin-top:12px!important;min-height:46px}.cen .coin{margin:0 auto 4px}}
 @media(max-height:400px){.fin b.big{font-size:42px}.fin .fl .dd{width:26px}.fin h2{font-size:20px}.fin~.pill{margin-top:8px!important;min-height:44px}.cen .coin{width:92px;height:92px}.fin.cen{gap:2px}}
+
+/* малювання аватара */
+.dw{display:grid;gap:14px}.dwc{width:min(100%,300px,max(180px,100dvh - 424px));margin:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 4px #1a1916,0 0 0 7px #ffffff30}
+.dwc canvas{display:block;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dwt{display:grid;gap:12px;min-width:0}.dwr{display:flex;gap:8px;align-items:center}.dwr .seg{flex:1;min-width:0}.dwr .round{flex:none}.dwr .round:disabled{opacity:.35}
+.dwp{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dwp button{min-height:44px;display:grid;place-items:center}.dwp button::before{content:"";width:32px;height:32px;border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:url(grain.webp),var(--c);box-shadow:0 0 0 1px #ffffff30;transition:transform .25s var(--spring)}.dwp button[aria-pressed=true]::before{box-shadow:0 0 0 3px #21201c,0 0 0 6px var(--yel);transform:scale(.92)}
+.dww{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;transition:opacity .2s}.dww.dim{opacity:.35;pointer-events:none}.dww button{min-height:44px;border-radius:15px;background:#ffffff12;display:grid;place-items:center}.dww i{display:block;aspect-ratio:1;border-radius:50%;background:#fff}.dww button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--yel)}
+#dwN:empty{display:none}#dwOk:disabled{opacity:.45}
+.avs .dwn{background:#ffffff14;display:grid;place-items:center}
+dialog:has(.dw){max-height:97dvh}.vback>div:first-child small{display:block;margin-bottom:5px}
+@media(max-height:560px) and (min-width:600px){dialog:has(.dw){width:min(100%,680px)}.dw{grid-template-columns:auto 1fr;align-items:center;gap:18px}.dwc{width:min(230px,62dvh)}.dwt{gap:8px}}

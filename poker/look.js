@@ -29,7 +29,7 @@ const Look = (() => {
   function cardHtml(c, cls = '') {
     const l = c.look, P = PAL[l.c], n = [...c.name].length, ch = l.chip && chipOf(l.chip);
     return `<div class="vc f${l.f} ${cls}" style="--a:${P[0]};--b:${P[1]};--c:${P[2]};--k:${P[3]};--n:${Math.max(4.5, n)}">${pattern(l.p, l.c)}
-      <b class="vn"><span>${esc(c.name)}</span></b><span class="vs">${stampAva(c.ava, l.c)}</span>
+      <b class="vn"><span>${esc(c.name)}</span></b><span class="vs">${stampAva(c.ava, l.c, l.pic)}</span>
       <span class="vl">${esc(l.line || Me.rank(c.elo))}</span><span class="ve">${c.elo}</span>${ch ? dd(ch.i, 'vch') : ''}
       <span class="vst">${l.st.map(([i, x, y, r, s], k) => dd(i, 'stk', `left:${x}%;top:${y}%;--r:${r}deg;--s:${s / 100};`).replace('<i ', `<i data-k="${k}" `)).join('')}</span><span class="shine"></span></div>`;
   }
@@ -41,12 +41,13 @@ const Look = (() => {
     const [a, b] = SCOL[Math.max(0, cat)];
     return `<span class="stamp ${cls}" style="--sa:${a};--sb:${b};${st}"><span><u></u>${dd(Math.max(0, cat))}${txt ? `<small>${esc(txt)}</small>` : ''}</span></span>`;
   }
-  const stampAva = (ava, c) => `<span class="stamp face" style="--sa:${PAL[c][2]};--sb:${PAL[c][1]}"><span>${Art.avatar(ava)}</span></span>`;
+  const face = (ava, pic) => pic && Doodle.html(pic) || Art.avatar(ava);
+  const stampAva = (ava, c, pic) => `<span class="stamp face" style="--sa:${PAL[c][2]};--sb:${PAL[c][1]}"><span>${face(ava, pic)}</span></span>`;
 
   /* ---------- боти теж мають візитки ---------- */
   const BL = [[9, 5, 1, 'Мʼяв або пас'], [1, 0, 0, 'Хвіст трубою'], [7, 4, 2, 'Мед і рейзи'], [6, 3, 5, 'Бачу тебе наскрізь'], [8, 8, 4, 'біп. кол. біп.'], [4, 2, 3, 'Ква, підвищую'], [3, 6, 3, 'Стрибаю в банк'], [5, 5, 4, 'Не з цієї планети']];
   const botCard = (ava, level, name) => { const [p, c, f, line] = BL[ava]; return Me.clean({ code: '', name: name || BOTS[ava], ava, elo: Me.BOT_ELO[level] || 1100, look: { p, c, f, line, chip: '', st: [[10 + ava, 62, 78, (ava * 37) % 40 - 20, 80]] } }); };
   const cardOf = s => s.bot ? botCard(s.ava, s.level, s.name) : { ...(Me.clean(s.card) || Me.clean({ elo: Me.START, look: { p: s.ava, c: s.ava } })), name: s.name, ava: s.ava };
 
-  return { esc, dd, PAL, PNAME, FNAME, pattern, cardHtml, stamp, stampAva, chipOf, botCard, cardOf, h };
+  return { esc, dd, PAL, PNAME, FNAME, pattern, cardHtml, stamp, stampAva, face, chipOf, botCard, cardOf, h };
 })();

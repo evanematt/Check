@@ -21,7 +21,7 @@ const Art = (() => {
 
   /* ---------- іконки ---------- */
   const P = {
-    back: '<path d="M15 5l-7 7 7 7"/>', send: '<path d="M12 19V5M5.5 12L12 5l6.5 7"/>', menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>', undo: '<path d="M9 7L4 12l5 5M4 12h10a5 5 0 010 10h-2" transform="translate(0 -2)"/>', bin: '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>', send: '<path d="M12 19V5M5.5 12L12 5l6.5 7"/>', menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
     share: '<path d="M12 15V4m0 0L8 8m4-4l4 4M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
     on: '<path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/>', off: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4m0-4l-4 4"/>',
     fold: '<rect x="4" y="6" width="9" height="13" rx="2" transform="rotate(-10 8 12)"/><path d="M14 6l4 .6a2 2 0 011.7 2.300l-1.3 8.400a2 2 0 01-2.3 1.700l-1-.2M7 10l3.5 5M10.5 10L7 15"/>',

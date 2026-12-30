@@ -16,7 +16,10 @@ const Cloud = (() => {
     } catch { return null; }
   }
   const auth = () => ({ p_code: Me.d.code, p_secret: Me.d.secret });
-  function pack() { const { secret, code, rev, match, ...x } = Me.d; return x; }
+  function pack() { // малюнки друзів приїдуть разом із друзями, в акаунт вони не влізуть
+    const { secret, code, rev, match, ...x } = Me.d, thin = o => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, f.card && f.card.look ? { ...f, card: { ...f.card, look: { ...f.card.look, pic: '' } } } : f]));
+    return { ...x, friends: thin(x.friends), reqs: thin(x.reqs) };
+  }
   const adopt = data => { const { code, secret, match } = Me.d; Me.load({ ...data, v: 1, code, secret, match }); Me.save(true); hooks.changed && hooks.changed(); };
 
   async function sync() {

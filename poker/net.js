@@ -86,7 +86,7 @@ const Net = (() => {
   /* ---------- кімната: той самий обʼєкт для хоста й гостя, бо роль може змінитись ---------- */
   const SILENT = 22; // скільки секунд мовчання хоста терпимо, перш ніж стіл перехопить інший
   class Room {
-    constructor(code, who, cb) { Object.assign(this, { code, who, cb, online: true, host: null, term: 0, seq: 0, quiet: 0, pubs: {}, seen: {}, ctr: {}, banned: new Set(), lost: new Set(), last: null, link: false, nap: 0, chain: Promise.resolve(), ticks: 0 }); }
+    constructor(code, who, cb) { Object.assign(this, { code, who, cb, online: true, host: null, term: 0, seq: 0, quiet: 0, pubs: {}, seen: {}, ctr: {}, banned: new Set(), lost: new Set(), last: null, link: false, nap: 0, chain: Promise.resolve(), ticks: 0, asked: {}, gave: {} }); }
     get isHost() { return !!this.table; }
     get id() { return me.id; }
     static async create(code, who, cfg, cb) {
@@ -132,7 +132,19 @@ const Net = (() => {
         }
       }
     }
-    hi() { if (!this.isHost) this.wire.send({ k: 'hi', id: me.id, pub: me.pub, name: this.who.name, ava: this.who.ava, card: this.who.card }); }
+    hi() { if (!this.isHost) this.wire.send({ k: 'hi', id: me.id, pub: me.pub, name: this.who.name, ava: this.who.ava, card: Me.pics.slim(this.who.card) }); }
+    // Малюнок аватара: хто бачить невідомий відбиток, питає, а відповідає хост або власник. Кожен малюнок іде каналом один раз.
+    need(cards) {
+      const now = Date.now(); for (const c of cards) { const h = c && c.look && c.look.pic; if (!Me.pics.isRef(h) || Me.pics.get(h) || now - (this.asked[h] || 0) < 4000) continue; this.asked[h] = now; this.wire && this.wire.send({ k: 'pq', id: me.id, h }); }
+    }
+    hearPic(m) {
+      if (m.k === 'pq') {
+        const own = this.who.card && Me.pics.slim(this.who.card).look.pic, t = Me.pics.isRef(m.h) && (this.isHost || own === m.h) && Me.pics.get(m.h), now = Date.now();
+        if (t && now - (this.gave[m.h] || 0) > 1500) { this.gave[m.h] = now; this.wire.send({ k: 'pic', id: me.id, s: t }); } return;
+      }
+      if (!Me.pics.ok(m.s)) return; const h = '#' + Me.pics.hash(m.s); if (!this.asked[h] || Me.pics.get(h)) return; // беремо лише те, що просили
+      Me.pics.put(m.s); this.cb.pic && this.cb.pic();
+    }
 
     /* хост */
     lead(g, term) {
@@ -149,7 +161,7 @@ const Net = (() => {
         this.save(); this.show(this.wrap(me.id)); this.cast();
       }, 30);
     }
-    wrap(id) { return { ...this.table.view(id), code: this.code, hostId: me.id, pubs: this.pubs }; }
+    wrap(id) { const v = this.table.view(id); return { ...v, seats: v.seats.map(s => s.card ? { ...s, card: Me.pics.slim(s.card) } : s), code: this.code, hostId: me.id, pubs: this.pubs }; }
     cast(extra) {
       const seq = this.seq = Math.max(this.seq + 1, Date.now()), out = this.table.g.seats.filter(s => !s.bot && s.id !== me.id && this.pubs[s.id]).map(s => [s.id, this.pubs[s.id], { ...this.wrap(s.id), ...extra }]);
       const term = this.term;
@@ -198,6 +210,7 @@ const Net = (() => {
     async hear(m) {
       if (!m || this.gone) return;
       if (m.k === 'st') return this.hearState(m);
+      if (m.k === 'pq' || m.k === 'pic') return this.hearPic(m);
       if (this.isHost) { if (m.k === 'hi') this.hostHi(m); else if (m.k === 'do') await this.hostDo(m); return; }
       if (m.id !== me.id) return;
       if (m.k === 'dup' && !this.last) { await identity(true); this.hi(); }
@@ -239,7 +252,7 @@ const Net = (() => {
       if (g.phase === 'wait') { this.table.next(); this.table.changed(); }
       this.cb.moved(this.wrap(me.id));
     }
-    show(v) { if (this.gone) return; this.last = v; this.cb.view(v, this); }
+    show(v) { if (this.gone) return; this.last = v; this.need(v.seats.map(s => s.card)); this.cb.view(v, this); }
     async do(t, a = {}) {
       if (this.isHost) return this.run(me.id, { t, ...a });
       if (!this.host) return;

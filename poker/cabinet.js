@@ -45,7 +45,7 @@ const Cabinet = (() => {
   const back = c => `<div class="vback"><div><small>Код для друзів</small><b>${esc(c.code || '······')}</b></div><div class="r"><span><small>Ранг</small><br>${Me.rank(c.elo)}</span><span><small>Перемог</small><br>${c.wins}</span><span class="bars"></span></div></div>`;
   function flipper(root) { // тягнеш: крутиться слідом, тап: перевертає
     const box = root.querySelector('.flip'), el = box.firstElementChild; let ry = calm.matches ? 0 : -70, rx = 0, vy = 0, goal = 0, tx = 0, drag = null, moved = 0;
-    const paint = () => { el.style.setProperty('--ry', ry.toFixed(2)); el.style.setProperty('--rx', rx.toFixed(2)); el.style.setProperty('--gx', (60 - ((ry % 360) * 2.2)).toFixed(1)); };
+    const paint = () => { el.classList.toggle('turned', Math.cos(ry * Math.PI / 180) < 0); el.style.setProperty('--ry', ry.toFixed(2)); el.style.setProperty('--rx', rx.toFixed(2)); el.style.setProperty('--gx', (60 - ((ry % 360) * 2.2)).toFixed(1)); };
     const L = loop(box, dt => {
       if (!drag) { vy += ((goal - ry) * 90 - vy * 11) * dt; ry += vy * dt; } rx += (tx - rx) * Math.min(1, dt * 10); paint();
       return !drag && Math.abs(goal - ry) < .05 && Math.abs(vy) < .1 && Math.abs(tx - rx) < .05;
@@ -122,7 +122,11 @@ const Cabinet = (() => {
     if (edit.k === 0) grid('', Look.PNAME.map((n, i) => [Look.pattern(i, l.c), pr(l.p === i, n) + ` style="background:${Look.PAL[l.c][0]}"`]), i => { l.p = i; });
     if (edit.k === 1) grid('', Look.PAL.map((p, i) => [`<span class="pal" style="position:absolute;inset:0"><i style="background:${p[0]}"></i><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i></span>`, pr(l.c === i, 'Кольори ' + (i + 1))]), i => { l.c = i; });
     if (edit.k === 2) grid('w3', Look.FNAME.map((n, i) => [`<span style="font-family:${['Geologica', 'Unbounded', "'Rubik Mono One'", 'Caveat', "'Press Start 2P'", "'Playfair Display'"][i]};font-weight:${[700, 900, 400, 700, 400, 800][i]};font-size:${[20, 15, 13, 26, 11, 20][i]}px;${i === 5 ? 'font-style:italic' : ''}">${n}</span>`, pr(l.f === i, n)]), i => { l.f = i; });
-    if (edit.k === 4) grid('a4', Art.NAMES.map((n, i) => [Art.avatar(i), pr(X.set.ava === i, n)]), i => { X.set.ava = i; X.keep(); });
+    if (edit.k === 4) {
+      const draw = () => Doodle.open(l.art, X, t => { l.art = l.pic = t; Me.save(); front(true); edBody(); }), own = l.art ? [[Doodle.html(l.art), pr(!!l.pic, 'Мій малюнок')]] : [];
+      grid('a4', [...Art.NAMES.map((n, i) => [Art.avatar(i), pr(!l.pic && X.set.ava === i, n)]), ...own], i => { if (i < 8) { X.set.ava = i; l.pic = ''; } else l.pic = l.art; X.keep(); });
+      B.insertAdjacentHTML('beforeend', `<button class="btn" id="edDraw" style="margin-top:16px">${Art.icon('pen')}${l.art ? 'Змінити малюнок' : 'Намалювати себе'}</button>`); $('edDraw').onclick = e => { e.stopPropagation(); draw(); };
+    }
     if (edit.k === 5) {
       B.onclick = null; B.innerHTML = `<label class="fld">Імʼя<input id="eName" maxlength="14" autocomplete="nickname" value="${esc(X.set.name)}" placeholder="Як тебе звати за столом"></label><label class="fld">Девіз<input id="eLine" maxlength="28" autocomplete="off" value="${esc(l.line)}" placeholder="${Me.rank(Me.d.elo)}"></label>`;
       $('eName').oninput = () => { X.set.name = $('eName').value.trim().slice(0, 14); front(); }; $('eLine').oninput = () => { l.line = $('eLine').value.trim().slice(0, 28); front(); };
