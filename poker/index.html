@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Рівер: покер з друзями</title>
+<meta name="claude:search" content="Texas hold'em poker game in Ukrainian. Play no-limit hold'em with virtual chips against one to five bots of three skill levels, or open an online lobby and invite friends by link. Dark table with a violet glow, clay-style animal avatars, white or black cards and colourful casino chips. Also known as: покер, техаський холдем, гра в карти.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Техаський холдем на віртуальні фішки: з ботами або з друзями за посиланням.">
+<meta name="theme-color" content="#0b0b11">
+<meta property="og:title" content="Рівер: покер з друзями">
+<meta property="og:description" content="Сідай за стіл. Техаський холдем на віртуальні фішки, без реєстрації.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Рівер">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="defs"></div>
+
+<main id="home" class="scr on">
+  <div class="glow"></div>
+  <div class="hero" aria-hidden="true"><div class="fan" id="fan"></div><div class="heap" id="heap"></div></div>
+  <div class="panel">
+    <h1>Рівер</h1>
+    <p class="lead">Техаський холдем на віртуальні фішки</p>
+    <button class="who" id="who"><span id="whoAva"></span><span><small>Граєш як</small><b id="whoName"></b></span><span id="whoPen"></span></button>
+    <div id="resume"></div>
+    <button class="pill" id="goSolo"></button>
+    <div class="two" id="onlineBtns"><button class="btn" id="goHost"></button><button class="btn" id="goJoin"></button></div>
+    <p class="note" id="onlineNote" hidden></p>
+    <button class="link" id="goHelp">Комбінації та правила</button>
+  </div>
+</main>
+
+<main id="lobby" class="scr">
+  <header><button class="round" id="lobbyBack" aria-label="Вийти з лобі"></button><span>Лобі</span><button class="round" id="lobbyMenu" aria-label="Меню"></button></header>
+  <div class="lob">
+    <section class="code"><small>Код столу</small><b id="code"></b><div class="two"><button class="pill" id="share"></button><button class="btn" id="copy"></button></div></section>
+    <section><h2>За столом <span id="count"></span></h2><div class="seats" id="lobSeats"></div></section>
+    <section id="cfg"></section>
+  </div>
+  <footer><p id="lobMsg" role="status"></p><button class="pill" id="start">Почати гру</button></footer>
+</main>
+
+<main id="game" class="scr">
+  <header><button class="round" id="gameMenu" aria-label="Меню"></button><button class="tag" id="info"></button><button class="round" id="snd" aria-label="Звук"></button></header>
+  <div class="stage" id="stage">
+    <div class="felt"></div>
+    <div id="opps"></div>
+    <div class="pot" id="pot"><small id="potLab">Банк</small><div><span id="potPile"></span><b id="potSum">0</b></div><em id="potSub"></em></div>
+    <div class="board" id="board"></div>
+    <div class="mine"><div class="left"><span id="myTag"></span><b id="myHand"></b><span id="myBet"></span></div><div class="hand" id="hand"></div><div class="right"><small>Твої фішки</small><b id="myStack"></b><span id="myStat"></span></div></div>
+  </div>
+  <section class="dock" id="dock" aria-label="Твої дії"><div class="bar"><button class="round" id="sayBtn" aria-label="Сказати щось"></button><div class="turn" id="turn" role="status"></div><span class="round ghost"></span></div><div id="acts"></div></section>
+  <div id="sayBox" hidden></div>
+</main>
+
+<dialog id="dlg"><div class="grab"></div><button class="round close" aria-label="Закрити"></button><div id="dlgBody"></div></dialog>
+<div id="net" role="status" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="table.js"></script>
+<script src="net.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
