@@ -8,7 +8,7 @@ class Table {
   }
   view(id) {
     const v = Engine.view(this.g, id), now = Date.now();
-    return { ...v, mv: this.mv, left: this.deadline ? Math.max(0, this.deadline - now) : 0, says: this.says.filter(s => now - s.at < 4000).map(({ id, i, n }) => ({ id, i, n })) };
+    return { ...v, mv: this.mv, left: this.deadline ? Math.max(0, this.deadline - now) : 0, says: this.says.filter(s => now - s.at < 4000).map(({ id, t, n }) => ({ id, t, n })) };
   }
   changed() { this.poke(); this.onChange(); }
   idx(id) { return this.g.seats.findIndex(s => s.id === id); }
@@ -71,10 +71,10 @@ class Table {
     if (g.phase === 'over' || g.phase === 'wait' || (!this.online && g.phase === 'show')) this.next();
     this.changed();
   }
-  say(id, i) {
-    if (!this.seat(id) || !(i >= 0 && i < 8)) return;
+  say(id, t) {
+    t = String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!this.seat(id) || !t) return;
     this.says = this.says.filter(s => s.id !== id && Date.now() - s.at < 4000);
-    this.says.push({ id, i: i | 0, n: ++this.sayN, at: Date.now() }); this.onChange();
+    this.says.push({ id, t, n: ++this.sayN, at: Date.now() }); this.onChange();
   }
   addBot(level) {
     const used = this.g.seats.map(s => s.ava), free = BOTS.map((_, i) => i).filter(i => !used.includes(i));

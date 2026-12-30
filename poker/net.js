@@ -181,7 +181,7 @@ const Net = (() => {
     run(id, o) {
       const T = this.table, boss = id === me.id;
       if (o.t === 'act') T.act(id, o.a, o.v, o.mv);
-      else if (o.t === 'say') T.say(id, o.i);
+      else if (o.t === 'say') T.say(id, o.s);
       else if (o.t === 'rebuy') T.rebuy(id);
       else if (o.t === 'back') T.back(id);
       else if (o.t === 'bye') T.leave(id);
@@ -268,7 +268,7 @@ const Net = (() => {
       const g = this.table.g; store.set('river-solo', g.phase === 'over' ? null : g);
       this.last = { ...this.table.view('me'), hostId: 'me' }; this.cb.view(this.last, this);
     }
-    do(t, a = {}) { const T = this.table; ({ act: () => T.act('me', a.a, a.v, a.mv), say: () => T.say('me', a.i), rebuy: () => T.rebuy('me'), restart: () => T.restart() }[t] || (() => {}))(); }
+    do(t, a = {}) { const T = this.table; ({ act: () => T.act('me', a.a, a.v, a.mv), say: () => T.say('me', a.s), rebuy: () => T.rebuy('me'), restart: () => T.restart() }[t] || (() => {}))(); }
     leave() { this.gone = true; this.table.stop(); }
   }
 

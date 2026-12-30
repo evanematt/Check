@@ -5,7 +5,7 @@
   const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const inClaude = 'claude' in window || /claude/.test(location.hostname); // у вікні Claude сокети закриті, тож онлайн живе на сайті
-  const SAY = ['Блеф!', 'Красиво', 'Ну ти даєш', 'Думай швидше', 'Нічого собі', 'Дякую за фішки', 'Ой', 'Ще по одній?'];
+  const SAY = ['Іди нахуй, дура', 'Та що ти блефуєш', 'Гамно', 'Сука, нахуй', 'Что? Не слышу'];
   const LEVEL = ['Легкі', 'Середні', 'Сильні'];
 
   const set = { name: '', ava: Math.floor(Math.random() * 8), sound: true, dark: false, bots: 3, level: 1, stack: 2000, grow: true, time: 30, ...store.get('river-set') };
@@ -312,7 +312,7 @@
       if (wins.includes(room.id)) fx('win');
     }
     if (log.length > 150) log.splice(0, log.length - 150);
-    for (const s of v.says) if (!shown.has(s.n)) { shown.add(s.n); bubble(s.id, SAY[s.i]); }
+    for (const s of v.says) if (!shown.has(s.n)) { shown.add(s.n); bubble(s.id, s.t); }
     if (v.turn === v.me && v.me >= 0 && !(p && p.turn === v.me && p.mv === v.mv)) {
       if (ui.pre && !v.legal.check) { ui.pre = null; const mv = v.mv; setTimeout(() => room && v && v.mv === mv && v.legal && act('fold'), 350); }
       else if (ui.pre) { ui.pre = null; const mv = v.mv; setTimeout(() => room && v && v.mv === mv && v.legal && act('check'), 350); }
@@ -326,7 +326,7 @@
   function bubble(id, t) {
     const host = id === room.id ? document.querySelector('.mine .left') : seats.get(id); if (!host || !t) return;
     host.querySelectorAll('.bub').forEach(b => b.remove());
-    const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; host.append(b); setTimeout(() => b.remove(), 2600);
+    const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; host.append(b); setTimeout(() => b.remove(), 2600 + t.length * 40);
   }
 
   /* ---------- годинник ходу ---------- */
@@ -344,9 +344,14 @@
   const sound = () => { $('snd').innerHTML = Art.icon(set.sound ? 'on' : 'off'); $('snd').setAttribute('aria-pressed', set.sound); };
   const flip = k => { set[k] = !set[k]; keep(); sound(); document.body.classList.toggle('dark', set.dark); };
   $('snd').onclick = () => flip('sound');
-  $('sayBox').innerHTML = SAY.map((t, i) => `<button data-i="${i}">${t}</button>`).join('');
-  $('sayBtn').onclick = e => { e.stopPropagation(); $('sayBox').style.bottom = $('dock').offsetHeight + 8 + 'px'; $('sayBox').hidden = !$('sayBox').hidden; };
-  $('sayBox').onclick = e => { if (e.target.dataset.i) room.do('say', { i: +e.target.dataset.i }); };
+  $('sayBox').innerHTML = SAY.map((t, i) => `<button data-i="${i}">${t}</button>`).join('') + `<form id="sayForm"><input id="sayIn" maxlength="60" placeholder="Напиши своє" aria-label="Своя репліка" autocomplete="off" enterkeyhint="send"><button class="round" aria-label="Надіслати">${Art.icon('send')}</button></form>`;
+  $('sayBtn').onclick = e => { e.stopPropagation(); $('sayBox').hidden = !$('sayBox').hidden; liftSay(); };
+  // клавіатура телефона не змінює висоту сторінки, тому панель піднімаємо над нею самі
+  const vv = window.visualViewport, liftSay = () => { if ($('sayBox').hidden) return; const kb = vv ? $('game').getBoundingClientRect().bottom - vv.offsetTop - vv.height : 0; $('sayBox').style.bottom = Math.max($('dock').offsetHeight, kb) + 8 + 'px'; };
+  if (vv) { vv.addEventListener('resize', liftSay); vv.addEventListener('scroll', liftSay); }
+  $('sayBox').onclick = e => { if (e.target.dataset.i) room.do('say', { s: SAY[e.target.dataset.i] }); else e.stopPropagation(); };
+  $('sayIn').onblur = () => scrollTo(0, 0);
+  $('sayForm').onsubmit = e => { e.preventDefault(); const s = $('sayIn').value.trim(); if (!s) return $('sayIn').focus(); room.do('say', { s }); $('sayIn').value = ''; $('sayIn').blur(); $('sayBox').hidden = true; };
   document.addEventListener('click', () => { $('sayBox').hidden = true; });
 
   function dock() {
@@ -405,6 +410,7 @@
     to(l.min);
   }
   addEventListener('keydown', e => {
+    if (e.target.id === 'sayIn') { if (e.key === 'Escape') { e.target.blur(); $('sayBox').hidden = true; } return; } // літери в полі не мають ставати ходами
     if (!v || dlg.open || e.metaKey || e.ctrlKey || e.altKey || !v.legal || !$('game').classList.contains('on')) return;
     const k = e.code; if (e.target.tagName === 'BUTTON' && k === 'Enter') return;
     if (ui.raise !== null) { if (k === 'Enter') DO.bet(); else if (k === 'Escape') DO.noraise(); return; }
