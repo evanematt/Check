@@ -53,3 +53,14 @@ test('чужа візитка: сміття відсікається', () => {
   assert.equal(c.name.length, 14); assert.equal(c.ava, 7); assert.equal(c.elo, 3500); assert.equal(c.look.chip, ''); assert.ok(c.look.st.length <= 6); assert.equal(c.evil, undefined); assert.match(c.code, /^[A-Z0-9]*$/);
   assert.equal(Me.clean(null), null); assert.equal(Me.clean('x'), null);
 });
+
+test('дурень: місце рахується, щойно відоме, дурень програє всім', () => {
+  Me.load(null); const seat = (id, place, o) => ({ id, name: id, ava: 1, bot: id !== 'me', level: 1, in: true, place, left: false, ...o });
+  const v = (gid, bouts, pl, fool) => ({ kind: 'durak', gid, phase: fool === undefined ? 'play' : 'over', bouts, me: 0, result: fool === undefined ? null : { fool }, seats: [seat('me', pl[0]), seat('a', pl[1]), seat('b', pl[2])] });
+  assert.equal(Me.watch(v('g1', 0, [0, 0, 0])), null); assert.equal(Me.pending(), false); Me.watch(v('g1', 1, [0, 0, 0])); assert.equal(Me.pending(), true);
+  const w = Me.watch(v('g1', 9, [1, 0, 0])); assert.equal(w.match.win, true); assert.equal(w.match.place, 1); assert.ok(w.match.delta > 0); assert.ok(w.chips.some(c => c.id === 'melon'));
+  assert.equal(Me.watch(v('g1', 12, [1, 2, 3], 'b')), null); assert.equal(Me.d.games, 1); assert.equal(Me.pending(), false);
+  Me.watch(v('g2', 1, [0, 0, 0])); const l = Me.watch(v('g2', 9, [3, 1, 2], 'me')); assert.equal(l.match.place, 3); assert.equal(l.match.fool, true); assert.ok(l.match.delta < 0); assert.deepEqual(Me.d.durak, { g: 2, w: 1, f: 1 });
+  Me.watch(v('g3', 0, [0, 0, 0])); assert.equal(Me.watch(v('g3', 0, [1, 3, 3], 'b')), null); assert.equal(Me.d.games, 2);
+  Me.watch(v('g4', 2, [0, 0, 0])); const r = Me.resign(v('g4', 2, [0, 0, 0])); assert.ok(r.delta < 0); assert.equal(Me.resign(), null);
+});

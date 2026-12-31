@@ -89,9 +89,9 @@ const Net = (() => {
     constructor(code, who, cb) { Object.assign(this, { code, who, cb, online: true, host: null, term: 0, seq: 0, quiet: 0, pubs: {}, seen: {}, ctr: {}, banned: new Set(), lost: new Set(), last: null, link: false, nap: 0, chain: Promise.resolve(), ticks: 0, asked: {}, gave: {} }); }
     get isHost() { return !!this.table; }
     get id() { return me.id; }
-    static async create(code, who, cfg, cb) {
+    static async create(code, who, cfg, cb, kind) {
       await identity(); const r = new Room(code, who, cb);
-      const g = Engine.newGame(cfg); Engine.addSeat(g, { id: me.id, ...who });
+      const g = newGame(kind, cfg); rules(g).addSeat(g, { id: me.id, ...who });
       r.lead(g, 1); r.go(); return r;
     }
     static async join(code, who, cb) { await identity(); const r = new Room(code, who, cb); r.go(); return r; }
@@ -201,9 +201,10 @@ const Net = (() => {
       else if (o.t === 'start') T.start();
       else if (o.t === 'restart') T.restart();
       else if (o.t === 'finish') T.finish();
+      else if (o.t === 'game') T.game(o.kind, o.cfg);
       else if (o.t === 'bot') T.addBot(o.level);
       else if (o.t === 'kick') { if (!o.id.startsWith('bot-')) { this.banned.add(o.id); this.wire.send({ k: 'no', id: o.id }); } T.leave(o.id); }
-      else if (o.t === 'cfg') { Object.assign(T.g.cfg, o.cfg); if (T.g.phase === 'lobby') for (const s of T.g.seats) s.stack = T.g.cfg.stack; T.changed(); }
+      else if (o.t === 'cfg') { Object.assign(T.g.cfg, o.cfg); if (T.g.phase === 'lobby' && T.g.kind !== 'durak') for (const s of T.g.seats) s.stack = T.g.cfg.stack; T.changed(); }
     }
 
     /* спільне */
@@ -245,8 +246,8 @@ const Net = (() => {
     }
     takeover(left) {
       const v = this.last, old = this.host.id;
-      const g = { ...Engine.newGame(v.cfg), gid: v.gid, ended: v.ended, hand: v.hand, dealerId: v.dealerId, phase: v.phase, seats: v.seats.map(({ n, ...s }) => ({ ...s, cards: [], acted: false, miss: 0 })) };
-      if (g.phase === 'play' || g.phase === 'show') { Engine.voidHand(g); g.phase = 'wait'; }
+      const g = { ...newGame(v.kind, v.cfg), fool: v.fool, gid: v.gid, ended: v.ended, hand: v.hand, dealerId: v.dealerId, phase: v.phase, seats: v.seats.map(({ n, ...s }) => ({ ...s, cards: [], acted: false, miss: 0 })) };
+      if (g.phase === 'play' || g.phase === 'show') { rules(g).voidHand(g); g.phase = 'wait'; }
       const o = g.seats.find(s => s.id === old); if (o) { if (left) g.seats.splice(g.seats.indexOf(o), 1); else o.away = true; }
       this.quiet = 0; this.handover = false; this.lead(g, this.term + 1);
       if (g.phase === 'wait') { this.table.next(); this.table.changed(); }
@@ -269,8 +270,8 @@ const Net = (() => {
   /* ---------- гра з ботами: той самий інтерфейс, але без мережі ---------- */
   class Solo {
     constructor(g, cb) { this.id = 'me'; this.online = false; this.isHost = true; this.cb = cb; this.table = new Table(g, { onChange: () => this.push() }); }
-    static create(who, cfg, bots, level, cb) {
-      const g = Engine.newGame(cfg); Engine.addSeat(g, { id: 'me', ...who });
+    static create(who, cfg, bots, level, cb, kind) {
+      const g = newGame(kind, cfg); rules(g).addSeat(g, { id: 'me', ...who });
       const r = new Solo(g, cb); for (let i = 0; i < bots; i++) r.table.addBot(level === 3 ? i % 3 : level);
       r.table.start(); return r;
     }

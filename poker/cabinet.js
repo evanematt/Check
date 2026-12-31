@@ -39,7 +39,7 @@ const Cabinet = (() => {
   const badge = () => { const n = Object.keys(Me.d.reqs).length; for (const b of document.querySelectorAll('[data-t=Fr],#who')) b.classList.toggle('new', n > 0); };
   const refresh = () => { badge(); if (isOpen() && !edit && !(tab === 'Fr' && wallet && wallet.busy())) show(tab); };
   const myUrl = () => X.url('u-' + Me.d.code);
-  const shareMe = () => X.share('Моя візитка в Рівері. Додавай у друзі: ' + Me.d.code, myUrl());
+  const shareMe = () => X.share('Моя візитка в «Полупокєрі». Додавай у друзі: ' + Me.d.code, myUrl());
 
   /* ---------- візитка, яку можна крутити ---------- */
   const back = c => `<div class="vback"><div><small>Код для друзів</small><b>${esc(c.code || '······')}</b></div><div class="r"><span><small>Ранг</small><br>${Me.rank(c.elo)}</span><span><small>Перемог</small><br>${c.wins}</span><span class="bars"></span></div></div>`;
@@ -71,7 +71,7 @@ const Cabinet = (() => {
       <div class="elo"><div><small>Рейтинг Ело</small><b id="eloN">${d.elo}</b></div><div class="fl ${d.streak ? '' : 'zero'}">${dd(25)}<span>${d.streak ? 'Стрік<br>' + plural(d.streak, 'перемога', 'перемоги', 'перемог') : 'Стріку<br>поки нема'}</span></div></div>
       <div class="next"><span>${Me.rank(d.elo)}</span><span>${nx ? `${nx[1]} з ${nx[0]}` : 'Вищого рангу нема'}</span></div><div class="pr" style="width:100%"><i style="width:${nx ? Math.max(3, (d.elo - lo) / (nx[0] - lo) * 100) : 100}%"></i></div>
       ${d.hist.length > 1 ? '<div class="spark" id="spark"></div>' : '<p class="note" style="padding:16px 0 18px">Рейтинг змінюється після кожної партії. Зіграй дві, і тут зʼявиться крива.</p>'}
-      <div class="facts" ${d.hist.length > 1 ? 'style="margin-top:18px"' : ''}>${f('Партій', num(d.games))}${f('Перемог', num(d.wins))}${f('Кращий стрік', d.best)}${f('Роздач', num(d.hands))}${f('Забрано банків', num(d.taken))}${f('Рекордний банк', num(d.big))}
+      <div class="facts" ${d.hist.length > 1 ? 'style="margin-top:18px"' : ''}>${f('Партій', num(d.games))}${f('Перемог', num(d.wins))}${f('Кращий стрік', d.best)}${f('Роздач', num(d.hands))}${f('Забрано банків', num(d.taken))}${f('Рекордний банк', num(d.big))}${d.durak.g ? f('Партій у дурня', num(d.durak.g)) + f('Без карт першим', num(d.durak.w)) + f('Разів дурень', num(d.durak.f)) : ''}
       ${d.top ? `<div class="w"><span><small>Найкраща рука</small><b>${esc(d.top.n)}</b></span><span>${d.top.c.map(x => Art.card(x)).join('')}</span></div>` : ''}</div>
       ${d.hist.length ? `<h2 style="margin-top:8px">Останні партії</h2><div class="games">${d.hist.slice(-6).reverse().map(([t, e, dl, p, n]) => { const D = new Date(t); return `<div><small>${D.getDate()} ${MONG[D.getMonth()]}</small><span>${p} місце з ${n}</span><span class="${dir(dl)}">${signed(dl)}</span><b>${e}</b></div>`; }).join('')}</div>` : ''}
       ${!X.inClaude && Cloud.state !== 'none' ? '<button class="link" id="vMove" style="margin-top:14px;width:100%">Перенести акаунт на інший пристрій</button>' : ''}</div>`;
@@ -223,7 +223,7 @@ const Cabinet = (() => {
     root.innerHTML = `<div class="cas">${cas || `${[0, 1, 2, 3].map(i => `<span class="stamp ghost" style="--i:${i};--x:${W * (.7 - i * .13)}px;--y:${-20 + i * 26}px"><span></span></span>`).join('')}<p class="note" style="position:absolute;left:18px;top:14px;max-width:min(210px,46%)">${isNow ? 'Зіграй роздачу, і за сьогодні зʼявиться марка. Малюнок залежить від найкращої руки дня.' : 'Цього місяця марок нема.'}</p>`}
       <button class="round" id="cPrev" aria-label="Попередній місяць" ${older ? '' : 'disabled'}>${Art.icon('back')}</button><button class="round" id="cNext" aria-label="Наступний місяць" style="rotate:180deg" ${isNow ? 'disabled' : ''}>${Art.icon('back')}</button>
       <div class="mon"><small>${y}</small><b>${MON[m]}</b></div></div>
-      <div class="cal">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({ length: n }, (_, i) => { const k = i + 1, s = d.days[key(k)], today = isNow && k === now.getDate(); return s ? `<button data-d="${k}" aria-label="${k} ${MONG[m]}, ${plural(s.h, 'роздача', 'роздачі', 'роздач')}">${Look.stamp(s.c, '', '', `--i:${j++}`)}</button>` : `<span class="${today ? 'now' : isNow && k > now.getDate() ? 'fut' : ''}">${k}</span>`; }).join('')}${'<span></span>'.repeat((7 - (lead + n) % 7) % 7)}</div>`;
+      <div class="cal">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({ length: n }, (_, i) => { const k = i + 1, s = d.days[key(k)], today = isNow && k === now.getDate(); return s ? `<button data-d="${k}" aria-label="${k} ${MONG[m]}, ${plural(s.g, 'партія', 'партії', 'партій')}">${Look.stamp(s.c, '', '', `--i:${j++}`)}</button>` : `<span class="${today ? 'now' : isNow && k > now.getDate() ? 'fut' : ''}">${k}</span>`; }).join('')}${'<span></span>'.repeat((7 - (lead + n) % 7) % 7)}</div>`;
     const go = s => { ym = [new Date(y, m + s, 1).getFullYear(), new Date(y, m + s, 1).getMonth()]; show('Cal'); };
     $('cPrev').onclick = () => go(-1); $('cNext').onclick = () => go(1);
     root.querySelector('.cal').onclick = e => { const b = e.target.closest('[data-d]'); if (b) daySheet(d.days[key(+b.dataset.d)], b.dataset.d + ' ' + MONG[m]); };
@@ -232,7 +232,7 @@ const Cabinet = (() => {
   }
   function daySheet(s, t) {
     const f = (l, v, c = '') => `<div><small>${l}</small><b class="${c}">${v}</b></div>`;
-    X.sheet(`<div class="cen"><div style="rotate:-5deg;margin:6px 0 10px">${Look.stamp(s.c, t, '', '--sw:150px')}</div><h2>${t}</h2><p>${s.c < 0 ? 'Банків того дня не було, тож на марці привид' : 'Найкраща виграшна рука: ' + Me.CAT[s.c].toLowerCase()}</p></div><div class="facts" style="border:0;padding-bottom:0">${f('Роздач', s.h)}${f('Банків', s.t)}${f('Рейтинг', signed(s.e) || 0, dir(s.e))}${f('Партій', s.g)}${f('Перемог', s.w)}</div>`);
+    X.sheet(`<div class="cen"><div style="rotate:-5deg;margin:6px 0 10px">${Look.stamp(s.c, t, '', '--sw:150px')}</div><h2>${t}</h2><p>${s.c < 0 ? s.h ? 'Банків того дня не було, тож на марці привид' : 'Того дня без покеру, тож на марці привид' : 'Найкраща виграшна рука: ' + Me.CAT[s.c].toLowerCase()}</p></div><div class="facts" style="border:0;padding-bottom:0">${f('Роздач', s.h)}${f('Банків', s.t)}${f('Рейтинг', signed(s.e) || 0, dir(s.e))}${f('Партій', s.g)}${f('Перемог', s.w)}</div>`);
   }
 
   /* ---------- гаманець друзів ---------- */
@@ -332,7 +332,7 @@ const Cabinet = (() => {
   }
   function result(r) {
     const nc = Me.CHIPS.filter(c => !Me.d.chips[c.id] && c.need < 1000 && c.i < 25).sort((a, b) => a.need - b.need)[0], h = nc && nc.have(Me.d);
-    X.sheet(`<div class="cen fin">${r.win ? '<div class="rays"></div>' : ''}<h2 style="margin-top:20px!important">${r.win ? 'Перемога' : r.resign ? 'Партію здано' : `${r.place} місце з ${r.n}`}</h2><small>Рейтинг</small><b class="big" id="fN">${r.old}</b><span class="d ${dir(r.delta)}">${signed(r.delta) || '0'}</span>
+    X.sheet(`<div class="cen fin">${r.win ? '<div class="rays"></div>' : ''}<h2 style="margin-top:20px!important">${r.win ? 'Перемога' : r.resign ? 'Партію здано' : r.fool ? 'Цього разу дурень ти' : r.durak && r.n === 2 ? 'Нічия' : `${r.place} місце з ${r.n}`}</h2><small>Рейтинг</small><b class="big" id="fN">${r.old}</b><span class="d ${dir(r.delta)}">${signed(r.delta) || '0'}</span>
       <div class="fl">${r.streak ? dd(25) + 'Стрік: ' + plural(r.streak, 'перемога', 'перемоги', 'перемог') : Me.rank(r.elo) !== Me.rank(r.old) ? 'Тепер ти ' + Me.rank(r.elo).toLowerCase() : 'Ранг: ' + Me.rank(r.elo).toLowerCase()}</div></div>
       ${nc ? `<div class="next" style="padding-top:20px;align-items:center"><span style="display:flex;align-items:center;gap:8px">${dd(nc.i, '', 'width:40px;filter:grayscale(1) brightness(.6)')}До фішки «${nc.name}»</span><span>${h} з ${nc.need}</span></div><div class="pr" style="width:100%"><i id="fP" style="width:${Math.max(0, (h - (r.win ? 1 : 0)) / nc.need * 100)}%;transition:width .8s .7s var(--ease)"></i></div>` : ''}
       <button class="pill" id="fOk" style="margin-top:22px">Далі</button>`, () => {
