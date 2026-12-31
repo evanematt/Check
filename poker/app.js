@@ -170,7 +170,7 @@
   }
   const wipe = () => { ui.key = ui.raise = ui.pre = null; $('opps').innerHTML = $('board').innerHTML = $('hand').innerHTML = ''; delete $('hand').dataset.k; seats.clear(); D.clear(); };
   function begin() { Cabinet.close(); if (room) room.leave(); room = v = prev = null; log.length = 0; wipe(); $('net').hidden = true; }
-  function quit() { dlg.onclose = null; shut(); const r = room; room = null; if (r) r.leave(); if (lock) { lock.release().catch(() => {}); lock = null; } v = prev = null; $('net').hidden = true; if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); if (Cabinet.queue) Cabinet.next(400); }
+  function quit() { dlg.onclose = null; shut(); const r = room; room = null; if (r) r.leave(); if (lock) { lock.release().catch(() => {}); lock = null; } v = prev = null; D.clear(); $('net').hidden = true; if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); if (Cabinet.queue) Cabinet.next(400); }
   const act = (a, x) => { const mv = v.mv; ui.raise = null; ui.pre = null; navigator.vibrate && navigator.vibrate(8); room.do('act', { a, v: x, mv }); ui.sent = mv; dock();
     setTimeout(() => { if (room && v && v.mv === mv && ui.sent === mv) { ui.sent = -1; dock(); clock(); } }, 3500); }; // повідомлення загубилось: повертаємо кнопки
 
@@ -420,7 +420,7 @@
     if (ui.key !== key) { ui.key = key; $('acts').innerHTML = html; if (key.startsWith('raise')) wireRaise(l); }
     $('dock').classList.toggle('raising', key.startsWith('raise'));
   }
-  const D = DurakUI({ $, text, put, esc, fx, log, plural: Cabinet.plural, act, dock, wide: () => wide, calm: () => calm.matches, busy: () => ui.sent === v.mv, seatOf: id => seats.get(id) });
+  const D = DurakUI({ $, text, put, esc, fx, log, plural: Cabinet.plural, act, dock, wide: () => wide, calm: () => calm.matches, busy: () => !v || ui.sent === v.mv, seatOf: id => seats.get(id) });
   const DO = {
     fold: () => act('fold'), check: () => act('check'), call: () => act('call'), raise: () => { ui.raise = v.legal.min; dock(); clock(); }, noraise: () => { ui.raise = null; dock(); clock(); }, bet: () => act('raise', ui.raise),
     pre: () => { ui.pre = !ui.pre; dock(); }, rebuy: () => room.do('rebuy'), restart: () => room.do('restart'), back: () => room.do('back'), quit, share, ...D.DO,
