@@ -2,17 +2,17 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<title>Рівер: покер з друзями</title>
-<meta name="claude:search" content="Texas hold'em poker game in Ukrainian. Play no-limit hold'em with virtual chips against one to five bots of three skill levels, or open an online lobby and invite friends by link. Hand-drawn crayon look: green felt table, animal characters, chips and cards sketched in chalk, player profile with Elo rating, streaks, collectible chips and friends. Also known as: покер, техаський холдем, гра в карти.">
+<title>Полупокєр: покер і дурень з друзями</title>
+<meta name="claude:search" content="Texas hold'em poker and Durak card games in Ukrainian. Play Durak (throw-in or transfer) or no-limit hold'em with virtual chips against one to five bots of three skill levels, or open an online lobby and invite friends by link. Hand-drawn crayon look: green felt table, animal characters, chips and cards sketched in chalk, player profile with Elo rating, streaks, collectible chips and friends. Also known as: покер, техаський холдем, дурень, підкидний, переводний, гра в карти.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Техаський холдем на віртуальні фішки: з ботами або з друзями за посиланням.">
+<meta name="description" content="Техаський холдем і дурень: з ботами або з друзями за посиланням.">
 <meta name="theme-color" content="#0f0f0d">
-<meta property="og:title" content="Рівер: покер з друзями">
-<meta property="og:description" content="Сідай за стіл. Техаський холдем на віртуальні фішки, без реєстрації.">
+<meta property="og:title" content="Полупокєр: покер і дурень з друзями">
+<meta property="og:description" content="Сідай за стіл. Техаський холдем або дурень, без реєстрації.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Рівер">
+<meta name="apple-mobile-web-app-title" content="Полупокєр">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -29,10 +29,11 @@
   <div class="drift" id="drift" aria-hidden="true"></div>
   <div class="hero" aria-hidden="true"><div class="fan" id="fan"></div><div class="heap" id="heap"></div></div>
   <div class="panel">
-    <h1>Рівер</h1>
-    <p class="lead">Техаський холдем на віртуальні фішки</p>
+    <h1>Полупокєр</h1>
+    <p class="lead" id="lead"></p>
     <button class="who" id="who" aria-describedby="whoRank"><span id="whoAva"></span><span><b id="whoName"></b><em id="whoRank"></em></span><span id="whoPen"></span></button>
     <div id="resume"></div>
+    <div id="pick" aria-label="Гра"></div>
     <button class="pill" id="goSolo"></button>
     <div class="two" id="onlineBtns"><button class="btn" id="goHost"></button><button class="btn" id="goJoin"></button></div>
     <p class="note" id="onlineNote" hidden></p>
@@ -64,6 +65,7 @@
     <div id="opps"></div>
     <div class="pot" id="pot"><small id="potLab">Банк</small><div><span id="potPile"></span><b id="potSum">0</b></div><em id="potSub"></em></div>
     <div class="board" id="board"></div>
+    <div id="dk"><div id="dDeck" role="img"></div><div id="dSlot" hidden></div><div id="dMsg" role="status"></div><div id="dCards"></div><div id="dMe"></div></div>
     <div class="mine"><div class="left"><span id="myTag"></span><b id="myHand"></b><span id="myBet"></span></div><div class="hand" id="hand"></div><div class="right"><small>Твої фішки</small><b id="myStack"></b><span id="myStat"></span></div></div>
   </div>
   <section class="dock" id="dock" aria-label="Твої дії"><div class="bar"><button class="round" id="sayBtn" aria-label="Сказати щось"></button><div class="turn" id="turn" role="status"></div><span class="round ghost"></span></div><div id="acts"></div></section>
@@ -76,6 +78,7 @@
 
 <script src="config.js"></script>
 <script src="engine.js"></script>
+<script src="durak.js"></script>
 <script src="me.js"></script>
 <script src="table.js"></script>
 <script src="net.js"></script>
@@ -84,6 +87,7 @@
 <script src="doodle.js"></script>
 <script src="cloud.js"></script>
 <script src="cabinet.js"></script>
+<script src="durak-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
