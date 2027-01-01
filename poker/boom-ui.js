@@ -2,7 +2,7 @@
 const BoomUI = X => {
   const { $, text, put, esc, fx, plural } = X, els = new Map(), B = Boom, T = B.T;
   const NAME = ['Здута банка', 'Закатка', 'Ліхтарик', 'Стук', 'Тихцем', 'Ще одну', 'Землетрус', 'Мінька', 'Огірки', 'Помідори', 'Варення', 'Компот', 'Гриби'];
-  const WHAT = ['', 'Спрацює сама, коли візьмеш здуту банку', 'Покаже тобі крайню банку на кожній полиці', 'Обери полицю й дізнайся, скільки там здутих', 'Пропусти одну банку й нічого не бери', 'Твій хід закінчено, а наступний бере на банку більше', 'Усі банки перемішаються по полицях', 'Поміняйся з кимось усіма картками'];
+  const WHAT = ['', 'Спрацює сама, коли візьмеш здуту банку', 'Покаже тобі крайню банку на кожній полиці', 'Обери полицю й дізнайся, скільки там здутих', 'Пропусти одну банку й нічого не бери', 'Передай хід: наступний бере на банку більше', 'Усі банки перемішаються по полицях', 'Поміняйся з кимось усіма картками'];
   const shelfName = i => (G && G.low ? ['ліва', 'середня', 'права'] : ['верхня', 'середня', 'нижня'])[i], jars = n => plural(n, 'банка', 'банки', 'банок'), cards = n => plural(n, 'картка', 'картки', 'карток');
   const pic = (t, cls = '') => `<i class="bp ${cls}" style="background-position:${t % 8 / 7 * 100}% ${(t / 8 | 0) * 100}%"></i>`;
   const card = (c, cls = '') => `<div class="card bc ${cls}" data-c="${c}" role="img" aria-label="${NAME[T(c)]}">${pic(T(c))}<em>${NAME[T(c)]}</em></div>`;
@@ -22,7 +22,7 @@ const BoomUI = X => {
     if (!wide && rh < 42) { y0 = H * .01 + a + 56; lw = W * .46; rh = Math.min((y1 - y0) / 3, 60); } // тісно: полиці стають між боковими гравцями
     return { W, H, hw, hh, rows, per, step, gap, base, top, N, low, lw, rh, y0: y0 + (low ? 0 : Math.max(0, (y1 - y0 - rh * 3) / 2)), y1 };
   }
-  const at = (i, c) => { const { W, hw, hh, rows, per, step, gap, base, N } = G, r = rows === 2 && i >= per ? 1 : 0, cnt = rows === 1 ? N : r ? N - per : per, k = (r ? i - per : i) - (cnt - 1) / 2, a = cnt > 1 ? k / ((cnt - 1) / 2) : 0; return { x: W / 2 + k * step, y: base + hh / 2 - (rows === 2 && !r ? gap : 0) + a * a * hw * .06 - (sel.includes(c) ? hw * .2 : 0), r: a * Math.min(5, cnt), z: (sel.includes(c) ? 65 : 40) + i }; };
+  const at = (i, c) => { const { W, hw, hh, rows, per, step, gap, base, N } = G, r = rows === 2 && i >= per ? 1 : 0, cnt = rows === 1 ? N : r ? N - per : per, k = (r ? i - per : i) - (cnt - 1) / 2, a = cnt > 1 ? k / ((cnt - 1) / 2) : 0; return { x: W / 2 + k * step, y: base + hh / 2 - (rows === 2 && !r ? gap : 0) + a * a * hw * .06 - (sel.includes(c) ? hw * .1 : 0), r: a * Math.min(5, cnt), z: (sel.includes(c) ? 65 : 40) + i }; };
   const mid = el => { if (!el) return { x: G.W / 2, y: G.H + 40 }; const a = el.getBoundingClientRect(), b = $('stage').getBoundingClientRect(); return { x: a.left + a.width / 2 - b.left, y: a.top + a.height / 2 - b.top }; };
   const seatAt = id => { const el = X.seatOf(id); return mid(el && el.querySelector('.av')); }, edge = k => mid($('bShelf').querySelector(`[data-s="${k}"] .e`) || $('bShelf').children[k]);
   const set = (el, p, ms, dl = 0) => { const s = el.style; s.transition = ms ? `transform ${ms}ms cubic-bezier(.25,.8,.25,1) ${dl}ms,opacity ${ms}ms ${dl}ms,filter .2s` : 'none'; s.zIndex = p.z; s.transform = `translate(${p.x - G.hw / 2}px,${p.y - G.hh / 2}px) rotate(${p.r || 0}deg) scale(${p.s ?? 1})`; s.opacity = p.o ?? 1; };
@@ -43,7 +43,7 @@ const BoomUI = X => {
       const t = k && k.top[i] !== null && n ? T(k.top[i]) : -1, b = k && n ? k.bad[i] : null, jw = Math.min(G.rh * .8, w * (G.low ? .36 : 1)), room = w - (G.low ? 34 : 74) - jw, st = n > 1 ? Math.min(jw * .7, room / (n - 1)) : 0, free = on && (n > 0 || l.stage === 'hide');
       return `<button class="shf${sh === i ? ' on' : ''}${t === 0 ? ' bad' : ''}" data-s="${i}" ${free ? '' : 'disabled'} aria-pressed="${sh === i}" aria-label="Полиця ${shelfName(i)}: ${jars(n)}${t >= 0 ? ', скраю ' + NAME[t].toLowerCase() : ''}${b !== null ? ', здутих ' + b : ''}"><span class="n">${n}${b !== null ? `<u class="${b ? 'r' : ''}">${pic(0)}${b}</u>` : ''}</span><span class="jr" style="--jw:${jw}px">${Array.from({ length: n }, (_, q) => `<b class="${q === n - 1 ? 'e' : ''}" style="right:${((n - 1 - q) * st).toFixed(1)}px">${pic(q === n - 1 && t >= 0 ? t : 13)}</b>`).join('')}</span></button>`;
     }).join(''));
-    const H = $('bHint'); text(H, G.low ? '' : hint()); H.style.top = G.top - G.hw * .1 - 40 + 'px';
+    const H = $('bHint'); text(H, G.low ? '' : hint()); H.style.top = G.top - G.hw * .1 - 43 + 'px';
   }
   function hint() { // одна фраза: що буде, якщо натиснути
     const l = legal(), m = combo(), t = sel.length ? T(sel[0]) : -1; if (v.phase !== 'play' || v.pend) return '';
