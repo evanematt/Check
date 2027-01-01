@@ -204,7 +204,7 @@ const Net = (() => {
       else if (o.t === 'game') T.game(o.kind, o.cfg);
       else if (o.t === 'bot') T.addBot(o.level);
       else if (o.t === 'kick') { if (!o.id.startsWith('bot-')) { this.banned.add(o.id); this.wire.send({ k: 'no', id: o.id }); } T.leave(o.id); }
-      else if (o.t === 'cfg') { Object.assign(T.g.cfg, o.cfg); if (T.g.phase === 'lobby' && T.g.kind !== 'durak') for (const s of T.g.seats) s.stack = T.g.cfg.stack; T.changed(); }
+      else if (o.t === 'cfg') { Object.assign(T.g.cfg, o.cfg); if (T.g.phase === 'lobby' && chips(T.g)) for (const s of T.g.seats) s.stack = T.g.cfg.stack; T.changed(); }
     }
 
     /* спільне */

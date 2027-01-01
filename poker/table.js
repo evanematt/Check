@@ -1,7 +1,7 @@
 // Ведучий столу: крутить рушій у часі (паузи, боти, таймер ходу). Працює і для гри з ботами, і в хоста онлайн-столу.
 const BOTS = ['Мурчик', 'Рудя', 'Потап', 'Пугач', 'Гвинтик', 'Кваша', 'Вухань', 'Зорик'];
 
-const rules = g => g.kind === 'durak' ? Durak : Engine, newGame = (kind, cfg) => rules({ kind }).newGame(cfg);
+const rules = g => g.kind === 'durak' ? Durak : g.kind === 'boom' ? Boom : Engine, chips = g => rules(g) === Engine, newGame = (kind, cfg) => rules({ kind }).newGame(cfg);
 
 class Table {
   constructor(g, { online = false, onChange } = {}) {
@@ -21,7 +21,7 @@ class Table {
     const g = this.g, solo = !this.online, me = solo && g.seats.find(s => !s.bot);
     const fast = me && (!me.in || me.folded) ? .4 : 1;
     const later = (ms, f) => { this.t = setTimeout(() => { f(); this.changed(); }, ms); };
-    if (g.kind === 'durak') return this.pokeDurak(later, me);
+    if (!chips(g)) return this.pokeTurns(later, me);
     if (g.phase === 'play' && g.pend) {
       this.deadline = 0;
       return later((g.open ? 1500 : 850) * (g.open ? 1 : fast), () => Engine.step(g));
@@ -43,17 +43,17 @@ class Table {
       return later(g.result.show ? 5500 : 2600 * fast, () => this.next());
     }
   }
-  pokeDurak(later, me) {
-    const g = this.g, i = g.turn, s = g.seats[i], k = g.hand + ':' + this.mv, fast = me && me.place ? .4 : 1;
+  pokeTurns(later, me) { // дурень і «Рвоне»: хід завжди в одного гравця
+    const g = this.g, R = rules(g), boom = R === Boom, i = g.turn, s = g.seats[i], k = g.hand + ':' + this.mv, fast = me && me.place ? .4 : 1;
     if (g.phase !== 'play') { this.deadline = 0; return; }
-    if (g.pend) { this.deadline = 0; return later(950 * fast, () => { this.mv++; Durak.step(g); }); }
+    if (g.pend) { this.deadline = 0; return later(boom ? 2100 : 950 * fast, () => { this.mv++; R.step(g); }); }
     if (s.bot || s.left || s.away) { // за того, хто пішов або заснув, грає бот
       this.deadline = 0;
-      return later((Durak.legal(g, i).role === 'add' ? 450 + Math.random() * 500 : 750 + Math.random() * 900) * fast, () => this.apply(i, ...Durak.botMove(g, i)));
+      return later((boom ? 1500 + Math.random() * 800 : Durak.legal(g, i).role === 'add' ? 450 + Math.random() * 500 : 750 + Math.random() * 900) * fast, () => this.apply(i, ...R.botMove(g, i)));
     }
     if (!this.online) { this.deadline = 0; return; }
     if (k !== this.key) { this.key = k; this.deadline = Date.now() + g.cfg.time * 1000; }
-    later(Math.max(0, this.deadline - Date.now()) + 400, () => { if (++s.miss >= 2) s.away = true; this.apply(i, ...Durak.idle(g, i)); });
+    later(Math.max(0, this.deadline - Date.now()) + 400, () => { if (++s.miss >= 2) s.away = true; this.apply(i, ...R.idle(g, i)); });
   }
   apply(i, type, amt) { const ok = rules(this.g).act(this.g, i, type, amt); if (ok) this.mv++; return ok; }
   next() { this.mv++; rules(this.g).startHand(this.g); }
@@ -71,7 +71,7 @@ class Table {
   restart() { // нова гра тим самим складом
     const g = this.g;
     g.seats = g.seats.filter(s => !s.left);
-    if (g.kind !== 'durak') for (const s of g.seats) Object.assign(s, { stack: g.cfg.stack, buys: 1, total: 0, bet: 0, in: false, cards: [] });
+    if (chips(g)) for (const s of g.seats) Object.assign(s, { stack: g.cfg.stack, buys: 1, total: 0, bet: 0, in: false, cards: [] });
     g.gid = Engine.gid(); g.ended = false; g.hand = 0; g.dealerId = null; this.next(); this.changed();
   }
   game(kind, cfg) { // ті самі люди, інша гра: назад у лобі
@@ -81,13 +81,13 @@ class Table {
     this.g = g; this.mv++; this.changed();
   }
   finish() { // хост закриває партію достроково, місця рахуються за фішками
-    const g = this.g; if (g.kind === 'durak' || g.phase === 'lobby' || g.phase === 'over') return;
+    const g = this.g; if (!chips(g) || g.phase === 'lobby' || g.phase === 'over') return;
     if (g.phase === 'play') Engine.voidHand(g);
     g.phase = 'over'; g.ended = true; this.mv++; this.changed();
   }
   rebuy(id) {
     const s = this.seat(id), g = this.g;
-    if (!s || g.kind === 'durak' || g.ended || s.stack > 0 || (s.in && g.phase === 'play')) return;
+    if (!s || !chips(g) || g.ended || s.stack > 0 || (s.in && g.phase === 'play')) return;
     s.stack = g.cfg.stack; s.buys++;
     if (g.phase === 'over' || g.phase === 'wait' || (!this.online && g.phase === 'show')) this.next();
     this.changed();
@@ -105,7 +105,7 @@ class Table {
   }
   sit(p) {
     const s = rules(this.g).addSeat(this.g, p);
-    if (s) { s.miss = 0; if (this.g.phase === 'wait' || (this.g.phase === 'over' && !this.g.ended && this.g.kind !== 'durak')) this.next(); this.changed(); }
+    if (s) { s.miss = 0; if (this.g.phase === 'wait' || (this.g.phase === 'over' && !this.g.ended && chips(this.g))) this.next(); this.changed(); }
     return s;
   }
   back(id) {
@@ -118,7 +118,7 @@ class Table {
     if (g.phase !== 'play' && g.phase !== 'show') g.seats.splice(i, 1);
     else {
       g.seats[i].left = true;
-      if (g.kind === 'durak') { Durak.gone(g, i); this.mv++; } else if (g.turn === i) this.apply(i, 'fold');
+      if (!chips(g)) { rules(g).gone(g, i); this.mv++; } else if (g.turn === i) this.apply(i, 'fold');
     }
     this.changed();
   }

@@ -19,13 +19,13 @@ const Me = (() => {
 
   const blank = () => ({
     v: 1, rev: 0, code: rand(6), secret: rand(26), elo: START, peak: START, games: 0, wins: 0, streak: 0, best: 0, hands: 0, taken: 0, big: 0, human: 0,
-    combo: Array(10).fill(0), top: null, durak: { g: 0, w: 0, f: 0 }, hist: [], days: {}, chips: {}, friends: {}, reqs: {}, bots: {}, match: null,
+    combo: Array(10).fill(0), top: null, durak: { g: 0, w: 0, f: 0 }, boom: { g: 0, w: 0 }, hist: [], days: {}, chips: {}, friends: {}, reqs: {}, bots: {}, match: null,
     look: { p: Math.floor(Math.random() * 10), c: Math.floor(Math.random() * 10), f: 0, line: '', chip: '', pic: '', art: '', st: [] }, // art: власний малюнок, pic: він же, коли обраний замість персонажа
   });
   let d = null; const subs = [];
   function load(raw) {
     if (raw === undefined) try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { raw = null; }
-    const b = blank(); d = raw && raw.v === 1 ? { ...b, ...raw, look: { ...b.look, ...raw.look }, durak: { ...b.durak, ...raw.durak } } : b; return d;
+    const b = blank(); d = raw && raw.v === 1 ? { ...b, ...raw, look: { ...b.look, ...raw.look }, durak: { ...b.durak, ...raw.durak }, boom: { ...b.boom, ...raw.boom } } : b; return d;
   }
   function save(quiet) { d.rev++; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} if (!quiet) subs.forEach(f => f()); }
 
@@ -88,25 +88,26 @@ const Me = (() => {
   }
 
   const foe = (m, s) => { const f = m.foes[s.id] || (m.foes[s.id] = { bot: !!s.bot, out: false }), c = s.card; return Object.assign(f, { elo: s.bot ? BOT_ELO[s.level] || 1100 : c ? int(c.elo, 100, 3500) : START, ava: s.ava, lv: s.level, code: c ? c.code : '' }); };
-  // Дурень: одна роздача = одна партія. Хто раніше лишився без карт, той вище; дурень останній. Рахуємо, щойно своє місце відоме.
-  function watchDurak(v) {
+  // Дурень і «Рвоне»: одна роздача = одна партія. У дурні вище той, хто раніше лишився без карт, у «Рвоне» той, хто довше протримався. Рахуємо, щойно своє місце відоме.
+  function watchPlace(v) {
+    const boom = v.kind === 'boom';
     const me = v.seats[v.me]; if (!me.in) return null; let m = d.match;
-    if (!m || m.gid !== v.gid) m = d.match = { gid: v.gid, kind: 'durak', done: false, foes: {}, hands: 0, hand: 0 };
+    if (!m || m.gid !== v.gid) m = d.match = { gid: v.gid, kind: v.kind, done: false, foes: {}, hands: 0, hand: 0 };
     if (m.done) return null;
     for (const s of v.seats) if (s.id !== me.id && s.in) foe(m, s);
     if (!m.hands && v.bouts) { m.hands = 1; save(); }
     if (!me.place) return null;
     if (!m.hands) { m.done = true; save(); return null; } // суперник утік ще до першого відбою
-    const res = {}; for (const i of Object.keys(m.foes)) { const s = v.seats.find(x => x.id === i), p = s && s.in ? s.place : 0; res[i] = !p || p > me.place ? 1 : p === me.place ? .5 : 0; }
+    const res = {}; for (const i of Object.keys(m.foes)) { const s = v.seats.find(x => x.id === i), p = s && s.in ? s.place : 0; res[i] = boom && s && s.in && !p ? 0 : !p || p > me.place ? 1 : p === me.place ? .5 : 0; }
     const fool = !!(v.result && v.result.fool === me.id), match = settle(m, res); if (!match) return null;
-    d.durak.g++; d.durak.w += +match.win; d.durak.f += +fool;
-    const chips = unlock(); save(); return { match: { ...match, durak: true, fool }, chips };
+    if (boom) { d.boom.g++; d.boom.w += +match.win; } else { d.durak.g++; d.durak.w += +match.win; d.durak.f += +fool; }
+    const chips = unlock(); save(); return { match: { ...match, [v.kind]: true, fool }, chips };
   }
 
   // Викликати на кожен новий вид столу. Повертає { match, chips }, коли щось сталося.
   function watch(v) {
     if (!v || v.phase === 'lobby' || v.me < 0) return null;
-    if (v.kind === 'durak') return watchDurak(v);
+    if (v.kind === 'durak' || v.kind === 'boom') return watchPlace(v);
     let m = d.match; const me = v.seats[v.me], gid = v.gid || 'old';
     if (!m || m.gid !== gid) m = d.match = { gid, done: false, foes: {}, hands: 0, hand: 0 };
     let out = null, dirty = false;
@@ -140,12 +141,12 @@ const Me = (() => {
     return out;
   }
   // Вийти посеред партії = здатися. Повертає результат або null, якщо партія ще не рахується.
-  const counts = m => !!m && !m.done && m.hands >= (m.kind === 'durak' ? 1 : MIN_HANDS);
+  const counts = m => !!m && !m.done && m.hands >= (m.kind ? 1 : MIN_HANDS);
   function resign(v) {
     const m = d.match; if (!counts(m)) return null;
-    const res = {}; for (const i of Object.keys(m.foes)) { const s = v && v.seats.find(x => x.id === i); res[i] = m.foes[i].out || (v && (!s || s.left)) ? 1 : 0; }
+    const res = {}; for (const i of Object.keys(m.foes)) { const s = v && v.seats.find(x => x.id === i); res[i] = m.foes[i].out || (v && (!s || s.left || m.kind === 'boom' && s.place > 0)) ? 1 : 0; }
     if (!Object.values(res).includes(0)) return null;
-    const r = settle(m, res); if (r && m.kind === 'durak') { d.durak.g++; d.durak.f++; } save(); return r;
+    const r = settle(m, res); if (r && m.kind === 'durak') { d.durak.g++; d.durak.f++; } if (r && m.kind === 'boom') d.boom.g++; save(); return r;
   }
   const pending = () => counts(d.match);
 

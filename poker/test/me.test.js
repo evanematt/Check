@@ -64,3 +64,12 @@ test('дурень: місце рахується, щойно відоме, ду
   Me.watch(v('g3', 0, [0, 0, 0])); assert.equal(Me.watch(v('g3', 0, [1, 3, 3], 'b')), null); assert.equal(Me.d.games, 2);
   Me.watch(v('g4', 2, [0, 0, 0])); const r = Me.resign(v('g4', 2, [0, 0, 0])); assert.ok(r.delta < 0); assert.equal(Me.resign(), null);
 });
+
+test('«Рвоне»: хто ще за столом, той вище; здатися означає поступитись лише живим', () => {
+  Me.load(null); const seat = (id, place) => ({ id, name: id, ava: 1, bot: id !== 'me', level: 1, in: true, place, left: false });
+  const v = (gid, bouts, pl, won) => ({ kind: 'boom', gid, phase: won ? 'over' : 'play', bouts, me: 0, result: won ? { won } : null, seats: [seat('me', pl[0]), seat('a', pl[1]), seat('b', pl[2])] });
+  Me.watch(v('b1', 0, [0, 0, 0])); assert.equal(Me.pending(), false); Me.watch(v('b1', 1, [0, 0, 3])); assert.equal(Me.pending(), true);
+  const l = Me.watch(v('b1', 5, [2, 0, 3])); assert.equal(l.match.place, 2); assert.equal(l.match.boom, true); assert.equal(l.match.win, false); assert.equal(Me.watch(v('b1', 6, [2, 1, 3], 'a')), null);
+  Me.watch(v('b2', 1, [0, 0, 0])); const w = Me.watch(v('b2', 9, [1, 2, 3], 'me')); assert.equal(w.match.win, true); assert.deepEqual(Me.d.boom, { g: 2, w: 1 }); assert.equal(Me.d.durak.g, 0);
+  Me.watch(v('b3', 3, [0, 0, 3])); const r = Me.resign(v('b3', 3, [0, 0, 3])); assert.equal(r.place, 2); assert.equal(Me.d.boom.g, 3);
+});

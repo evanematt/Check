@@ -99,7 +99,7 @@ const DurakUI = X => {
   };
   addEventListener('pointerup', e => end(e)); addEventListener('pointercancel', e => end(e, true));
   $('dCards').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest('.mineC'); if (el) { e.preventDefault(); e.stopPropagation(); tap(+el.dataset.c); } });
-  $('dk').addEventListener('click', e => { if (e.target === $('dk') && sel.length) { sel = []; redraw(); } });
+  $('stage').addEventListener('click', e => { if (v && sel.length && !e.target.closest('button,.card,.seat')) { sel = []; redraw(); } });
 
   /* ---------- підписи ---------- */
   function stat(s, i) {

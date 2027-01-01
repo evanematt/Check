@@ -1,5 +1,5 @@
 """Робить із гладкого рендеру малюнок крейдою: хвилястий край, тон сходинками зі штрихами, зерно паперу.
-   draw.py <тека з png> <куди класти webp>   або   draw.py doodles <вхід.png> <вихід.webp>"""
+   draw.py <тека з png> <куди класти webp>   або   draw.py doodles|boom <вхід.png> <вихід.webp>"""
 import sys, numpy as np
 from PIL import Image
 R = np.random.default_rng(7)
@@ -33,9 +33,9 @@ def draw(im, u, wob=2.2, steps=6, tone=.75, fleck=.5, rough=.5, mid=.11):  # u: 
 def down(im, f=2):
     h, w = im.shape[:2]; p = im.copy(); p[..., :3] *= p[..., 3:] / 255; p = p[:h // f * f, :w // f * f].reshape(h // f, f, w // f, f, 4).mean((1, 3)); p[..., :3] /= np.maximum(p[..., 3:] / 255, 1e-3); return p
 load = lambda p: np.array(Image.open(p).convert('RGBA')); save = lambda a, p, q: Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA').save(p, 'WEBP', quality=q, method=6)
-if sys.argv[1] == 'doodles':
+if sys.argv[1] in ('doodles', 'boom'):
     im = load(sys.argv[2]).astype(np.float32); C = im.shape[1] // 8
-    for i in range(18, 32):
+    for i in range(18, 32) if sys.argv[1] == 'doodles' else range(15):
         y, x = i // 8 * C, i % 8 * C; im[y:y + C, x:x + C] = draw(im[y:y + C, x:x + C], C / 108, wob=1.7, fleck=.45, tone=.6)
     save(down(im), sys.argv[3], 82); sys.exit()
 src, out = sys.argv[1], sys.argv[2]

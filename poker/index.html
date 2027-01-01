@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Полупокєр: покер і дурень з друзями</title>
-<meta name="claude:search" content="Texas hold'em poker and Durak card games in Ukrainian. Play Durak (throw-in or transfer) or no-limit hold'em with virtual chips against one to five bots of three skill levels, or open an online lobby and invite friends by link. Hand-drawn crayon look: green felt table, animal characters, chips and cards sketched in chalk, player profile with Elo rating, streaks, collectible chips and friends. Also known as: покер, техаський холдем, дурень, підкидний, переводний, гра в карти.">
+<meta name="claude:search" content="Texas hold'em poker and Durak card games in Ukrainian. Play Durak (throw-in or transfer), Rvone (an original cellar party game about exploding pickle jars) or no-limit hold'em with virtual chips against one to five bots of three skill levels, or open an online lobby and invite friends by link. Hand-drawn crayon look: green felt table, animal characters, chips and cards sketched in chalk, player profile with Elo rating, streaks, collectible chips and friends. Also known as: покер, техаський холдем, дурень, підкидний, переводний, гра в карти.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Техаський холдем і дурень: з ботами або з друзями за посиланням.">
+<meta name="description" content="Техаський холдем, дурень і «Рвоне»: з ботами або з друзями за посиланням.">
 <meta name="theme-color" content="#0f0f0d">
 <meta property="og:title" content="Полупокєр: покер і дурень з друзями">
-<meta property="og:description" content="Сідай за стіл. Техаський холдем або дурень, без реєстрації.">
+<meta property="og:description" content="Сідай за стіл. Техаський холдем, дурень або «Рвоне», без реєстрації.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -66,6 +66,7 @@
     <div class="pot" id="pot"><small id="potLab">Банк</small><div><span id="potPile"></span><b id="potSum">0</b></div><em id="potSub"></em></div>
     <div class="board" id="board"></div>
     <div id="dk"><div id="dDeck" role="img"></div><div id="dSlot" hidden></div><div id="dMsg" role="status"></div><div id="dCards"></div><div id="dMe"></div></div>
+    <div id="bk"><div id="bShelf"></div><p id="bHint"></p><div id="bFx" aria-hidden="true"></div><div id="bCards"></div><div id="bMsg" role="status" hidden></div><div id="dMeB"></div></div>
     <div class="mine"><div class="left"><span id="myTag"></span><b id="myHand"></b><span id="myBet"></span></div><div class="hand" id="hand"></div><div class="right"><small>Твої фішки</small><b id="myStack"></b><span id="myStat"></span></div></div>
   </div>
   <section class="dock" id="dock" aria-label="Твої дії"><div class="bar"><button class="round" id="sayBtn" aria-label="Сказати щось"></button><div class="turn" id="turn" role="status"></div><span class="round ghost"></span></div><div id="acts"></div></section>
@@ -79,6 +80,7 @@
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="durak.js"></script>
+<script src="boom.js"></script>
 <script src="me.js"></script>
 <script src="table.js"></script>
 <script src="net.js"></script>
@@ -88,6 +90,7 @@
 <script src="cloud.js"></script>
 <script src="cabinet.js"></script>
 <script src="durak-ui.js"></script>
+<script src="boom-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
